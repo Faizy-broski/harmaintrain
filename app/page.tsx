@@ -1,69 +1,140 @@
-import Image from "next/image";
+"use client";
+
+import React, { useState } from "react";
+import TopBar from "@/components/TopBar";
+import Navbar from "@/components/Navbar";
+import ScrollHUD from "@/components/ScrollHUD";
+import HeroBanner from "@/components/HeroBanner";
+import LiveStatusStrip from "@/components/LiveStatusStrip";
+import AboutSection from "@/components/AboutSection";
+import TravelClasses from "@/components/TravelClasses";
+import RouteMapSection from "@/components/RouteMapSection";
+import PilgrimServices from "@/components/PilgrimServices";
+import StationHighlights from "@/components/StationHighlights";
+import ServicesSection from "@/components/ServicesSection";
+import GuidelinesSection from "@/components/GuidelinesSection";
+import TravelTipsSection from "@/components/TravelTipsSection";
+import FaqSection from "@/components/FaqSection";
+import LastHero from "@/components/LastHero";
+import Footer from "@/components/Footer";
+import SearchResultsModal from "@/components/SearchResultsModal";
+import {
+  BookingSearchData,
+  TimetableSearchData,
+} from "@/components/BookingWidget";
+import { saudiDateISO } from "@/lib/date";
 
 export default function Home() {
+  const [activeTab, setActiveTab] = useState<"book" | "timetable" | "manage">("book");
+  const [lang, setLang] = useState<"en" | "ar">("en");
+
+  // Modals state
+  const [searchModalData, setSearchModalData] = useState<BookingSearchData | null>(null);
+
+  const handleToggleLang = () => {
+    setLang((prev) => (prev === "en" ? "ar" : "en"));
+  };
+
+  const handleSearchBooking = (data: BookingSearchData) => {
+    setSearchModalData(data);
+  };
+
+  const handleSearchTimetable = (data: TimetableSearchData) => {
+    setSearchModalData({
+      tripType: "one-way",
+      fromStation: data.fromStation,
+      toStation: data.toStation,
+      departDate: data.date,
+      guests: { adults: 1, children: 0, infants: 0 },
+    });
+  };
+
+  const handleSelectRoute = (from: string, to: string) => {
+    setActiveTab("book");
+    setSearchModalData({
+      tripType: "one-way",
+      fromStation: from,
+      toStation: to,
+      departDate: saudiDateISO(),
+      guests: { adults: 1, children: 0, infants: 0 },
+    });
+  };
+
+  const scrollToHeroBooking = (tab: "book" | "timetable" | "manage" = "book") => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 120, behavior: "smooth" });
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      className="min-h-screen flex flex-col bg-white selection:bg-[#006c35]/20 selection:text-[#006c35]"
+    >
+      {/* Scroll HUD Speedometer & Route Progress bar */}
+      <ScrollHUD lang={lang} />
+
+      {/* 1. Official Top Utility Bar */}
+      <TopBar
+        onSelectTab={scrollToHeroBooking}
+        lang={lang}
+        onToggleLang={handleToggleLang}
+      />
+
+      {/* 2. Main Navigation Header */}
+      <Navbar lang={lang} onSelectTab={scrollToHeroBooking} />
+
+      {/* 3. Main Hero Banner & Floating Angled Booking Engine */}
+      <main className="flex-1">
+        <HeroBanner
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          onSearchBooking={handleSearchBooking}
+          onSearchTimetable={handleSearchTimetable}
+          lang={lang}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        {/* 4. Live Speed & Operating Network Strip */}
+        <LiveStatusStrip lang={lang} />
+
+        {/* 5. Travel Experience & Cabin Classes (Business vs Economy) */}
+        <TravelClasses lang={lang} />
+
+        {/* 6. Interactive 450 KM High-Speed Rail Network Map */}
+        <RouteMapSection onSelectStationPair={handleSelectRoute} lang={lang} />
+
+        {/* 7. Dedicated Pilgrim & Umrah / Hajj Services */}
+        <PilgrimServices lang={lang} />
+
+        {/* 8. Iconic Architectural Station Hubs */}
+        <StationHighlights lang={lang} />
+
+        {/* 9. On-Board Hospitality & Amenities */}
+        <ServicesSection lang={lang} />
+
+        {/* 10. Passenger Frequently Asked Questions */}
+        <FaqSection lang={lang} />
+
+        {/* 11. LAST HERO (Pre-Footer Closing Hero with Illuminated Station & CTA) */}
+        <LastHero
+          onBookNow={() => scrollToHeroBooking("book")}
+          onViewTimetable={() => scrollToHeroBooking("timetable")}
+          lang={lang}
+        />
       </main>
+
+      {/* 15. Official Footer */}
+      <Footer lang={lang} />
+
+      {/* Interactive Search Results Modal */}
+      {searchModalData && (
+        <SearchResultsModal
+          key={`${searchModalData.fromStation}-${searchModalData.toStation}-${searchModalData.departDate}`}
+          searchData={searchModalData}
+          onClose={() => setSearchModalData(null)}
+          lang={lang}
+        />
+      )}
+
     </div>
   );
 }

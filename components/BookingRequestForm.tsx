@@ -1,0 +1,600 @@
+"use client";
+
+import React, { useState } from "react";
+import { ArrowLeft, CheckCircle, Copy, Loader2, AlertTriangle } from "lucide-react";
+import { bookingRequestSchema } from "@/lib/requestSchema";
+import { STATIONS } from "./BookingWidget";
+import type { StationCode } from "@/lib/hhr/stations";
+import type { TravelClass } from "@/lib/hhr/types";
+import { legTotal } from "@/lib/hhr/pricing";
+
+type Lang = "en" | "ar";
+type Kind = "adult" | "child" | "infant";
+
+/** One journey (outbound, or return for a round trip), already chosen by the customer. */
+export interface RequestLeg {
+  from: StationCode;
+  to: StationCode;
+  date: string;
+  trainNumber: string;
+  departTime: string;
+  arriveTime: string;
+  travelClass: TravelClass;
+  /** The HHR fare the customer chose, per adult */
+  tariffName: string;
+  tariffPrice: number;
+}
+
+interface Props {
+  /** One leg for a one-way request, two (outbound, return) for a round trip. */
+  legs: RequestLeg[];
+  adults: number;
+  childCount: number;
+  infants: number;
+  lang: Lang;
+  /** `refresh` is true when availability changed and the customer needs to pick again. */
+  onBack: (refresh: boolean) => void;
+  onClose: () => void;
+}
+
+interface TravelerForm {
+  kind: Kind;
+  firstName: string;
+  middleName: string;
+  familyName: string;
+  dob: string;
+  gender: "" | "male" | "female";
+  docType: "" | "passport" | "national_id" | "iqama";
+  docId: string;
+  docExpiry: string;
+  nationality: string;
+  prm: boolean;
+}
+
+function shortName(code: string, lang: Lang) {
+  const station = STATIONS.find((s) => s.id === code);
+  if (!station) return code;
+  return lang === "en" ? station.nameEn.split(" (")[0] : station.nameAr;
+}
+
+const MESSAGES: Record<string, [string, string]> = {
+  required: ["This field is required", "هذا الحقل مطلوب"],
+  tooLong: ["Too long", "النص طويل جداً"],
+  invalidName: ["Use letters only, as written in the travel document", "استخدم الأحرف فقط كما في وثيقة السفر"],
+  invalidDate: ["Enter a valid date", "أدخل تاريخاً صحيحاً"],
+  invalidDoc: ["Enter the document number (letters and digits only)", "أدخل رقم الوثيقة (أحرف وأرقام فقط)"],
+  invalidPhone: ["Enter a valid phone number", "أدخل رقم هاتف صحيحاً"],
+  invalidEmail: ["Enter a valid email address", "أدخل بريداً إلكترونياً صحيحاً"],
+  terms: ["Please confirm to continue", "يرجى التأكيد للمتابعة"],
+  phoneMismatch: ["Phone numbers do not match", "رقما الهاتف غير متطابقين"],
+  emailMismatch: ["Email addresses do not match", "البريدان الإلكترونيان غير متطابقين"],
+  ageAdult: ["An adult must be 12 or older on the outbound date", "يجب أن يكون البالغ 12 سنة أو أكثر في تاريخ الذهاب"],
+  ageChild: ["A child must be under 12 on the outbound date", "يجب أن يكون الطفل دون 12 سنة في تاريخ الذهاب"],
+  ageInfant: ["An infant must be under 2 on the outbound date", "يجب أن يكون الرضيع دون سنتين في تاريخ الذهاب"],
+  expired: ["The document expires before the last leg of this trip", "تنتهي صلاحية الوثيقة قبل آخر رحلة في هذه الحجز"],
+  infantsPerAdult: ["Only one infant per adult", "رضيع واحد فقط لكل بالغ"],
+  tooManyGuests: ["Too many passengers for one request", "عدد المسافرين كبير لطلب واحد"],
+  notRoundTrip: ["The return leg must go back to the outbound's starting station", "يجب أن تعود رحلة العودة إلى محطة انطلاق الذهاب"],
+  returnBeforeOutbound: ["The return date must be on or after the outbound date", "يجب أن يكون تاريخ العودة في نفس تاريخ الذهاب أو بعده"],
+};
+
+const SERVER_ERRORS: Record<string, [string, string]> = {
+  trainGone: [
+    "This train is no longer listed by HHR. Please go back and choose another.",
+    "لم تعد هذه الرحلة متاحة. يرجى الرجوع واختيار رحلة أخرى.",
+  ],
+  priceChanged: [
+    "HHR's price for this fare has just changed. Please go back and choose a fare again.",
+    "تغيّر سعر هذه الفئة للتو. يرجى الرجوع واختيار السعر من جديد.",
+  ],
+  hhrUnavailable: [
+    "We couldn't check live seats with HHR just now. Please try again in a moment.",
+    "تعذر التحقق من المقاعد المتاحة الآن. يرجى المحاولة بعد قليل.",
+  ],
+  pastDate: ["This date has passed.", "انتهى هذا التاريخ."],
+  rateLimited: ["Too many attempts. Please wait a minute and try again.", "محاولات كثيرة. يرجى الانتظار دقيقة ثم إعادة المحاولة."],
+  tooLarge: ["The request is too large.", "الطلب كبير جداً."],
+  server: ["Something went wrong on our side. Please try again.", "حدث خطأ من جانبنا. يرجى المحاولة مرة أخرى."],
+};
+
+const PHONE_PREFIXES = [
+  ["+966", "Saudi Arabia"], ["+971", "UAE"], ["+965", "Kuwait"], ["+974", "Qatar"], ["+973", "Bahrain"],
+  ["+968", "Oman"], ["+962", "Jordan"], ["+20", "Egypt"], ["+90", "Türkiye"], ["+92", "Pakistan"],
+  ["+91", "India"], ["+880", "Bangladesh"], ["+62", "Indonesia"], ["+60", "Malaysia"], ["+234", "Nigeria"],
+  ["+44", "United Kingdom"], ["+1", "USA / Canada"], ["+61", "Australia"], ["+212", "Morocco"],
+  ["+213", "Algeria"], ["+216", "Tunisia"], ["+249", "Sudan"], ["+967", "Yemen"], ["+963", "Syria"],
+  ["+964", "Iraq"], ["+93", "Afghanistan"], ["+98", "Iran"], ["+63", "Philippines"], ["+94", "Sri Lanka"],
+];
+
+const NATIONALITIES = [
+  "Saudi Arabian", "Pakistani", "Indian", "Bangladeshi", "Indonesian", "Malaysian", "Egyptian", "Turkish",
+  "Nigerian", "Yemeni", "Sudanese", "Jordanian", "Syrian", "Iraqi", "Moroccan", "Algerian", "Tunisian",
+  "Emirati", "Kuwaiti", "Qatari", "Bahraini", "Omani", "Afghan", "Iranian", "Filipino", "Sri Lankan",
+  "Somali", "Ethiopian", "British", "American", "Canadian", "Australian", "French", "German",
+];
+
+const INPUT =
+  "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#006c35] focus:ring-1 focus:ring-[#006c35] aria-[invalid=true]:border-red-500";
+
+function blankTraveler(kind: Kind): TravelerForm {
+  return {
+    kind, firstName: "", middleName: "", familyName: "", dob: "", gender: "", docType: "",
+    docId: "", docExpiry: "", nationality: "", prm: false,
+  };
+}
+
+export default function BookingRequestForm({ legs, adults, childCount, infants, lang, onBack, onClose }: Props) {
+  const t = (en: string, ar: string) => (lang === "en" ? en : ar);
+  const msg = (code: string) => {
+    const pair = MESSAGES[code];
+    return pair ? pair[lang === "en" ? 0 : 1] : t("Please check this field", "يرجى التحقق من هذا الحقل");
+  };
+  const isRoundTrip = legs.length === 2;
+
+  const [travelers, setTravelers] = useState<TravelerForm[]>(() => [
+    ...Array.from({ length: adults }, () => blankTraveler("adult")),
+    ...Array.from({ length: childCount }, () => blankTraveler("child")),
+    ...Array.from({ length: infants }, () => blankTraveler("infant")),
+  ]);
+  const [phonePrefix, setPhonePrefix] = useState("+966");
+  const [phone, setPhone] = useState("");
+  const [phoneConfirm, setPhoneConfirm] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailConfirm, setEmailConfirm] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [website, setWebsite] = useState(""); // honeypot
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<{ message: string; refresh: boolean } | null>(null);
+  const [result, setResult] = useState<{ references: string[]; tripGroup: string | null } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  // A field's error goes away as soon as the customer edits it.
+  const clearErrors = (...keys: string[]) =>
+    setErrors((prev) => {
+      if (!keys.some((k) => k in prev)) return prev;
+      const next = { ...prev };
+      for (const k of keys) delete next[k];
+      return next;
+    });
+
+  const setTraveler = (i: number, patch: Partial<TravelerForm>) => {
+    setTravelers((list) => list.map((tr, idx) => (idx === i ? { ...tr, ...patch } : tr)));
+    clearErrors(...Object.keys(patch).map((k) => `travelers.${i}.${k}`));
+  };
+
+  const seatCount = adults + childCount;
+  // Reflects the real per-traveler PRM flags as the customer ticks them, so the price updates live.
+  const total = legs.reduce(
+    (sum, l) => sum + legTotal({ tariffPrice: l.tariffPrice, travelClass: l.travelClass }, travelers),
+    0
+  );
+  const hasDiscount = travelers.some((tr) => tr.kind !== "adult" || tr.prm);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setServerError(null);
+
+    const payload = {
+      legs: legs.map((l) => ({
+        from: l.from, to: l.to, date: l.date, trainNumber: l.trainNumber,
+        travelClass: l.travelClass, tariffName: l.tariffName, tariffPrice: l.tariffPrice,
+      })),
+      adults, children: childCount, infants,
+      travelers, phonePrefix, phone, phoneConfirm, email, emailConfirm,
+      acceptedTerms: accepted, lang, website,
+    };
+
+    const parsed = bookingRequestSchema.safeParse(payload);
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path.join(".");
+        if (!next[key]) next[key] = issue.message;
+      }
+      setErrors(next);
+      requestAnimationFrame(() =>
+        document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: "center", behavior: "smooth" })
+      );
+      return;
+    }
+    setErrors({});
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json().catch(() => ({}));
+
+      if (res.ok) {
+        setResult({ references: body.references ?? [], tripGroup: body.tripGroup ?? null });
+        return;
+      }
+
+      const legLabel =
+        isRoundTrip && typeof body.legIndex === "number"
+          ? ` (${body.legIndex === 0 ? t("outbound", "الذهاب") : t("return", "العودة")})`
+          : "";
+
+      if (res.status === 409 && body.error === "seats") {
+        const left = Number(body.available ?? 0);
+        const cls = legs[body.legIndex ?? 0]?.travelClass === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية");
+        setServerError({
+          refresh: true,
+          message:
+            left > 0
+              ? t(
+                  `Only ${left} ${cls} seat(s) are left on this train now${legLabel}. Please go back and adjust.`,
+                  `المتبقي الآن ${left} مقعد فقط في هذه الدرجة${legLabel}. يرجى الرجوع والتعديل.`
+                )
+              : t(
+                  `This class just sold out${legLabel}. Please go back and choose another train or class.`,
+                  `نفدت مقاعد هذه الدرجة للتو${legLabel}. يرجى الرجوع واختيار رحلة أو درجة أخرى.`
+                ),
+        });
+        return;
+      }
+      if (res.status === 400 && Array.isArray(body.issues)) {
+        const next: Record<string, string> = {};
+        for (const issue of body.issues as { path: (string | number)[]; code: string }[]) {
+          const key = issue.path.join(".");
+          if (!next[key]) next[key] = issue.code;
+        }
+        setErrors(next);
+        return;
+      }
+      const pair = SERVER_ERRORS[body.error] ?? SERVER_ERRORS.server;
+      setServerError({
+        refresh: ["trainGone", "priceChanged", "pastDate"].includes(body.error),
+        message: pair[lang === "en" ? 0 : 1] + legLabel,
+      });
+    } catch {
+      setServerError({ refresh: false, message: SERVER_ERRORS.server[lang === "en" ? 0 : 1] });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const primaryReference = result?.tripGroup ?? result?.references[0] ?? "";
+  const copyReference = async () => {
+    if (!primaryReference) return;
+    try {
+      await navigator.clipboard.writeText(primaryReference);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // clipboard unavailable; the reference is shown on screen anyway
+    }
+  };
+
+  // ---- Success ----
+  if (result) {
+    return (
+      <div className="text-center py-10 space-y-4">
+        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+          <CheckCircle className="w-10 h-10" />
+        </div>
+        <h3 className="text-xl font-bold text-gray-800">{t("Request received", "تم استلام طلبك")}</h3>
+        <div>
+          <div className="text-xs text-gray-500">
+            {result.tripGroup ? t("Your round-trip reference", "رقم مرجع رحلتك") : t("Your reference", "رقم مرجعك")}
+          </div>
+          <div className="inline-flex items-center gap-2 mt-1">
+            <span className="font-mono text-2xl font-bold text-[#006c35]" dir="ltr">{primaryReference}</span>
+            <button
+              type="button"
+              onClick={copyReference}
+              aria-label={t("Copy reference", "نسخ الرقم")}
+              className="p-1.5 rounded hover:bg-gray-100 text-gray-500"
+            >
+              <Copy className="w-4 h-4" />
+            </button>
+            {copied && <span className="text-xs text-emerald-600">{t("Copied", "تم النسخ")}</span>}
+          </div>
+          {result.tripGroup && result.references.length === 2 && (
+            <div className="text-xs text-gray-500 mt-2" dir="ltr">
+              {t("Outbound", "الذهاب")}: <span className="font-mono">{result.references[0]}</span>
+              {"  ·  "}
+              {t("Return", "العودة")}: <span className="font-mono">{result.references[1]}</span>
+            </div>
+          )}
+        </div>
+        <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
+          {t(
+            "This is a booking request, not a ticket. We will check availability and the final price, then contact you on the phone number and email you gave. Please keep this reference.",
+            "هذا طلب حجز وليس تذكرة. سنتحقق من التوفر والسعر النهائي ثم نتواصل معك على رقم الهاتف والبريد المدخلين. يرجى الاحتفاظ بهذا الرقم."
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-8 py-2.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 text-white font-bold rounded-lg shadow-sm transition-all text-sm"
+        >
+          {t("Done", "تم")}
+        </button>
+      </div>
+    );
+  }
+
+  // ---- Form ----
+  const field = (path: string) => ({
+    "aria-invalid": errors[path] ? (true as const) : undefined,
+  });
+  const errorText = (path: string) =>
+    errors[path] ? <p className="text-[11px] text-red-600 mt-1">{msg(errors[path])}</p> : null;
+  const label = (text: string, required = false) => (
+    <span className="block text-xs font-semibold text-gray-600 mb-1">
+      {text}
+      {required && <span className="text-[#006c35]"> *</span>}
+    </span>
+  );
+
+  const kindLabel = (k: Kind) =>
+    k === "adult" ? t("Adult", "بالغ") : k === "child" ? t("Child", "طفل") : t("Infant (no seat)", "رضيع (بدون مقعد)");
+  const clsLabel = (c: TravelClass) => (c === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية"));
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-6">
+      <button
+        type="button"
+        onClick={() => onBack(false)}
+        className="text-xs text-gray-500 hover:text-gray-800 flex items-center gap-1"
+      >
+        <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+        {t("Back to trains", "العودة إلى الرحلات")}
+      </button>
+
+      {/* Trip summary — one card per leg */}
+      <div className="space-y-2">
+        {legs.map((leg, i) => (
+          <div
+            key={i}
+            className="rounded-xl bg-emerald-50/80 border border-emerald-200/80 p-4 text-sm grid grid-cols-2 sm:grid-cols-4 gap-3"
+          >
+            {isRoundTrip && (
+              <div className="col-span-2 sm:col-span-4 text-[11px] font-bold uppercase tracking-wide text-[#006c35]">
+                {i === 0 ? t("Outbound", "الذهاب") : t("Return", "العودة")}
+              </div>
+            )}
+            <div>
+              <div className="text-[11px] text-gray-500">{t("Journey", "الرحلة")}</div>
+              <div className="font-semibold">
+                {shortName(leg.from, lang)} ➔ {shortName(leg.to, lang)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-gray-500">{t("Departs", "المغادرة")}</div>
+              <div className="font-semibold" dir="ltr">{leg.date} · {leg.departTime}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-gray-500">{t("Train / class", "القطار / الدرجة")}</div>
+              <div className="font-semibold">{leg.trainNumber} · {clsLabel(leg.travelClass)}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-gray-500">{t("Fare per adult", "سعر البالغ")}</div>
+              <div className="font-semibold">
+                {leg.tariffName} <bdi>SAR {leg.tariffPrice.toFixed(2)}</bdi>
+              </div>
+            </div>
+          </div>
+        ))}
+        <div className="text-xs text-gray-600 px-1">
+          {seatCount} {t("seat(s)", "مقعد")} · {t("Estimated total", "الإجمالي التقديري")}:{" "}
+          <bdi className="font-bold">SAR {total.toFixed(2)}</bdi>
+          {hasDiscount && ` ${t("(child/infant/PRM discounts included)", "(شاملاً خصومات الأطفال/الرضع/ذوي الإعاقة)")}`}
+        </div>
+        <p className="text-[11px] text-gray-400 px-1">
+          {t(
+            "Estimate from HHR's published fares; the final price is confirmed when we place your order.",
+            "تقدير وفق الأسعار المعلنة من الخطوط الحديدية؛ يُؤكَّد السعر النهائي عند تنفيذ طلبك."
+          )}
+        </p>
+      </div>
+
+      {/* Travelers */}
+      {travelers.map((tr, i) => {
+        const p = (f: string) => `travelers.${i}.${f}`;
+        return (
+          <fieldset key={i} className="space-y-4">
+            <legend className="w-full bg-emerald-50/70 border border-emerald-100 rounded-lg px-4 py-2 text-sm font-bold text-gray-800">
+              {t("Traveler", "المسافر")} {i + 1} — {kindLabel(tr.kind)}
+            </legend>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label>
+                {label(t("First name", "الاسم الأول"), true)}
+                <input className={INPUT} value={tr.firstName} autoComplete="off" {...field(p("firstName"))}
+                  onChange={(e) => setTraveler(i, { firstName: e.target.value })} />
+                {errorText(p("firstName"))}
+              </label>
+              <label>
+                {label(t("Middle name", "الاسم الأوسط"))}
+                <input className={INPUT} value={tr.middleName} autoComplete="off" {...field(p("middleName"))}
+                  onChange={(e) => setTraveler(i, { middleName: e.target.value })} />
+                {errorText(p("middleName"))}
+              </label>
+              <label>
+                {label(t("Family name", "اسم العائلة"), true)}
+                <input className={INPUT} value={tr.familyName} autoComplete="off" {...field(p("familyName"))}
+                  onChange={(e) => setTraveler(i, { familyName: e.target.value })} />
+                {errorText(p("familyName"))}
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label>
+                {label(t("Date of birth", "تاريخ الميلاد"), true)}
+                <input type="date" dir="ltr" className={INPUT} value={tr.dob} {...field(p("dob"))}
+                  onChange={(e) => setTraveler(i, { dob: e.target.value })} />
+                {errorText(p("dob"))}
+              </label>
+              <label>
+                {label(t("Gender", "الجنس"), true)}
+                <select className={INPUT} value={tr.gender} {...field(p("gender"))}
+                  onChange={(e) => setTraveler(i, { gender: e.target.value as TravelerForm["gender"] })}>
+                  <option value="">{t("Select", "اختر")}</option>
+                  <option value="male">{t("Male", "ذكر")}</option>
+                  <option value="female">{t("Female", "أنثى")}</option>
+                </select>
+                {errorText(p("gender"))}
+              </label>
+              <label>
+                {label(t("Nationality", "الجنسية"), true)}
+                <input className={INPUT} list="nationality-options" value={tr.nationality} autoComplete="off"
+                  {...field(p("nationality"))}
+                  onChange={(e) => setTraveler(i, { nationality: e.target.value })} />
+                {errorText(p("nationality"))}
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label>
+                {label(t("Document type", "نوع الوثيقة"), true)}
+                <select className={INPUT} value={tr.docType} {...field(p("docType"))}
+                  onChange={(e) => setTraveler(i, { docType: e.target.value as TravelerForm["docType"] })}>
+                  <option value="">{t("Select", "اختر")}</option>
+                  <option value="passport">{t("Passport", "جواز سفر")}</option>
+                  <option value="national_id">{t("National ID", "هوية وطنية")}</option>
+                  <option value="iqama">{t("Iqama (resident ID)", "إقامة")}</option>
+                </select>
+                {errorText(p("docType"))}
+              </label>
+              <label>
+                {label(t("Document number", "رقم الوثيقة"), true)}
+                <input dir="ltr" className={INPUT} value={tr.docId} autoComplete="off" {...field(p("docId"))}
+                  onChange={(e) => setTraveler(i, { docId: e.target.value })} />
+                {errorText(p("docId"))}
+              </label>
+              <label>
+                {label(t("Date of expiry", "تاريخ الانتهاء"), true)}
+                <input type="date" dir="ltr" className={INPUT} value={tr.docExpiry} {...field(p("docExpiry"))}
+                  onChange={(e) => setTraveler(i, { docExpiry: e.target.value })} />
+                {errorText(p("docExpiry"))}
+              </label>
+            </div>
+
+            {tr.kind !== "infant" && (
+              <label className="flex items-start gap-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                <input type="checkbox" checked={tr.prm} className="w-4 h-4 mt-0.5 accent-[#006c35]"
+                  onChange={(e) => setTraveler(i, { prm: e.target.checked })} />
+                <span>
+                  {t("Needs a PRM (wheelchair / reduced mobility) space", "يحتاج مقعد ذوي الإعاقة وقليلي الحركة (PRM)")}
+                  <span className="block text-[11px] text-gray-500">
+                    {t(
+                      "50% fare discount; an eligible ID is checked when the order is placed on HHR.",
+                      "خصم 50% على السعر؛ يُتحقق من صلاحية الهوية عند تنفيذ الحجز لدى الخطوط الحديدية."
+                    )}
+                  </span>
+                </span>
+              </label>
+            )}
+          </fieldset>
+        );
+      })}
+      <datalist id="nationality-options">
+        {NATIONALITIES.map((n) => <option key={n} value={n} />)}
+      </datalist>
+
+      {/* Contact */}
+      <fieldset className="space-y-4">
+        <legend className="w-full bg-emerald-50/70 border border-emerald-100 rounded-lg px-4 py-2 text-sm font-bold text-[#006c35] uppercase tracking-wide">
+          {t("Contact information", "معلومات التواصل")}
+        </legend>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <label>
+            {label(t("Phone prefix", "مفتاح الدولة"), true)}
+            <select dir="ltr" className={INPUT} value={phonePrefix} {...field("phonePrefix")}
+              onChange={(e) => { setPhonePrefix(e.target.value); clearErrors("phonePrefix", "phone"); }}>
+              {PHONE_PREFIXES.map(([code, name]) => (
+                <option key={code} value={code}>{code} ({name})</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {label(t("Phone number", "رقم الهاتف"), true)}
+            <input type="tel" dir="ltr" autoComplete="tel-national" className={INPUT} value={phone}
+              {...field("phone")} onChange={(e) => { setPhone(e.target.value); clearErrors("phone", "phoneConfirm"); }} />
+            {errorText("phone")}
+          </label>
+          <label>
+            {label(t("Confirm phone number", "تأكيد رقم الهاتف"), true)}
+            <input type="tel" dir="ltr" autoComplete="off" className={INPUT} value={phoneConfirm}
+              {...field("phoneConfirm")} onChange={(e) => { setPhoneConfirm(e.target.value); clearErrors("phoneConfirm"); }} />
+            {errorText("phoneConfirm")}
+          </label>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <label>
+            {label(t("Email", "البريد الإلكتروني"), true)}
+            <input type="email" dir="ltr" autoComplete="email" className={INPUT} value={email}
+              {...field("email")} onChange={(e) => { setEmail(e.target.value); clearErrors("email", "emailConfirm"); }} />
+            {errorText("email")}
+          </label>
+          <label>
+            {label(t("Confirm email", "تأكيد البريد الإلكتروني"), true)}
+            <input type="email" dir="ltr" autoComplete="off" className={INPUT} value={emailConfirm}
+              {...field("emailConfirm")} onChange={(e) => { setEmailConfirm(e.target.value); clearErrors("emailConfirm"); }} />
+            {errorText("emailConfirm")}
+          </label>
+        </div>
+      </fieldset>
+
+      {/* Honeypot: hidden from people and assistive tech, filled only by bots */}
+      <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+        <label>
+          Website
+          <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+        </label>
+      </div>
+
+      <div>
+        <label className="flex items-start gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={accepted} className="w-4 h-4 mt-0.5 accent-[#006c35]" {...field("acceptedTerms")}
+            onChange={(e) => { setAccepted(e.target.checked); clearErrors("acceptedTerms"); }} />
+          <span>
+            {t(
+              "I confirm these details match each traveler's travel document, and I understand this is a booking request, not a confirmed ticket.",
+              "أؤكد أن هذه البيانات تطابق وثيقة سفر كل مسافر، وأدرك أن هذا طلب حجز وليس تذكرة مؤكدة."
+            )}
+          </span>
+        </label>
+        {errorText("acceptedTerms")}
+      </div>
+
+      {Object.keys(errors).length > 0 && (
+        <p className="text-sm text-red-600">
+          {errors.travelers ? t("The number of travelers does not match. Please go back and try again.", "عدد المسافرين غير متطابق. يرجى الرجوع والمحاولة مرة أخرى.") : t("Please fix the highlighted fields.", "يرجى تصحيح الحقول المظللة.")}
+        </p>
+      )}
+
+      {serverError && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          <div className="space-y-2">
+            <p>{serverError.message}</p>
+            {serverError.refresh && (
+              <button type="button" onClick={() => onBack(true)} className="underline font-semibold">
+                {t("Back to trains", "العودة إلى الرحلات")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-4 pt-2 border-t border-gray-100">
+        <button type="button" onClick={() => onBack(false)}
+          className="px-6 py-2.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">
+          {t("Back", "رجوع")}
+        </button>
+        <button type="submit" disabled={submitting}
+          className="px-8 py-2.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399] hover:opacity-95 disabled:opacity-60 text-white font-bold rounded-lg shadow-md text-sm flex items-center gap-2 transition-all">
+          {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+          {t("Submit request", "إرسال الطلب")}
+        </button>
+      </div>
+    </form>
+  );
+}

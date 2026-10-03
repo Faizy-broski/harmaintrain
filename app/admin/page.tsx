@@ -1,0 +1,442 @@
+import Link from "next/link";
+import { LogOut, Train } from "lucide-react";
+import {
+  countByRobotStatus,
+  countByStatus,
+  countReceivedSince,
+  searchRequests,
+  type RequestSort,
+  type RequestStatus,
+  type RobotStatus,
+} from "@/lib/db";
+import { getHhrHealth } from "@/lib/hhr/health";
+import { STATION_CODES, isStationCode } from "@/lib/hhr/stations";
+import { saudiDateISO } from "@/lib/date";
+import { logout } from "./actions";
+import { requireAdmin } from "./guard";
+import AutoRefresh from "./AutoRefresh";
+import { STATION_NAMES, STATUSES, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
+
+const PAGE_SIZE = 25;
+const SORTS: { value: RequestSort; label: string }[] = [
+  { value: "departs", label: "Departing soonest" },
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+];
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+type Params = { [key: string]: string | string[] | undefined };
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<Params> }) {
+  await requireAdmin();
+  const sp = await searchParams;
+
+  // ---- Read and validate the filters from the URL ----
+  const statusParam = first(sp.status);
+  const status: RequestStatus | "all" =
+    statusParam === "all"
+      ? "all"
+      : STATUSES.includes(statusParam as RequestStatus)
+        ? (statusParam as RequestStatus)
+        : "new";
+  const sortParam = first(sp.sort);
+  const defaultSort: RequestSort = status === "new" ? "departs" : "newest";
+  const sort = SORTS.some((s) => s.value === sortParam) ? (sortParam as RequestSort) : defaultSort;
+  const q = (first(sp.q) ?? "").trim().slice(0, 100);
+  const fromParam = first(sp.from) ?? "";
+  const toParam = first(sp.to) ?? "";
+  const from = isStationCode(fromParam) ? fromParam : undefined;
+  const to = isStationCode(toParam) ? toParam : undefined;
+  const dateFromRaw = first(sp.dateFrom) ?? "";
+  const dateToRaw = first(sp.dateTo) ?? "";
+  const dateFrom = ISO_DATE.test(dateFromRaw) ? dateFromRaw : undefined;
+  const dateTo = ISO_DATE.test(dateToRaw) ? dateToRaw : undefined;
+  const requestedPage = Math.max(1, parseInt(first(sp.page) ?? "1", 10) || 1);
+  const robotStatusParam = first(sp.robotStatus);
+  const ROBOT_STATUSES: RobotStatus[] = ["idle", "queued", "running", "awaiting_payment", "done", "failed"];
+  const robotStatus = ROBOT_STATUSES.includes(robotStatusParam as RobotStatus) ? (robotStatusParam as RobotStatus) : undefined;
+
+  // Saudi local "YYYY-MM-DDTHH:mm" (UTC+3), to tell which trains have already left.
+  const nowLocal = new Date(nowMs() + 3 * 3_600_000).toISOString().slice(0, 16);
+
+  const filters = {
+    nowLocal,
+    status: status === "all" ? undefined : status,
+    robotStatus,
+    q: q || undefined,
+    from,
+    to,
+    dateFrom,
+    dateTo,
+    sort,
+  };
+
+  const firstTry = searchRequests({ ...filters, page: requestedPage, pageSize: PAGE_SIZE });
+  const pageCount = Math.max(1, Math.ceil(firstTry.total / PAGE_SIZE));
+  const page = Math.min(requestedPage, pageCount);
+  // Only query again if the requested page was past the end.
+  const { rows, total } =
+    page === requestedPage ? firstTry : searchRequests({ ...filters, page, pageSize: PAGE_SIZE });
+
+  const counts = countByStatus();
+  const robotCounts = countByRobotStatus();
+  const today = saudiDateISO();
+  const tomorrow = saudiDateISO(1);
+  const receivedToday = countReceivedSince(new Date(`${today}T00:00:00+03:00`).toISOString());
+  const health = getHhrHealth();
+  const now = nowMs();
+  const updated = first(sp.updated);
+
+  // A link to this page with some parameters changed; empty values and defaults are dropped.
+  const href = (changes: Record<string, string | undefined>) => {
+    const next: Record<string, string | undefined> = {
+      status: status === "new" ? undefined : status,
+      robotStatus,
+      q: q || undefined,
+      from,
+      to,
+      dateFrom,
+      dateTo,
+      sort: sort === defaultSort ? undefined : sort,
+      ...changes,
+    };
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(next)) if (v) qs.set(k, v);
+    const text = qs.toString();
+    return text ? `/admin?${text}` : "/admin";
+  };
+
+  const hasFilters = Boolean(q || from || to || dateFrom || dateTo);
+
+  return (
+    <main className="max-w-[1400px] mx-auto p-4 sm:p-6 space-y-5">
+      <AutoRefresh />
+
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl shadow-sm border border-gray-200 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#006c35] via-[#059669] to-[#006c35] flex items-center justify-center shadow-sm shrink-0">
+            <Train className="w-5 h-5 text-white" strokeWidth={1.75} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">Booking requests</h1>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {receivedToday} received today · {counts.new} waiting to be ordered
+            </p>
+          </div>
+        </div>
+        <form action={logout}>
+          <button className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-gray-600 rounded-lg border border-gray-300 hover:bg-gray-50 hover:text-gray-800 hover:border-gray-400 transition-colors">
+            <LogOut className="w-4 h-4" />
+            Sign out
+          </button>
+        </form>
+      </header>
+
+      {(health.status === "degraded" || health.status === "down") && (
+        <div
+          role="alert"
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            health.status === "down"
+              ? "bg-red-50 border-red-200 text-red-800"
+              : "bg-amber-50 border-amber-200 text-amber-900"
+          }`}
+        >
+          <strong>
+            {health.status === "down" ? "The connection to HHR is failing." : "Some recent HHR lookups failed."}
+          </strong>{" "}
+          Customers may see errors, and live seat checks may show &quot;Could not check&quot;.
+          {[health.timetable, health.fares]
+            .filter((c) => c.consecutiveFailures > 0)
+            .map((c, i) => (
+              <span key={i} className="block text-xs mt-1">
+                {c === health.timetable ? "Timetable" : "Fares"}: {c.consecutiveFailures} failed in a row (last
+                error: {c.lastErrorKind}, at {c.lastFailureAt && new Date(c.lastFailureAt).toLocaleString("en-GB")})
+              </span>
+            ))}
+        </div>
+      )}
+
+      {/* Booking-robot queue: surfaced here so a failed/stuck booking is visible without opening it
+          one by one. No email/SMS alert yet (by choice) — this reuses robot_status/robot_note, which
+          already carry everything an alert would need if one is added later. */}
+      {(robotCounts.failed > 0 || robotCounts.awaiting_payment > 0 || robotCounts.queued > 0 || robotCounts.running > 0) && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {robotCounts.failed > 0 && (
+            <Link
+              href={href({ robotStatus: "failed" })}
+              className={`rounded-full px-3 py-1 font-semibold border ${
+                robotStatus === "failed"
+                  ? "bg-red-600 text-white border-red-600"
+                  : "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+              }`}
+            >
+              {robotCounts.failed} need attention
+            </Link>
+          )}
+          {robotCounts.awaiting_payment > 0 && (
+            <Link
+              href={href({ robotStatus: "awaiting_payment" })}
+              className={`rounded-full px-3 py-1 font-semibold border ${
+                robotStatus === "awaiting_payment"
+                  ? "bg-purple-600 text-white border-purple-600"
+                  : "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100"
+              }`}
+            >
+              {robotCounts.awaiting_payment} awaiting payment
+            </Link>
+          )}
+          {(robotCounts.queued > 0 || robotCounts.running > 0) && (
+            <Link
+              href={href({ robotStatus: robotCounts.running > 0 ? "running" : "queued" })}
+              className="rounded-full px-3 py-1 font-semibold border bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+            >
+              {robotCounts.queued + robotCounts.running} booking in progress
+            </Link>
+          )}
+          {robotStatus && (
+            <Link href={href({ robotStatus: undefined })} className="text-xs text-gray-500 underline">
+              Clear
+            </Link>
+          )}
+        </div>
+      )}
+
+      {updated && (
+        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+          {updated.slice(0, 60)}
+        </div>
+      )}
+
+      {/* Status tabs */}
+      <nav className="flex flex-wrap gap-2">
+        {([...STATUSES, "all"] as const).map((s) => (
+          <Link
+            key={s}
+            href={href({ status: s === "new" ? undefined : s, sort: undefined, page: undefined })}
+            className={`px-4 py-1.5 rounded-full text-sm font-medium capitalize border ${
+              s === status
+                ? "bg-[#006c35] border-[#006c35] text-white"
+                : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
+            }`}
+          >
+            {s}
+            {s !== "all" && <span className="opacity-80"> ({counts[s]})</span>}
+          </Link>
+        ))}
+      </nav>
+
+      {/* Search and filters */}
+      <form method="get" action="/admin" className="bg-white border border-gray-200 rounded-xl p-3 sm:p-4 space-y-3">
+        {status !== "new" && <input type="hidden" name="status" value={status} />}
+        <div className="flex flex-wrap gap-3 items-end">
+          <label className="text-xs flex-1 min-w-[220px]">
+            <span className="block mb-1 font-medium text-gray-600">Search</span>
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder="Reference, name, passport no., phone, email, HHR ref"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="text-xs">
+            <span className="block mb-1 font-medium text-gray-600">From</span>
+            <select name="from" defaultValue={from ?? ""} className="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
+              <option value="">Any</option>
+              {STATION_CODES.map((c) => (
+                <option key={c} value={c}>{STATION_NAMES[c]}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs">
+            <span className="block mb-1 font-medium text-gray-600">To</span>
+            <select name="to" defaultValue={to ?? ""} className="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
+              <option value="">Any</option>
+              {STATION_CODES.map((c) => (
+                <option key={c} value={c}>{STATION_NAMES[c]}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs">
+            <span className="block mb-1 font-medium text-gray-600">Departs from</span>
+            <input type="date" name="dateFrom" defaultValue={dateFrom ?? ""} className="border border-gray-300 rounded-lg px-2 py-2 text-sm" />
+          </label>
+          <label className="text-xs">
+            <span className="block mb-1 font-medium text-gray-600">Departs to</span>
+            <input type="date" name="dateTo" defaultValue={dateTo ?? ""} className="border border-gray-300 rounded-lg px-2 py-2 text-sm" />
+          </label>
+          <label className="text-xs">
+            <span className="block mb-1 font-medium text-gray-600">Sort</span>
+            <select name="sort" defaultValue={sort} className="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>{s.label}</option>
+              ))}
+            </select>
+          </label>
+          <button className="px-5 py-2 bg-[#006c35] hover:bg-[#059669] text-white font-bold rounded-lg text-sm">Apply</button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
+          <span>Departing:</span>
+          <Link href={href({ dateFrom: today, dateTo: today, page: undefined })} className="underline">Today</Link>
+          <Link href={href({ dateFrom: tomorrow, dateTo: tomorrow, page: undefined })} className="underline">Tomorrow</Link>
+          {hasFilters && (
+            <Link
+              href={href({ q: undefined, from: undefined, to: undefined, dateFrom: undefined, dateTo: undefined, page: undefined })}
+              className="ml-auto underline text-gray-700"
+            >
+              Clear filters
+            </Link>
+          )}
+        </div>
+      </form>
+
+      {/* Results */}
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        {rows.length === 0 ? (
+          <p className="p-8 text-center text-sm text-gray-500">
+            No {status === "all" ? "" : status} requests{hasFilters ? " match these filters" : " yet"}.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
+                <tr>
+                  {["Reference", "Received", "Journey", "Departs", "Train", "Party", "Fare", "Traveler", "Phone", "Status"].map((h) => (
+                    <th key={h} className="px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {rows.map((r) => {
+                  const urgency = urgencyOf(r, now);
+                  const departed = r.status === "new" && departureMs(r.travel_date, r.depart_time) < now;
+                  const rowTone =
+                    urgency?.tone === "red" ? "bg-red-50/60" : urgency?.tone === "amber" ? "bg-amber-50/60" : "";
+                  const extra = r.adults + r.children + r.infants - 1;
+                  return (
+                    <tr key={r.id} className={`${rowTone} hover:bg-gray-50 align-top`}>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#006c35] hover:underline">
+                          {r.reference}
+                        </Link>
+                        {r.trip_group && (
+                          <Link
+                            href={`/admin?status=all&q=${encodeURIComponent(r.trip_group)}`}
+                            title={`Round trip ${r.trip_group} — both legs`}
+                            className="block text-[10px] text-gray-500 hover:text-[#006c35] hover:underline mt-0.5"
+                          >
+                            ↔ {r.leg === "outbound" ? "Outbound leg" : "Return leg"}
+                          </Link>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-gray-600" title={new Date(r.created_at).toLocaleString("en-GB")}>
+                        {timeAgo(r.created_at, now)}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {STATION_NAMES[r.from_station]} → {STATION_NAMES[r.to_station]}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <div className={departed ? "text-red-700" : ""}>
+                          {dmy(r.travel_date)} <span className="font-semibold">{r.depart_time}</span>
+                        </div>
+                        {urgency && (
+                          <span
+                            className={`inline-block mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                              urgency.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {urgency.label}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <span className="font-mono">{r.train_number}</span>
+                        <span
+                          className={`ml-1.5 text-xs capitalize ${
+                            r.travel_class === "business" ? "text-[#006c35] font-semibold" : "text-gray-500"
+                          }`}
+                        >
+                          {r.travel_class}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-gray-700">
+                        {r.seats} seat{r.seats === 1 ? "" : "s"}
+                        {r.infants > 0 && <span className="text-xs text-gray-500"> +{r.infants} inf</span>}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {r.final_price !== null ? (
+                          <span className="font-semibold">SAR {r.final_price.toFixed(2)}</span>
+                        ) : r.tariff_price !== null ? (
+                          <span>
+                            <span className="text-gray-500 text-xs">{r.tariff_name}</span>{" "}
+                            <span className="font-semibold">SAR {r.tariff_price.toFixed(2)}</span>
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {r.lead_name ?? "—"}
+                        {extra > 0 && <span className="text-xs text-gray-500"> +{extra}</span>}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <a className="text-blue-700 hover:underline" href={`https://wa.me/${r.contact_phone.replace(/\D/g, "")}`}>
+                          {r.contact_phone}
+                        </a>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <StatusPill status={r.status} />
+                        {r.hhr_booking_ref && (
+                          <div className="text-[10px] text-gray-500 mt-0.5 font-mono">{r.hhr_booking_ref}</div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {total > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-xs text-gray-600 bg-gray-50">
+            <span>
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
+            </span>
+            <div className="flex items-center gap-2">
+              {page > 1 ? (
+                <Link href={href({ page: String(page - 1) })} className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold">
+                  ← Previous
+                </Link>
+              ) : (
+                <span className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-300">← Previous</span>
+              )}
+              <span>
+                Page {page} of {pageCount}
+              </span>
+              {page < pageCount ? (
+                <Link href={href({ page: String(page + 1) })} className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold">
+                  Next →
+                </Link>
+              ) : (
+                <span className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-300">Next →</span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function StatusPill({ status }: { status: RequestStatus }) {
+  const style =
+    status === "new"
+      ? "bg-amber-100 text-amber-800"
+      : status === "ordered"
+        ? "bg-emerald-100 text-emerald-800"
+        : "bg-gray-200 text-gray-600";
+  return (
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${style}`}>{status}</span>
+  );
+}

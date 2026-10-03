@@ -1,0 +1,83 @@
+"use server";
+
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import {
+  SESSION_COOKIE,
+  SESSION_SECONDS,
+  adminConfigured,
+  checkCredentials,
+  createSessionToken,
+} from "@/lib/auth";
+import { getRequest, queueRobot, updateRequest, type RequestStatus } from "@/lib/db";
+import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
+import { requireAdmin } from "./guard";
+
+// Only failed sign-ins count: 5 failures block that address for 15 minutes; a success clears them.
+const loginFailures = createFailureLimiter(5, 15 * 60_000);
+
+export async function login(formData: FormData) {
+  const ip = ipFromHeaders(await headers());
+  if (loginFailures.isBlocked(ip)) redirect("/admin/login?error=rate");
+  if (!adminConfigured()) redirect("/admin/login?error=config");
+  if (!checkCredentials(String(formData.get("email") ?? ""), String(formData.get("password") ?? ""))) {
+    loginFailures.recordFailure(ip);
+    redirect("/admin/login?error=1");
+  }
+  loginFailures.reset(ip);
+
+  (await cookies()).set(SESSION_COOKIE, createSessionToken(), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production", // needs HTTPS in production
+    path: "/admin",
+    maxAge: SESSION_SECONDS,
+  });
+  redirect("/admin");
+}
+
+export async function logout() {
+  (await cookies()).delete({ name: SESSION_COOKIE, path: "/admin" });
+  redirect("/admin/login");
+}
+
+/** Queues the booking robot for this request; scripts/hhr-worker.mjs picks it up and runs one at a time. */
+export async function startBookingAction(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  queueRobot(id);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/requests/${id}`);
+}
+
+const STATUSES: RequestStatus[] = ["new", "ordered", "cancelled"];
+
+export async function updateRequestAction(formData: FormData) {
+  await requireAdmin();
+
+  const id = Number(formData.get("id"));
+  const status = String(formData.get("status")) as RequestStatus;
+  if (!Number.isInteger(id) || id <= 0 || !STATUSES.includes(status)) return;
+
+  const priceText = String(formData.get("finalPrice") ?? "").trim();
+  const finalPrice = priceText === "" ? null : Number(priceText);
+  if (finalPrice !== null && (!Number.isFinite(finalPrice) || finalPrice < 0)) return;
+
+  const saved = updateRequest(id, {
+    status,
+    finalPrice,
+    hhrBookingRef: String(formData.get("hhrBookingRef") ?? "").trim().slice(0, 60) || null,
+    notes: String(formData.get("notes") ?? "").trim().slice(0, 2000) || null,
+  });
+  if (!saved) return;
+  revalidatePath("/admin", "layout");
+
+  // Once a request is handled, go back to the queue for the next one; otherwise stay to keep editing.
+  if (status !== "new") {
+    const reference = getRequest(id)?.reference ?? "Request";
+    redirect(`/admin?updated=${encodeURIComponent(`${reference} marked ${status}.`)}`);
+  }
+  redirect(`/admin/requests/${id}?saved=1`);
+}
