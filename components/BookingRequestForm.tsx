@@ -107,10 +107,48 @@ const PHONE_PREFIXES = [
 ];
 
 const NATIONALITIES = [
-  "Saudi Arabian", "Pakistani", "Indian", "Bangladeshi", "Indonesian", "Malaysian", "Egyptian", "Turkish",
-  "Nigerian", "Yemeni", "Sudanese", "Jordanian", "Syrian", "Iraqi", "Moroccan", "Algerian", "Tunisian",
-  "Emirati", "Kuwaiti", "Qatari", "Bahraini", "Omani", "Afghan", "Iranian", "Filipino", "Sri Lankan",
-  "Somali", "Ethiopian", "British", "American", "Canadian", "Australian", "French", "German",
+  "Afghan", "Albanian", "Algerian", "American", "Andorran", "Angolan", "Anguillan",
+  "Citizen of Antigua and Barbuda", "Argentine", "Armenian", "Australian", "Austrian", "Azerbaijani",
+  "Bahamian", "Bahraini", "Bangladeshi", "Barbadian", "Belarusian", "Belgian", "Belizean", "Beninese",
+  "Bermudian", "Bhutanese", "Bolivian", "Citizen of Bosnia and Herzegovina", "Botswanan", "Brazilian",
+  "British", "British Virgin Islander", "Bruneian", "Bulgarian", "Burkinan", "Burmese", "Burundian",
+  "Cambodian", "Cameroonian", "Canadian", "Cape Verdean", "Cayman Islander", "Central African", "Chadian",
+  "Chilean", "Chinese", "Colombian", "Comoran", "Congolese (Congo)", "Congolese (DRC)", "Cook Islander",
+  "Costa Rican", "Croatian", "Cuban", "Cymraes", "Cymro", "Cypriot", "Czech",
+  "Danish", "Djiboutian", "Dominican", "Citizen of the Dominican Republic", "Dutch",
+  "East Timorese", "Ecuadorean", "Egyptian", "Emirati", "English", "Equatorial Guinean", "Eritrean",
+  "Estonian", "Ethiopian",
+  "Faroese", "Fijian", "Filipino", "Finnish", "French",
+  "Gabonese", "Gambian", "Georgian", "German", "Ghanaian", "Gibraltarian", "Greek", "Greenlandic",
+  "Grenadian", "Guamanian", "Guatemalan", "Citizen of Guinea-Bissau", "Guinean", "Guyanese",
+  "Haitian", "Honduran", "Hong Konger", "Hungarian",
+  "Icelandic", "Indian", "Indonesian", "Iranian", "Iraqi", "Irish", "Israeli", "Italian", "Ivorian",
+  "Jamaican", "Japanese", "Jordanian",
+  "Kazakh", "Kenyan", "Kittitian", "Citizen of Kiribati", "Kosovan", "Kuwaiti", "Kyrgyz",
+  "Lao", "Latvian", "Lebanese", "Liberian", "Libyan", "Liechtenstein citizen", "Lithuanian",
+  "Luxembourger",
+  "Macanese", "Macedonian", "Malagasy", "Malawian", "Malaysian", "Maldivian", "Malian", "Maltese",
+  "Marshallese", "Martiniquais", "Mauritanian", "Mauritian", "Mexican", "Micronesian", "Moldovan",
+  "Monegasque", "Mongolian", "Montenegrin", "Montserratian", "Moroccan", "Mosotho", "Mozambican",
+  "Namibian", "Nauruan", "Nepalese", "New Zealander", "Nicaraguan", "Nigerian", "Nigerien", "Niuean",
+  "North Korean", "Northern Irish", "Norwegian",
+  "Omani",
+  "Pakistani", "Palauan", "Palestinian", "Panamanian", "Papua New Guinean", "Paraguayan", "Peruvian",
+  "Pitcairn Islander", "Polish", "Portuguese", "Prydeinig", "Puerto Rican",
+  "Qatari",
+  "Romanian", "Russian", "Rwandan",
+  "Salvadorean", "Sammarinese", "Samoan", "Sao Tomean", "Saudi Arabian", "Scottish", "Senegalese",
+  "Serbian", "Citizen of Seychelles", "Sierra Leonean", "Singaporean", "Slovak", "Slovenian",
+  "Solomon Islander", "Somali", "South African", "South Korean", "South Sudanese", "Spanish",
+  "Sri Lankan", "St Helenian", "St Lucian", "Stateless", "Sudanese", "Surinamese", "Swazi", "Swedish",
+  "Swiss", "Syrian",
+  "Taiwanese", "Tajik", "Tanzanian", "Thai", "Togolese", "Tongan", "Trinidadian", "Tristanian",
+  "Tunisian", "Turkish", "Turkmen", "Turks and Caicos Islander", "Tuvaluan",
+  "Ugandan", "Ukrainian", "Uruguayan", "Uzbek",
+  "Vatican citizen", "Citizen of Vanuatu", "Venezuelan", "Vietnamese", "Vincentian",
+  "Wallisian", "Welsh",
+  "Yemeni",
+  "Zambian", "Zimbabwean",
 ];
 
 const INPUT =
@@ -443,9 +481,11 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
               </label>
               <label>
                 {label(t("Nationality", "الجنسية"), true)}
-                <input className={INPUT} list="nationality-options" value={tr.nationality} autoComplete="off"
-                  {...field(p("nationality"))}
-                  onChange={(e) => setTraveler(i, { nationality: e.target.value })} />
+                <select className={INPUT} value={tr.nationality} {...field(p("nationality"))}
+                  onChange={(e) => setTraveler(i, { nationality: e.target.value })}>
+                  <option value="">{t("Select", "اختر")}</option>
+                  {NATIONALITIES.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
                 {errorText(p("nationality"))}
               </label>
             </div>
@@ -476,7 +516,11 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
               </label>
             </div>
 
-            {tr.kind !== "infant" && (
+            {/* Confirmed only functional for children: HHR's booking form has no PRM checkbox for
+                adult slots on this entry point (scripts/hhr-book.mjs stops rather than silently drop
+                an adult's PRM need), so it isn't offered here for adults either — nothing we can't
+                actually deliver on HHR's side. */}
+            {tr.kind === "child" && (
               <label className="flex items-start gap-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
                 <input type="checkbox" checked={tr.prm} className="w-4 h-4 mt-0.5 accent-[#006c35]"
                   onChange={(e) => setTraveler(i, { prm: e.target.checked })} />
@@ -494,9 +538,6 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
           </fieldset>
         );
       })}
-      <datalist id="nationality-options">
-        {NATIONALITIES.map((n) => <option key={n} value={n} />)}
-      </datalist>
 
       {/* Contact */}
       <fieldset className="space-y-4">
