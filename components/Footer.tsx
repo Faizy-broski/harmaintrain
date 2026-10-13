@@ -82,27 +82,27 @@ export default function Footer({ lang }: FooterProps) {
             </h4>
             <ul className="space-y-2 text-xs text-gray-400">
               <li>
-                <a href="#stations" className="hover:text-white transition-colors">
+                <a href="/#stations" className="hover:text-white transition-colors">
                   {lang === "en" ? "Makkah Station" : "محطة مكة المكرمة"}
                 </a>
               </li>
               <li>
-                <a href="#stations" className="hover:text-white transition-colors">
+                <a href="/#stations" className="hover:text-white transition-colors">
                   {lang === "en" ? "Madinah Station" : "محطة المدينة المنورة"}
                 </a>
               </li>
               <li>
-                <a href="#stations" className="hover:text-white transition-colors">
+                <a href="/#stations" className="hover:text-white transition-colors">
                   {lang === "en" ? "Jeddah Al-Sulaimaniyah" : "جدة السليمانية"}
                 </a>
               </li>
               <li>
-                <a href="#stations" className="hover:text-white transition-colors">
+                <a href="/#stations" className="hover:text-white transition-colors">
                   {lang === "en" ? "King Abdulaziz Airport (KAIA)" : "مطار الملك عبدالعزيز"}
                 </a>
               </li>
               <li>
-                <a href="#stations" className="hover:text-white transition-colors">
+                <a href="/#stations" className="hover:text-white transition-colors">
                   {lang === "en" ? "King Abdullah City (KAEC)" : "مدينة الملك عبدالله"}
                 </a>
               </li>

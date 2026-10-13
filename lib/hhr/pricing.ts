@@ -26,6 +26,28 @@ const CHILD_DISCOUNT: Record<TravelClass, number> = { economy: 0.5, business: 0.
 const INFANT_DISCOUNT = 1;
 const PRM_DISCOUNT = 0.5;
 
+/**
+ * Our margin on top of HHR's own fare — applied in legTotal()/legBreakdown() below, NOT inside
+ * fareFraction() (that stays pure HHR discount math: a 0–1 fraction of the base fare, with no
+ * concept of our markup). Every customer/admin-facing price goes through legTotal() (ResultsFlow,
+ * BookingRequestForm, the admin request page, the customer /my-booking page — no other call sites),
+ * so adding it here is the one place it needs to live.
+ *
+ * IMPORTANT: scripts/hhr-book.mjs (the booking robot) does NOT call this function — it has its own
+ * separate, inline copy of fareFraction's discount math, deliberately kept apart so its own price
+ * sanity-check keeps comparing against HHR's raw, unmarked fare (the price we actually pay HHR),
+ * never against what we charge the customer. Do not "simplify" by making the robot share this
+ * function — that would make its safety check compare the wrong two numbers.
+ */
+const CUSTOMER_MARKUP = 0.12;
+
+/** A single HHR price (e.g. one "per adult" fare line) with our markup applied — for display spots
+ * that show one plain price rather than a full traveler-list total (that's legTotal() instead).
+ * NOT for admin-facing "what do I actually pay HHR" displays — those must stay the raw HHR price. */
+export function customerPrice(hhrPrice: number): number {
+  return Math.round(hhrPrice * (1 + CUSTOMER_MARKUP) * 100) / 100;
+}
+
 export type TravelerKind = "adult" | "child" | "infant";
 
 export interface FareTraveler {
@@ -46,15 +68,17 @@ export interface LegFare {
 }
 
 /**
- * Estimated total for one leg across all travelers (per-traveler fares summed), rounded to the
- * nearest halala. Pass the same traveler list for every leg of a round trip and call once per leg.
+ * Estimated total for one leg across all travelers (per-traveler fares summed), WITH our markup
+ * included — this is the price the customer sees and the price actually charged, never HHR's raw
+ * fare. Rounded to the nearest halala. Pass the same traveler list for every leg of a round trip and
+ * call once per leg.
  */
 export function legTotal(leg: LegFare, travelers: FareTraveler[]): number {
   const sum = travelers.reduce((acc, tr) => acc + leg.tariffPrice * fareFraction(tr, leg.travelClass), 0);
-  return Math.round(sum * 100) / 100;
+  return Math.round(sum * (1 + CUSTOMER_MARKUP) * 100) / 100;
 }
 
-/** Per-traveler fare breakdown for one leg, for an itemised display. */
+/** Per-traveler fare breakdown for one leg (markup included, same as legTotal), for an itemised display. */
 export function legBreakdown(
   leg: LegFare,
   travelers: FareTraveler[]
@@ -62,6 +86,6 @@ export function legBreakdown(
   return travelers.map((tr) => ({
     kind: tr.kind,
     prm: tr.prm,
-    price: Math.round(leg.tariffPrice * fareFraction(tr, leg.travelClass) * 100) / 100,
+    price: Math.round(leg.tariffPrice * fareFraction(tr, leg.travelClass) * (1 + CUSTOMER_MARKUP) * 100) / 100,
   }));
 }

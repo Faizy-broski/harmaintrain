@@ -15,7 +15,7 @@ import { saudiDateISO } from "@/lib/date";
 import { logout } from "./actions";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
-import { STATION_NAMES, STATUSES, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
+import { PAYMENT_LABEL, STATION_NAMES, STATUSES, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
 
 const PAGE_SIZE = 25;
 const SORTS: { value: RequestSort; label: string }[] = [
@@ -301,7 +301,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <table className="w-full text-sm text-left">
               <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
                 <tr>
-                  {["Reference", "Received", "Journey", "Departs", "Train", "Party", "Fare", "Traveler", "Phone", "Status"].map((h) => (
+                  {["Reference", "Received", "Journey", "Departs", "Train", "Party", "Fare", "Payment", "Traveler", "Phone", "Status"].map((h) => (
                     <th key={h} className="px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -373,6 +373,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                           </span>
                         ) : (
                           "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
+                          {PAYMENT_LABEL[r.payment_status].text}
+                        </span>
+                        {r.amount_charged_sar !== null && (
+                          <div className="text-[10px] text-gray-500 mt-0.5">SAR {r.amount_charged_sar.toFixed(2)}</div>
                         )}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">

@@ -5,11 +5,11 @@ import { getRequest, getTripSibling, listTravelers, type RequestRow, type Travel
 import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
-import { startBookingAction, updateRequestAction } from "../../actions";
+import { refundRequestAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
-import { DOC_TYPES, STATION_NAMES, STATUSES, dmy, nowMs, timeAgo, urgencyOf } from "../../format";
+import { DOC_TYPES, PAYMENT_LABEL, STATION_NAMES, STATUSES, dmy, nowMs, timeAgo, urgencyOf } from "../../format";
 
 export const metadata = { title: "Request" };
 
@@ -83,7 +83,7 @@ export default async function RequestPage({
   const r = getOne(id);
   if (!r) notFound();
 
-  const { saved } = await searchParams;
+  const { saved, refundError } = await searchParams;
   const travelers = listTravelers([r.id]).get(r.id) ?? [];
   const now = nowMs();
   const urgency = urgencyOf(r, now);
@@ -100,6 +100,12 @@ export default async function RequestPage({
       {saved && (
         <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
           Saved.
+        </div>
+      )}
+
+      {refundError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+          Refund failed ({refundError}). {refundError === "stripe" ? "See server logs for Stripe&apos;s error." : ""}
         </div>
       )}
 
@@ -161,6 +167,15 @@ export default async function RequestPage({
               ).toFixed(2)}`}
             />
           )}
+          <Item
+            label="Payment"
+            value={
+              <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
+                {PAYMENT_LABEL[r.payment_status].text}
+              </span>
+            }
+          />
+          {r.amount_charged_sar !== null && <Item label="Amount charged (Stripe)" value={`SAR ${r.amount_charged_sar.toFixed(2)}`} />}
           <Item
             label="Phone"
             value={<a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>{r.contact_phone}</a>}
@@ -259,7 +274,10 @@ const ROBOT_LABEL: Record<string, { text: string; tone: string }> = {
 function RobotPanel({ r }: { r: RequestRow }) {
   const label = ROBOT_LABEL[r.robot_status] ?? ROBOT_LABEL.idle;
   const active = r.robot_status === "queued" || r.robot_status === "running" || r.robot_status === "awaiting_payment";
-  const canStart = r.status === "new" && (r.robot_status === "idle" || r.robot_status === "failed");
+  // queueRobot() itself enforces payment_status = 'paid' — this is just so it's obvious *why* the
+  // button won't do anything yet, rather than a silent no-op.
+  const canStart = r.status === "new" && r.payment_status === "paid" && (r.robot_status === "idle" || r.robot_status === "failed");
+  const blockedByPayment = r.status === "new" && r.payment_status !== "paid" && (r.robot_status === "idle" || r.robot_status === "failed");
   return (
     <div className="border-t pt-5 space-y-2">
       {active && <AutoRefresh seconds={5} />}
@@ -277,7 +295,20 @@ function RobotPanel({ r }: { r: RequestRow }) {
             </button>
           </form>
         )}
+        {r.payment_status === "paid" && (
+          <form action={refundRequestAction}>
+            <input type="hidden" name="id" value={r.id} />
+            <button className="px-4 py-2 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-sm font-bold">
+              Refund
+            </button>
+          </form>
+        )}
       </div>
+      {blockedByPayment && (
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+          Unpaid — booking is blocked until the customer&apos;s Stripe payment clears.
+        </p>
+      )}
       {r.robot_note && <p className="text-xs text-gray-700 bg-gray-50 border rounded px-3 py-2">{r.robot_note}</p>}
       {r.hhr_booking_ref && (
         <p className="text-xs">

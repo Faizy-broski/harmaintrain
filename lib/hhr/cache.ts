@@ -1,7 +1,8 @@
 import { fetchTimetable } from "./client";
 import { fetchBookableTrains, fetchTrainFares } from "./fares-live";
-import { isStationCode } from "./stations";
-import type { TimetableResult, TrainFares } from "./types";
+import { isStationCode, type StationCode } from "./stations";
+import type { HhrTrain, TimetableResult, TrainFares } from "./types";
+import { heldSeatsForTimetable } from "@/lib/db";
 
 /**
  * Strict TTL cache: an entry older than its TTL is never served (unlike stale-while-revalidate
@@ -83,6 +84,59 @@ export function getCachedBookableTrains(
 export function getCachedTimetable(from: string, to: string, date: string): Promise<TimetableResult> {
   if (!isStationCode(from) || !isStationCode(to)) throw new Error("invalid station");
   return timetableCache.get(`${from}|${to}|${date}`, () => fetchTimetable(from, to, date));
+}
+
+/**
+ * One leg's trains, filtered to what HHR's booking page can actually book, with our own pending
+ * requests' seats already subtracted — the exact computation `app/api/timetable/route.ts` exposes
+ * over HTTP, factored out so a Server Component (app/results/page.tsx) can call it directly at
+ * render time instead of making a client round trip to that same route for its first paint.
+ */
+export async function getTimetableForLeg(
+  from: StationCode,
+  to: StationCode,
+  date: string
+): Promise<{ trains: HhrTrain[]; fetchedAt: string; bookingNotOpen: boolean }> {
+  const timetable = await getCachedTimetable(from, to, date);
+  const { fetchedAt } = timetable;
+  let trains = timetable.trains;
+  let bookingNotOpen = false;
+
+  // Only show trains HHR's booking page also lists; the timetable alone can show trains that
+  // cannot be booked (it runs about a month further ahead than booking does). If the booking page
+  // cannot be read, keep the timetable rather than show nothing.
+  if (trains.length > 0) {
+    try {
+      const bookable = await getCachedBookableTrains(from, to, date, trains[0].trainNumber);
+      trains = trains.filter((t) => bookable.has(t.trainNumber));
+      bookingNotOpen = bookable.size === 0;
+    } catch (err) {
+      console.error("[timetable] could not verify bookable trains:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  // Seats promised to our own pending requests are not yet reflected in HHR's counts.
+  let held = new Map<string, { business: number; economy: number }>();
+  try {
+    held = heldSeatsForTimetable(date, from, to);
+  } catch (err) {
+    // The final check at submit time is authoritative, so keep showing the timetable.
+    console.error("[timetable] could not read held seats:", err instanceof Error ? err.message : err);
+  }
+
+  const withAvailability = trains.map((train) => {
+    const h = held.get(train.trainNumber) ?? { business: 0, economy: 0 };
+    return {
+      ...train,
+      seats: {
+        business: train.seats.business === null ? null : Math.max(0, train.seats.business - h.business),
+        economy: train.seats.economy === null ? null : Math.max(0, train.seats.economy - h.economy),
+      },
+      held: h,
+    };
+  });
+
+  return { trains: withAvailability, fetchedAt, bookingNotOpen };
 }
 
 export function getCachedTrainFares(

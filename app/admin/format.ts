@@ -16,6 +16,13 @@ export const DOC_TYPES: Record<string, string> = {
 
 export const STATUSES: RequestStatus[] = ["new", "ordered", "cancelled"];
 
+export const PAYMENT_LABEL: Record<string, { text: string; tone: string }> = {
+  unpaid: { text: "Unpaid", tone: "bg-gray-100 text-gray-700" },
+  paid: { text: "Paid", tone: "bg-emerald-100 text-emerald-800" },
+  failed: { text: "Payment failed", tone: "bg-red-100 text-red-700" },
+  refunded: { text: "Refunded", tone: "bg-purple-100 text-purple-800" },
+};
+
 /** YYYY-MM-DD -> dd/MM/yyyy, the format HHR's forms use */
 export const dmy = (iso: string) => iso.split("-").reverse().join("/");
 

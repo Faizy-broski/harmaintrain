@@ -3,6 +3,9 @@
 import React, { useState } from "react";
 import { Phone, User, Globe, ChevronDown, Check } from "lucide-react";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
 interface TopBarProps {
   onSelectTab?: (tab: "book" | "timetable" | "manage") => void;
   lang: "en" | "ar";
@@ -10,6 +13,7 @@ interface TopBarProps {
 }
 
 export default function TopBar({ onSelectTab, lang, onToggleLang }: TopBarProps) {
+  const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
 
   return (
@@ -34,8 +38,8 @@ export default function TopBar({ onSelectTab, lang, onToggleLang }: TopBarProps)
 
         {/* Right side navigation links */}
         <div className="flex items-center space-x-3 sm:space-x-5">
-          <a
-            href="/#booking"
+          <Link
+            href="/my-booking"
             onClick={(e) => {
               if (onSelectTab) {
                 e.preventDefault();
@@ -45,9 +49,9 @@ export default function TopBar({ onSelectTab, lang, onToggleLang }: TopBarProps)
             className="hidden sm:inline-block hover:text-[#34d399] uppercase text-[11px] tracking-wider transition-colors"
           >
             {lang === "en" ? "MANAGE MY BOOKINGS" : "إدارة حجوزاتي"}
-          </a>
+          </Link>
           <span className="hidden sm:inline-block text-white/40">•</span>
-          <a
+          <Link
             href="/#timetable"
             onClick={(e) => {
               if (onSelectTab) {
@@ -58,14 +62,14 @@ export default function TopBar({ onSelectTab, lang, onToggleLang }: TopBarProps)
             className="hidden sm:inline-block hover:text-[#34d399] uppercase text-[11px] tracking-wider transition-colors"
           >
             {lang === "en" ? "TIMETABLE" : "جدول الرحلات"}
-          </a>
+          </Link>
           <span className="hidden sm:inline-block text-white/40">•</span>
-          <a
-            href="#contact"
+          <Link
+            href="/contact"
             className="hover:text-[#34d399] uppercase text-[11px] tracking-wider transition-colors"
           >
             {lang === "en" ? "CONTACT US" : "اتصل بنا"}
-          </a>
+          </Link>
           <span className="text-white/40">•</span>
 
           {/* Language Switcher */}
@@ -98,7 +102,11 @@ export default function TopBar({ onSelectTab, lang, onToggleLang }: TopBarProps)
                 </div>
                 <button
                   onClick={() => {
-                    if (onSelectTab) onSelectTab("manage");
+                    if (onSelectTab) {
+                      onSelectTab("manage");
+                    } else {
+                      router.push("/my-booking");
+                    }
                     setProfileOpen(false);
                   }}
                   className="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 hover:text-[#006c35] transition-colors font-medium"

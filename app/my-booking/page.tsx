@@ -1,4 +1,5 @@
 import { lookupBookingAction } from "./actions";
+import SiteShell from "@/components/SiteShell";
 
 export const metadata = { title: "Manage my booking" };
 
@@ -23,54 +24,56 @@ export default async function MyBookingLookup({
   const error = errorKey ? ERRORS[errorKey] : null;
 
   return (
-    <main dir={lang === "ar" ? "rtl" : "ltr"} className="max-w-md mx-auto p-4 sm:p-6 min-h-[70vh] flex flex-col justify-center">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-5">
-        <div className="text-center space-y-1">
-          <h1 className="text-lg font-bold text-gray-900">{t("Manage my booking", "إدارة حجزي")}</h1>
-          <p className="text-sm text-gray-500">
-            {t(
-              "Enter the reference from your confirmation email and the email you booked with.",
-              "أدخل رقم الطلب من رسالة التأكيد والبريد الإلكتروني الذي استخدمته للحجز."
-            )}
-          </p>
-        </div>
-
-        {error && (
-          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            {t(error.en, error.ar)}
+    <SiteShell lang={lang}>
+      <div className="max-w-md mx-auto px-4 sm:px-6 min-h-[60vh] flex flex-col justify-center py-12">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8 space-y-5">
+          <div className="text-center space-y-1.5">
+            <h1 className="text-xl font-bold text-gray-900">{t("Manage my booking", "إدارة حجزي")}</h1>
+            <p className="text-xs sm:text-sm text-gray-500">
+              {t(
+                "Enter the reference from your confirmation email and the email you booked with.",
+                "أدخل رقم الطلب من رسالة التأكيد والبريد الإلكتروني الذي استخدمته للحجز."
+              )}
+            </p>
           </div>
-        )}
 
-        <form action={lookupBookingAction} className="space-y-4">
-          <input type="hidden" name="lang" value={lang} />
-          <label className="block text-sm">
-            <span className="block mb-1 font-medium text-gray-700">{t("Booking reference", "رقم الطلب")}</span>
-            <input
-              name="reference"
-              required
-              placeholder="REQ-XXXXXX"
-              maxLength={20}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm font-mono uppercase tracking-wide"
-              style={{ direction: "ltr" }}
-              autoCapitalize="characters"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="block mb-1 font-medium text-gray-700">{t("Email", "البريد الإلكتروني")}</span>
-            <input
-              name="email"
-              type="email"
-              required
-              maxLength={120}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm"
-              style={{ direction: "ltr" }}
-            />
-          </label>
-          <button className="w-full py-2.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 text-white font-bold rounded-lg text-sm">
-            {t("Find my booking", "ابحث عن حجزي")}
-          </button>
-        </form>
+          {error && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs sm:text-sm text-red-800">
+              {t(error.en, error.ar)}
+            </div>
+          )}
+
+          <form action={lookupBookingAction} className="space-y-4">
+            <input type="hidden" name="lang" value={lang} />
+            <label className="block text-sm">
+              <span className="block mb-1 font-semibold text-gray-700">{t("Booking reference", "رقم الطلب")}</span>
+              <input
+                name="reference"
+                required
+                placeholder="REQ-XXXXXX"
+                maxLength={20}
+                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#006c35] focus:border-[#006c35]"
+                style={{ direction: "ltr" }}
+                autoCapitalize="characters"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="block mb-1 font-semibold text-gray-700">{t("Email", "البريد الإلكتروني")}</span>
+              <input
+                name="email"
+                type="email"
+                required
+                maxLength={120}
+                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#006c35] focus:border-[#006c35]"
+                style={{ direction: "ltr" }}
+              />
+            </label>
+            <button className="w-full py-3 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 text-white font-bold rounded-xl text-sm shadow-sm transition-opacity">
+              {t("Find my booking", "ابحث عن حجزي")}
+            </button>
+          </form>
+        </div>
       </div>
-    </main>
+    </SiteShell>
   );
 }

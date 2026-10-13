@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
 import ScrollHUD from "@/components/ScrollHUD";
@@ -17,7 +18,6 @@ import TravelTipsSection from "@/components/TravelTipsSection";
 import FaqSection from "@/components/FaqSection";
 import LastHero from "@/components/LastHero";
 import Footer from "@/components/Footer";
-import SearchResultsModal from "@/components/SearchResultsModal";
 import {
   BookingSearchData,
   TimetableSearchData,
@@ -25,22 +25,37 @@ import {
 import { saudiDateISO } from "@/lib/date";
 
 export default function Home() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"book" | "timetable" | "manage">("book");
   const [lang, setLang] = useState<"en" | "ar">("en");
-
-  // Modals state
-  const [searchModalData, setSearchModalData] = useState<BookingSearchData | null>(null);
 
   const handleToggleLang = () => {
     setLang((prev) => (prev === "en" ? "ar" : "en"));
   };
 
+  // A real page navigation (see app/results/page.tsx), not a modal — it server-renders the first
+  // page of results, so there's no client fetch/loading spinner on arrival.
+  const goToResults = (data: BookingSearchData) => {
+    const qs = new URLSearchParams({
+      from: data.fromStation,
+      to: data.toStation,
+      date: data.departDate,
+      tripType: data.tripType,
+      adults: String(data.guests.adults),
+      children: String(data.guests.children),
+      infants: String(data.guests.infants),
+      lang,
+    });
+    if (data.tripType === "round-trip" && data.returnDate) qs.set("returnDate", data.returnDate);
+    router.push(`/results?${qs.toString()}`);
+  };
+
   const handleSearchBooking = (data: BookingSearchData) => {
-    setSearchModalData(data);
+    goToResults(data);
   };
 
   const handleSearchTimetable = (data: TimetableSearchData) => {
-    setSearchModalData({
+    goToResults({
       tripType: "one-way",
       fromStation: data.fromStation,
       toStation: data.toStation,
@@ -51,7 +66,7 @@ export default function Home() {
 
   const handleSelectRoute = (from: string, to: string) => {
     setActiveTab("book");
-    setSearchModalData({
+    goToResults({
       tripType: "one-way",
       fromStation: from,
       toStation: to,
@@ -124,17 +139,6 @@ export default function Home() {
 
       {/* 15. Official Footer */}
       <Footer lang={lang} />
-
-      {/* Interactive Search Results Modal */}
-      {searchModalData && (
-        <SearchResultsModal
-          key={`${searchModalData.fromStation}-${searchModalData.toStation}-${searchModalData.departDate}`}
-          searchData={searchModalData}
-          onClose={() => setSearchModalData(null)}
-          lang={lang}
-        />
-      )}
-
     </div>
   );
 }

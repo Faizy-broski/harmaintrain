@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Train,
   Home as HomeIcon,
@@ -30,6 +32,8 @@ export default function Navbar({
   onNavigateSection,
   onSelectTab,
 }: NavbarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [travelDropdownOpen, setTravelDropdownOpen] = useState(false);
   const [mobileTravelOpen, setMobileTravelOpen] = useState(false);
@@ -40,20 +44,36 @@ export default function Navbar({
     setMobileMenuOpen(false);
     setTravelDropdownOpen(false);
 
-    if (sectionId === "booking") {
-      if (onSelectTab) onSelectTab("book");
-      window.scrollTo({ top: 120, behavior: "smooth" });
+    const isHome = pathname === "/";
+
+    if (sectionId === "home") {
+      if (isHome) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        router.push("/");
+      }
+    } else if (sectionId === "booking") {
+      if (isHome) {
+        if (onSelectTab) onSelectTab("book");
+        window.scrollTo({ top: 120, behavior: "smooth" });
+      } else {
+        router.push("/#booking");
+      }
     } else if (sectionId === "timetable") {
-      if (onSelectTab) onSelectTab("timetable");
-      window.scrollTo({ top: 120, behavior: "smooth" });
-    } else if (sectionId === "home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (isHome) {
+        if (onSelectTab) onSelectTab("timetable");
+        window.scrollTo({ top: 120, behavior: "smooth" });
+      } else {
+        router.push("/#timetable");
+      }
     } else {
       const el = document.getElementById(sectionId);
       if (el) {
         el.scrollIntoView({ behavior: "smooth" });
       } else if (onNavigateSection) {
         onNavigateSection(sectionId);
+      } else {
+        router.push(`/#${sectionId}`);
       }
     }
   };
@@ -64,9 +84,14 @@ export default function Navbar({
         <div className="flex items-center justify-between h-20">
           {/* Brand Logo: Harmain Train */}
           <div className="flex items-center space-x-3">
-            <a
-              href="#"
-              onClick={(e) => handleNavClick("home", e)}
+            <Link
+              href="/"
+              onClick={(e) => {
+                if (pathname === "/") {
+                  e.preventDefault();
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+              }}
               className="flex items-center gap-3 group"
             >
               {/* Emblem */}
@@ -98,7 +123,7 @@ export default function Navbar({
                   </>
                 )}
               </div>
-            </a>
+            </Link>
           </div>
 
           {/* Desktop Nav Items */}
@@ -216,10 +241,20 @@ export default function Navbar({
                   placeholder={lang === "en" ? "Search..." : "بحث..."}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && searchQuery.trim()) {
+                      handleNavClick("booking");
+                    }
+                  }}
                   className="bg-transparent text-xs text-gray-700 outline-none w-24 sm:w-32 focus:w-44 transition-all"
                 />
                 <button
                   type="button"
+                  onClick={() => {
+                    if (searchQuery.trim()) {
+                      handleNavClick("booking");
+                    }
+                  }}
                   aria-label="Search"
                   className="text-gray-400 hover:text-[#006c35] transition-colors ml-1"
                 >

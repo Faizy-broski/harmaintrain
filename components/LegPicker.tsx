@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Train, RefreshCw, AlertTriangle, Loader2, Info } from "lucide-react";
 import { STATIONS } from "./BookingWidget";
+import { customerPrice } from "@/lib/hhr/pricing";
 import type { StationCode } from "@/lib/hhr/stations";
 import type { HhrTrain, Tariff, TrainFares, TravelClass } from "@/lib/hhr/types";
 
@@ -56,6 +57,9 @@ export default function LegPicker({
   seatsNeeded,
   lang,
   onChange,
+  initialTrains,
+  initialFetchedAt,
+  initialBookingNotOpen,
 }: {
   heading: React.ReactNode;
   from: StationCode;
@@ -64,15 +68,35 @@ export default function LegPicker({
   seatsNeeded: number;
   lang: "en" | "ar";
   onChange: (selection: LegSelection | null) => void;
+  /** Server-fetched first paint (see app/results/page.tsx): when given, skips the mount-time client
+   * fetch entirely — the list is already in the HTML, so there's no loading spinner on first view.
+   * The "Try again" button still fetches /api/timetable as normal for any later retry. */
+  initialTrains?: HhrTrain[];
+  initialFetchedAt?: string;
+  initialBookingNotOpen?: boolean;
 }) {
-  const [load, setLoad] = useState<LoadState>({ status: "loading" });
+  const [load, setLoad] = useState<LoadState>(() =>
+    initialTrains
+      ? { status: "ready", trains: initialTrains, fetchedAt: initialFetchedAt ?? new Date().toISOString(), bookingNotOpen: Boolean(initialBookingNotOpen) }
+      : { status: "loading" }
+  );
   const [reloadKey, setReloadKey] = useState(0);
+  // The from/to/date this instance's server-supplied initial data is for, so the fetch effect can
+  // skip re-requesting the exact same leg it was already handed. A ref rather than a one-shot
+  // boolean: React Strict Mode runs effects twice on mount in dev (mount → cleanup → mount again),
+  // so a flag that flips permanently false on the first run gets "used up" before the second,
+  // real-world run sees it — this stays correct across that, since it's a stable comparison, not
+  // something consumed by reading it once.
+  const initialDataKey = useRef(initialTrains ? `${from}|${to}|${date}` : null);
   const [selected, setSelected] = useState<{ trainNumber: string; travelClass: TravelClass } | null>(null);
   const [tariff, setTariff] = useState<Tariff | null>(null);
   const [fares, setFares] = useState<Record<string, FaresLoad>>({});
 
-  // Load the real timetable + seats from our API (which reads HHR).
+  // Load the real timetable + seats from our API (which reads HHR). Skipped when the server already
+  // supplied this exact leg's first page (reloadKey === 0 and nothing about the leg has changed);
+  // the "Try again" button bumping reloadKey always fetches for real.
   useEffect(() => {
+    if (reloadKey === 0 && initialDataKey.current === `${from}|${to}|${date}`) return;
     const controller = new AbortController();
     fetch(`/api/timetable?from=${from}&to=${to}&date=${date}`, { signal: controller.signal })
       .then(async (res) => {
@@ -437,7 +461,9 @@ function FarePanel({
                     <span className="font-semibold text-gray-800">{option.name}</span>
                   </span>
                   <span className="font-extrabold text-gray-900">
-                    <bdi>SAR {option.price.toFixed(2)}</bdi>
+                    {/* Display only — selection/comparison above and everything submitted to the
+                        server still uses option.price (HHR's real fare), never this marked-up one. */}
+                    <bdi>SAR {customerPrice(option.price).toFixed(2)}</bdi>
                   </span>
                 </button>
               );

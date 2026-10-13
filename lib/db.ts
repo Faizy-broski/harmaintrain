@@ -13,8 +13,15 @@ const HOLD_HOURS = Number(process.env.HOLD_HOURS ?? 12);
 
 export type RequestStatus = "new" | "ordered" | "cancelled";
 
-/** idle → queued → running → awaiting_payment → done, or failed (with a note saying why). */
+/** idle → queued → running → awaiting_payment → done, or failed (with a note saying why).
+ * NOTE: this "awaiting_payment" is the OPERATOR waiting to pay HHR on the real booking site — a
+ * different concern from PaymentStatus below, which is the CUSTOMER paying us via Stripe. */
 export type RobotStatus = "idle" | "queued" | "running" | "awaiting_payment" | "done" | "failed";
+
+/** The customer's own Stripe payment to us — separate from both status (ordered/cancelled on HHR's
+ * side) and robot_status (the operator's HHR session) above. unpaid → paid (webhook confirms), or
+ * failed (declined/cancelled, can retry), or refunded (operator issues a refund after the fact). */
+export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
 
 export interface TravelerRow {
   id: number;
@@ -64,6 +71,13 @@ export interface RequestRow {
   robot_status: RobotStatus;
   robot_note: string | null;
   robot_updated_at: string | null;
+  /** The customer's Stripe payment — see PaymentStatus above. */
+  payment_status: PaymentStatus;
+  stripe_checkout_session_id: string | null;
+  stripe_payment_intent_id: string | null;
+  /** What was actually charged via Stripe (HHR fare × our markup), once paid. */
+  amount_charged_sar: number | null;
+  paid_at: string | null;
   /** Shared by both legs of a round trip; null for a one-way request. */
   trip_group: string | null;
   /** Which leg this row is, when trip_group is set. */
@@ -136,15 +150,22 @@ function migrate(db: DatabaseSync) {
   if (!columns.includes("robot_status")) db.exec("ALTER TABLE booking_requests ADD COLUMN robot_status TEXT NOT NULL DEFAULT 'idle'");
   if (!columns.includes("robot_note")) db.exec("ALTER TABLE booking_requests ADD COLUMN robot_note TEXT");
   if (!columns.includes("robot_updated_at")) db.exec("ALTER TABLE booking_requests ADD COLUMN robot_updated_at TEXT");
+  if (!columns.includes("payment_status")) db.exec("ALTER TABLE booking_requests ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'");
+  if (!columns.includes("stripe_checkout_session_id")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_checkout_session_id TEXT");
+  if (!columns.includes("stripe_payment_intent_id")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_payment_intent_id TEXT");
+  if (!columns.includes("amount_charged_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN amount_charged_sar REAL");
+  if (!columns.includes("paid_at")) db.exec("ALTER TABLE booking_requests ADD COLUMN paid_at TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_trip_group ON booking_requests (trip_group)");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_requests_stripe_session ON booking_requests (stripe_checkout_session_id)");
 }
 
-/** Puts a request in the robot's queue. Only idle or failed requests that are still open can be queued. */
+/** Puts a request in the robot's queue. Requires payment to have cleared — this is the one place
+ * that enforces "never spend real money on HHR for an unpaid request," no matter what triggers it. */
 export function queueRobot(id: number): boolean {
   const result = getDb()
     .prepare(
       `UPDATE booking_requests SET robot_status = 'queued', robot_note = NULL, robot_updated_at = ?
-       WHERE id = ? AND status = 'new' AND robot_status IN ('idle','failed')`
+       WHERE id = ? AND status = 'new' AND robot_status IN ('idle','failed') AND payment_status = 'paid'`
     )
     .run(new Date().toISOString(), id);
   return Number(result.changes) > 0;
@@ -557,5 +578,79 @@ export function updateRequest(
        SET status = ?, final_price = ?, hhr_booking_ref = ?, notes = ?, updated_at = ? WHERE id = ?`
     )
     .run(fields.status, fields.finalPrice, fields.hhrBookingRef, fields.notes, new Date().toISOString(), id);
+  return Number(result.changes) > 0;
+}
+
+/**
+ * The row(s) a Stripe charge covers: just this request, or both legs of its round trip (sorted
+ * outbound-first so callers building a single line-item list get a stable order). Accepts either a
+ * leg's own reference (one-way, or looking up one leg of a trip) or the trip_group itself — the
+ * success screen shows the trip_group as "your round-trip reference" for a two-leg booking, so that's
+ * what payment pages actually receive back from the customer, not either leg's individual reference.
+ */
+export function getTripRequests(referenceOrTripGroup: string): RequestRow[] {
+  const key = referenceOrTripGroup.trim().toUpperCase();
+  const db = getDb();
+  const byReference = (db.prepare("SELECT * FROM booking_requests WHERE reference = ?").get(key) as unknown as RequestRow) ?? null;
+  if (byReference) {
+    if (!byReference.trip_group) return [byReference];
+    return db.prepare("SELECT * FROM booking_requests WHERE trip_group = ? ORDER BY leg").all(byReference.trip_group) as unknown as RequestRow[];
+  }
+  return db.prepare("SELECT * FROM booking_requests WHERE trip_group = ? ORDER BY leg").all(key) as unknown as RequestRow[];
+}
+
+/** Records the Checkout Session these request(s) are being charged through, before redirecting. */
+export function setStripeSession(ids: number[], sessionId: string): void {
+  if (ids.length === 0) return;
+  const db = getDb();
+  const stmt = db.prepare(
+    "UPDATE booking_requests SET stripe_checkout_session_id = ?, updated_at = ? WHERE id = ?"
+  );
+  const now = new Date().toISOString();
+  for (const id of ids) stmt.run(sessionId, now, id);
+}
+
+/**
+ * Marks every row under this Checkout Session as paid. Guarded by `payment_status != 'paid'` in the
+ * WHERE clause (not just checked beforehand) so a Stripe webhook retry/replay of the same event is a
+ * true no-op at the SQL level — returns 0 changed rows the second time, never double-applies anything.
+ */
+export function markPaymentPaid(sessionId: string, paymentIntentId: string, amountChargedSar: number): number {
+  const result = getDb()
+    .prepare(
+      `UPDATE booking_requests
+       SET payment_status = 'paid', stripe_payment_intent_id = ?, amount_charged_sar = ?, paid_at = ?, updated_at = ?
+       WHERE stripe_checkout_session_id = ? AND payment_status != 'paid'`
+    )
+    .run(paymentIntentId, amountChargedSar, new Date().toISOString(), new Date().toISOString(), sessionId);
+  return Number(result.changes);
+}
+
+/**
+ * A Checkout Session expired with nobody paying. Cancels the request outright (not just a payment
+ * flag) so the seat hold releases immediately instead of sitting until HOLD_HOURS runs out. Guarded by
+ * `status = 'new'` so this can never undo an already-ordered/cancelled row, and by
+ * `payment_status != 'paid'` as a second safety net against a late/out-of-order expiry event racing a
+ * completed payment.
+ */
+export function markPaymentExpired(sessionId: string): number {
+  const result = getDb()
+    .prepare(
+      `UPDATE booking_requests
+       SET payment_status = 'failed', status = 'cancelled', updated_at = ?
+       WHERE stripe_checkout_session_id = ? AND status = 'new' AND payment_status != 'paid'`
+    )
+    .run(new Date().toISOString(), sessionId);
+  return Number(result.changes);
+}
+
+/** Operator-initiated refund (after a paid request turns out not to be fulfillable). */
+export function markRefunded(id: number): boolean {
+  const result = getDb()
+    .prepare(
+      `UPDATE booking_requests SET payment_status = 'refunded', updated_at = ?
+       WHERE id = ? AND payment_status = 'paid'`
+    )
+    .run(new Date().toISOString(), id);
   return Number(result.changes) > 0;
 }

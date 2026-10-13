@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle, Copy, Loader2, AlertTriangle } from "lucide-react";
 import { bookingRequestSchema } from "@/lib/requestSchema";
 import { STATIONS } from "./BookingWidget";
 import type { StationCode } from "@/lib/hhr/stations";
 import type { TravelClass } from "@/lib/hhr/types";
-import { legTotal } from "@/lib/hhr/pricing";
+import { customerPrice, legTotal } from "@/lib/hhr/pricing";
 
 type Lang = "en" | "ar";
 type Kind = "adult" | "child" | "infant";
@@ -186,6 +186,8 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
   const [serverError, setServerError] = useState<{ message: string; refresh: boolean } | null>(null);
   const [result, setResult] = useState<{ references: string[]; tripGroup: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [checkoutError, setCheckoutError] = useState(false);
+  const [checkoutStarting, setCheckoutStarting] = useState(false);
 
   // A field's error goes away as soon as the customer edits it.
   const clearErrors = (...keys: string[]) =>
@@ -308,6 +310,39 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
     }
   };
 
+  const startCheckout = async (reference: string) => {
+    setCheckoutStarting(true);
+    setCheckoutError(false);
+    try {
+      const res = await fetch("/api/payments/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.url) {
+        window.location.href = body.url;
+        return;
+      }
+      setCheckoutError(true);
+    } catch {
+      setCheckoutError(true);
+    } finally {
+      setCheckoutStarting(false);
+    }
+  };
+
+  // The reference is shown first (so it survives even if payment is abandoned), then we move the
+  // customer on to Stripe automatically — no separate "continue to payment" click needed. Guarded by
+  // reference (not a one-shot flag) so React Strict Mode's dev-only double-mount can't fire this
+  // twice and create two Checkout Sessions for the same request.
+  const checkoutStartedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!primaryReference || checkoutStartedFor.current === primaryReference) return;
+    checkoutStartedFor.current = primaryReference;
+    startCheckout(primaryReference);
+  }, [primaryReference]);
+
   // ---- Success ----
   if (result) {
     return (
@@ -342,17 +377,37 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
         </div>
         <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
           {t(
-            "This is a booking request, not a ticket. We will check availability and the final price, then contact you on the phone number and email you gave. Please keep this reference.",
-            "هذا طلب حجز وليس تذكرة. سنتحقق من التوفر والسعر النهائي ثم نتواصل معك على رقم الهاتف والبريد المدخلين. يرجى الاحتفاظ بهذا الرقم."
+            "Your seat is held. Keep this reference — you'll need it to complete payment or look up your booking.",
+            "مقعدك محجوز. احتفظ بهذا الرقم — ستحتاجه لإكمال الدفع أو للبحث عن حجزك."
           )}
         </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="px-8 py-2.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 text-white font-bold rounded-lg shadow-sm transition-all text-sm"
-        >
-          {t("Done", "تم")}
-        </button>
+
+        {!checkoutError ? (
+          <div className="flex flex-col items-center gap-2">
+            <Loader2 className="w-6 h-6 text-[#006c35] animate-spin" />
+            <p className="text-sm text-gray-600">{t("Taking you to secure payment…", "جارٍ تحويلك إلى صفحة الدفع الآمنة…")}</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-red-600 max-w-md mx-auto">
+              {t(
+                "We couldn't start the payment step just now. Your request and seat hold are safe — try again below.",
+                "تعذّر بدء خطوة الدفع الآن. طلبك وحجز مقعدك بأمان — حاول مرة أخرى أدناه."
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => startCheckout(primaryReference)}
+              disabled={checkoutStarting}
+              className="px-8 py-2.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 disabled:opacity-50 text-white font-bold rounded-lg shadow-sm transition-all text-sm"
+            >
+              {checkoutStarting ? t("Starting…", "جارٍ البدء…") : t("Try payment again", "إعادة محاولة الدفع")}
+            </button>
+            <button type="button" onClick={onClose} className="block mx-auto text-xs text-gray-500 hover:text-gray-800 underline">
+              {t("Pay later using my reference", "الدفع لاحقاً باستخدام رقم طلبي")}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -414,7 +469,7 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
             <div>
               <div className="text-[11px] text-gray-500">{t("Fare per adult", "سعر البالغ")}</div>
               <div className="font-semibold">
-                {leg.tariffName} <bdi>SAR {leg.tariffPrice.toFixed(2)}</bdi>
+                {leg.tariffName} <bdi>SAR {customerPrice(leg.tariffPrice).toFixed(2)}</bdi>
               </div>
             </div>
           </div>

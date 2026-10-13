@@ -11,6 +11,7 @@ import {
   createSessionToken,
 } from "@/lib/auth";
 import { getRequest, queueRobot, updateRequest, type RequestStatus } from "@/lib/db";
+import { refundRequest } from "@/lib/stripe";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
 
@@ -78,6 +79,20 @@ export async function updateRequestAction(formData: FormData) {
   if (status !== "new") {
     const reference = getRequest(id)?.reference ?? "Request";
     redirect(`/admin?updated=${encodeURIComponent(`${reference} marked ${status}.`)}`);
+  }
+  redirect(`/admin/requests/${id}?saved=1`);
+}
+
+/** Refunds a paid request via Stripe (and its round-trip sibling, since they were charged together). */
+export async function refundRequestAction(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+
+  const result = await refundRequest(id);
+  revalidatePath("/admin", "layout");
+  if (!result.ok) {
+    redirect(`/admin/requests/${id}?refundError=${result.error}`);
   }
   redirect(`/admin/requests/${id}?saved=1`);
 }
