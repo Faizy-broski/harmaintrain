@@ -1,16 +1,14 @@
 "use client";
 
+import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, Train } from "lucide-react";
 import SiteShell from "@/components/SiteShell";
 
 /** Next.js shows this instantly on navigation while /results's server component awaits HHR's live
  * timetable — without it, clicking "Search" looked frozen for however long that fetch takes. */
-export default function ResultsLoading() {
-  const params = useSearchParams();
-  const lang = params.get("lang") === "ar" ? "ar" : "en";
+function LoadingView({ lang }: { lang: "en" | "ar" }) {
   const t = (en: string, ar: string) => (lang === "en" ? en : ar);
-
   return (
     <SiteShell lang={lang}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
@@ -37,5 +35,19 @@ export default function ResultsLoading() {
         </div>
       </div>
     </SiteShell>
+  );
+}
+
+function WithLang() {
+  const lang = useSearchParams().get("lang") === "ar" ? "ar" : "en";
+  return <LoadingView lang={lang} />;
+}
+
+// useSearchParams needs its own Suspense boundary, or `next build` refuses to prerender the route.
+export default function ResultsLoading() {
+  return (
+    <Suspense fallback={<LoadingView lang="en" />}>
+      <WithLang />
+    </Suspense>
   );
 }
