@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   Phone,
@@ -14,7 +15,6 @@ import {
 } from "lucide-react";
 import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
-import ScrollHUD from "@/components/ScrollHUD";
 import Footer from "@/components/Footer";
 
 export default function ContactPage() {
@@ -83,15 +83,16 @@ export default function ContactPage() {
   ];
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#006c35]/20 selection:text-[#006c35]">
-      <ScrollHUD lang={lang} />
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#8c6d2f]/20 selection:text-[#8c6d2f]">
       <TopBar lang={lang} onToggleLang={handleToggleLang} />
       <Navbar lang={lang} />
 
       <main className="flex-1">
         {/* HERO BANNER WITH LIGHT EMERALD GRADIENT */}
-        <section className="relative py-20 bg-gradient-to-b from-emerald-50/80 via-white to-slate-50 overflow-hidden border-b border-emerald-100">
-          <div className="absolute top-0 right-1/3 w-[500px] h-[500px] bg-[#006c35]/10 rounded-full blur-[140px] pointer-events-none" />
+        <section className="relative py-24 sm:py-28 overflow-hidden bg-[#1a140a]">
+          <Image src="/images/hhr-terminal-evening.jpg" alt="" fill priority className="object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[#1a140a]/90" />
+          <div className="absolute inset-x-0 bottom-0 h-1.5 bg-hhr-gold-gradient" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             <motion.div
@@ -101,27 +102,27 @@ export default function ContactPage() {
               className="max-w-3xl mx-auto space-y-4"
             >
               {/* LIVE SUPPORT BADGE */}
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 cut-badge bg-emerald-100/80 border border-emerald-200 text-[#006c35] text-xs font-bold uppercase tracking-widest shadow-sm">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 cut-badge bg-white/10 backdrop-blur-md border border-white/25 text-[#f3e2b3] text-xs font-bold uppercase tracking-widest shadow-sm">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#006c35] opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#006c35]"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#d4b571] opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#d4b571]"></span>
                 </span>
                 <span>{lang === "en" ? "Contact Haramain High Speed Rail" : "التواصل مع قطار الحرمين السريع"}</span>
               </div>
 
-              <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-slate-900 leading-tight">
+              <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-lg leading-tight">
                 {lang === "en" ? (
                   <>
-                    Contact <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35]">Us</span>
+                    Contact <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">Us</span>
                   </>
                 ) : (
                   <>
-                    اتصل <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35]">بنا</span>
+                    اتصل <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">بنا</span>
                   </>
                 )}
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl mx-auto font-medium">
+              <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-xl mx-auto font-medium">
                 {lang === "en"
                   ? "We are available 24/7 to assist you. Get in touch via phone, WhatsApp, email, or send us a message directly."
                   : "نحن هنا لخدمتكم على مدار 24 ساعة. تواصل معنا عبر الهاتف أو الواتساب أو البريد الإلكتروني أو أرسل رسالتك مباشرة."}
@@ -136,20 +137,20 @@ export default function ContactPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1, duration: 0.5 }}
                 whileHover={{ y: -6 }}
-                className="cut-box-lg bg-white p-6 shadow-xl border border-emerald-100 hover:border-emerald-400 transition-all text-left group flex items-start justify-between relative overflow-hidden"
+                className="cut-box-lg bg-white p-6 shadow-xl border border-[#f3e9d2] hover:border-[#c9a55a] transition-all text-left group flex items-start justify-between relative overflow-hidden"
               >
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
                 <div>
-                  <div className="w-10 h-10 cut-box bg-emerald-50 text-[#006c35] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform border border-emerald-200">
+                  <div className="w-10 h-10 cut-box bg-[#fbf7ee] text-[#8c6d2f] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform border border-[#e6d3a8]">
                     <Phone className="w-5 h-5" />
                   </div>
-                  <div className="text-xs font-bold text-[#006c35] uppercase tracking-wider">
+                  <div className="text-xs font-bold text-[#8c6d2f] uppercase tracking-wider">
                     {lang === "en" ? "Phone Call" : "الهاتف المجاني"}
                   </div>
                   <div className="text-xl font-black text-slate-900 mt-1">920 004 433</div>
                   <div className="text-[11px] text-slate-500 font-medium mt-1">{lang === "en" ? "Toll-free 24/7" : "مجاني طوال اليوم"}</div>
                 </div>
-                <ArrowRight className="w-5 h-5 text-[#006c35] opacity-70 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-5 h-5 text-[#8c6d2f] opacity-70 group-hover:translate-x-1 transition-transform" />
               </motion.a>
 
               <motion.a
@@ -160,20 +161,20 @@ export default function ContactPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2, duration: 0.5 }}
                 whileHover={{ y: -6 }}
-                className="cut-box-lg bg-white p-6 shadow-xl border border-emerald-100 hover:border-emerald-400 transition-all text-left group flex items-start justify-between relative overflow-hidden"
+                className="cut-box-lg bg-white p-6 shadow-xl border border-[#f3e9d2] hover:border-[#c9a55a] transition-all text-left group flex items-start justify-between relative overflow-hidden"
               >
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
                 <div>
-                  <div className="w-10 h-10 cut-box bg-emerald-50 text-[#006c35] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform border border-emerald-200">
+                  <div className="w-10 h-10 cut-box bg-[#fbf7ee] text-[#8c6d2f] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform border border-[#e6d3a8]">
                     <MessageSquare className="w-5 h-5" />
                   </div>
-                  <div className="text-xs font-bold text-[#006c35] uppercase tracking-wider">
+                  <div className="text-xs font-bold text-[#8c6d2f] uppercase tracking-wider">
                     {lang === "en" ? "WhatsApp" : "الواتساب"}
                   </div>
                   <div className="text-xl font-black text-slate-900 mt-1">+966 920 004 433</div>
                   <div className="text-[11px] text-slate-500 font-medium mt-1">{lang === "en" ? "Instant WhatsApp Chat" : "محادثة واتساب فورية"}</div>
                 </div>
-                <ArrowRight className="w-5 h-5 text-[#006c35] opacity-70 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-5 h-5 text-[#8c6d2f] opacity-70 group-hover:translate-x-1 transition-transform" />
               </motion.a>
 
               <motion.a
@@ -182,20 +183,20 @@ export default function ContactPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.5 }}
                 whileHover={{ y: -6 }}
-                className="cut-box-lg bg-white p-6 shadow-xl border border-emerald-100 hover:border-emerald-400 transition-all text-left group flex items-start justify-between relative overflow-hidden"
+                className="cut-box-lg bg-white p-6 shadow-xl border border-[#f3e9d2] hover:border-[#c9a55a] transition-all text-left group flex items-start justify-between relative overflow-hidden"
               >
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
                 <div>
-                  <div className="w-10 h-10 cut-box bg-emerald-50 text-[#006c35] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform border border-emerald-200">
+                  <div className="w-10 h-10 cut-box bg-[#fbf7ee] text-[#8c6d2f] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform border border-[#e6d3a8]">
                     <Mail className="w-5 h-5" />
                   </div>
-                  <div className="text-xs font-bold text-[#006c35] uppercase tracking-wider">
+                  <div className="text-xs font-bold text-[#8c6d2f] uppercase tracking-wider">
                     {lang === "en" ? "Email Us" : "البريد الإلكتروني"}
                   </div>
                   <div className="text-xl font-black text-slate-900 mt-1">info@hhr.sa</div>
                   <div className="text-[11px] text-slate-500 font-medium mt-1">{lang === "en" ? "Direct inbox" : "البريد المباشر"}</div>
                 </div>
-                <ArrowRight className="w-5 h-5 text-[#006c35] opacity-70 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-5 h-5 text-[#8c6d2f] opacity-70 group-hover:translate-x-1 transition-transform" />
               </motion.a>
             </div>
           </div>
@@ -208,9 +209,9 @@ export default function ContactPage() {
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="cut-box-lg bg-white p-8 sm:p-10 border border-emerald-100 shadow-2xl relative overflow-hidden"
+              className="cut-box-lg bg-white p-8 sm:p-10 border border-[#f3e9d2] shadow-2xl relative overflow-hidden"
             >
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
 
               <div className="text-center mb-8 space-y-2">
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
@@ -229,7 +230,7 @@ export default function ContactPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-10 space-y-4"
                 >
-                  <div className="w-14 h-14 cut-box bg-emerald-50 text-[#006c35] flex items-center justify-center mx-auto border border-emerald-200 shadow">
+                  <div className="w-14 h-14 cut-box bg-[#fbf7ee] text-[#8c6d2f] flex items-center justify-center mx-auto border border-[#e6d3a8] shadow">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <h3 className="text-xl font-bold text-slate-900">
@@ -242,7 +243,7 @@ export default function ContactPage() {
                   </p>
                   <button
                     onClick={() => setSubmitted(false)}
-                    className="cut-btn px-6 py-2.5 bg-gradient-to-r from-[#006c35] to-[#059669] text-white text-xs font-bold hover:scale-105 transition-all shadow"
+                    className="cut-btn px-6 py-2.5 bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] text-white text-xs font-bold hover:scale-105 transition-all shadow"
                   >
                     {lang === "en" ? "Send Another Message" : "إرسال رسالة أخرى"}
                   </button>
@@ -260,7 +261,7 @@ export default function ContactPage() {
                         value={formData.fullName}
                         onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                         placeholder={lang === "en" ? "Full Name" : "الاسم الكامل"}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006c35] focus:bg-white transition-colors"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#8c6d2f] focus:bg-white transition-colors"
                       />
                     </div>
 
@@ -274,7 +275,7 @@ export default function ContactPage() {
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder={lang === "en" ? "name@example.com" : "name@example.com"}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006c35] focus:bg-white transition-colors"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#8c6d2f] focus:bg-white transition-colors"
                       />
                     </div>
                   </div>
@@ -289,7 +290,7 @@ export default function ContactPage() {
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder={lang === "en" ? "+966 5X XXX XXXX" : "+966 5X XXX XXXX"}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006c35] focus:bg-white transition-colors"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#8c6d2f] focus:bg-white transition-colors"
                       />
                     </div>
 
@@ -302,7 +303,7 @@ export default function ContactPage() {
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                         placeholder={lang === "en" ? "Message subject" : "موضوع الرسالة"}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006c35] focus:bg-white transition-colors"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#8c6d2f] focus:bg-white transition-colors"
                       />
                     </div>
                   </div>
@@ -317,13 +318,13 @@ export default function ContactPage() {
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder={lang === "en" ? "Type your message here..." : "اكتب رسالتك هنا..."}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006c35] focus:bg-white transition-colors"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#8c6d2f] focus:bg-white transition-colors"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="cut-btn w-full py-3.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:from-[#059669] hover:to-[#059669] text-white font-bold text-sm tracking-wide shadow-lg border border-emerald-400/30 hover:scale-[1.01] transition-all flex items-center justify-center gap-2"
+                    className="cut-btn w-full py-3.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#b8923e] hover:to-[#b8923e] text-white font-bold text-sm tracking-wide shadow-lg border border-[#d4b571]/30 hover:scale-[1.01] transition-all flex items-center justify-center gap-2"
                   >
                     <Send className="w-4 h-4" />
                     <span>{lang === "en" ? "Send Message" : "إرسال الرسالة"}</span>
@@ -335,10 +336,10 @@ export default function ContactPage() {
         </section>
 
         {/* STATION DIRECTORY CUT-BOX STRIP */}
-        <section className="py-16 bg-white border-t border-emerald-100">
+        <section className="py-16 bg-white border-t border-[#f3e9d2]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-              <div className="text-xs font-bold uppercase tracking-widest text-[#006c35]">
+              <div className="text-xs font-bold uppercase tracking-widest text-[#8c6d2f]">
                 {lang === "en" ? "Terminal Locations" : "موقع المحطات"}
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
@@ -348,15 +349,15 @@ export default function ContactPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {stationsSupport.map((st) => (
-                <div key={st.id} className="cut-box p-4 bg-slate-50 border border-emerald-100 hover:border-emerald-300 transition-all space-y-2 relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] to-[#059669]" />
+                <div key={st.id} className="cut-box p-4 bg-slate-50 border border-[#f3e9d2] hover:border-[#d4b571] transition-all space-y-2 relative overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] to-[#b8923e]" />
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold px-2 py-0.5 cut-badge bg-[#006c35] text-white">{st.code}</span>
-                    <Building2 className="w-4 h-4 text-[#006c35]" />
+                    <span className="text-xs font-extrabold px-2 py-0.5 cut-badge bg-[#8c6d2f] text-white">{st.code}</span>
+                    <Building2 className="w-4 h-4 text-[#8c6d2f]" />
                   </div>
                   <div className="text-xs font-bold text-slate-900">{lang === "en" ? st.nameEn : st.nameAr}</div>
                   <div className="text-[11px] text-slate-500 flex items-center gap-1 font-medium">
-                    <Clock className="w-3 h-3 text-[#006c35]" />
+                    <Clock className="w-3 h-3 text-[#8c6d2f]" />
                     <span>{lang === "en" ? st.hoursEn : st.hoursAr}</span>
                   </div>
                 </div>

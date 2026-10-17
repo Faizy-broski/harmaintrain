@@ -38,7 +38,7 @@ export default async function LoginPage({
         )}
         <button
           type="submit"
-          className="w-full py-2.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 text-white font-bold rounded-lg text-sm shadow-md transition-all"
+          className="w-full py-2.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 text-white font-bold rounded-lg text-sm shadow-md transition-all"
         >
           Sign in
         </button>

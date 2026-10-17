@@ -482,7 +482,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   </span>
                   <a
                     href="#booking"
-                    className="px-4 py-1.5 bg-gradient-to-r from-[#006c35] to-[#059669] text-white font-bold rounded-lg text-xs hover:from-[#005429] hover:to-[#005429]"
+                    className="px-4 py-1.5 bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] text-white font-bold rounded-lg text-xs hover:from-[#6e5524] hover:to-[#6e5524]"
                   >
                     Manage Booking
                   </a>

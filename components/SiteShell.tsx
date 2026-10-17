@@ -5,14 +5,12 @@ import { useRouter, usePathname } from "next/navigation";
 import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import ScrollHUD from "@/components/ScrollHUD";
 
 interface SiteShellProps {
   children: React.ReactNode;
   lang?: "en" | "ar";
   onToggleLang?: () => void;
   onSelectTab?: (tab: "book" | "timetable" | "manage") => void;
-  showScrollHUD?: boolean;
 }
 
 export default function SiteShell({
@@ -20,7 +18,6 @@ export default function SiteShell({
   lang: controlledLang = "en",
   onToggleLang,
   onSelectTab,
-  showScrollHUD = false,
 }: SiteShellProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -51,8 +48,6 @@ export default function SiteShell({
       dir={lang === "ar" ? "rtl" : "ltr"}
       className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900 selection:bg-[#006c35]/20 selection:text-[#006c35]"
     >
-      {showScrollHUD && <ScrollHUD lang={lang} />}
-
       {/* Official Top Utility Bar */}
       <TopBar
         lang={lang}

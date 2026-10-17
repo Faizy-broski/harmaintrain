@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Train, RefreshCw, AlertTriangle, Loader2, Info } from "lucide-react";
+import { Train, RefreshCw, AlertTriangle, Loader2, Info, CheckCircle2 } from "lucide-react";
 import { STATIONS } from "./BookingWidget";
 import { customerPrice } from "@/lib/hhr/pricing";
 import type { StationCode } from "@/lib/hhr/stations";
@@ -60,8 +60,12 @@ export default function LegPicker({
   initialTrains,
   initialFetchedAt,
   initialBookingNotOpen,
+  pickedAction,
 }: {
   heading: React.ReactNode;
+  /** Rendered directly under the fare list once a fare is picked, so the next step (e.g. "Request
+   * this booking") sits right where the customer just clicked instead of at the end of the page. */
+  pickedAction?: React.ReactNode;
   from: StationCode;
   to: StationCode;
   date: string;
@@ -154,10 +158,17 @@ export default function LegPicker({
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 pb-2">
-        <h3 className="text-sm font-bold text-gray-800">{heading}</h3>
+      <div className="flex flex-wrap items-end justify-between gap-2 pb-4">
+        <div>
+          <h3 className="text-lg font-extrabold text-gray-900">{heading}</h3>
+          {load.status === "ready" && trains.length > 0 && (
+            <p className="text-xs text-gray-500 mt-0.5">
+              {t(`${trains.length} trains available · choose a class to see fares`, `${trains.length} رحلة متاحة · اختر الدرجة لعرض الأسعار`)}
+            </p>
+          )}
+        </div>
         {load.status === "ready" && (
-          <span className="text-[11px] text-gray-500">
+          <span className="text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-full px-2.5 py-1">
             {t("Seats as of", "المقاعد حتى")}{" "}
             {new Date(load.fetchedAt).toLocaleTimeString(lang === "en" ? "en-GB" : "ar-SA", {
               hour: "2-digit",
@@ -169,7 +180,7 @@ export default function LegPicker({
 
       {load.status === "loading" && (
         <div className="py-12 flex flex-col items-center gap-3 text-gray-500 text-sm">
-          <Loader2 className="w-6 h-6 animate-spin text-[#006c35]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#8c6d2f]" />
           {t("Loading live timetable…", "جارٍ تحميل جدول الرحلات…")}
         </div>
       )}
@@ -186,7 +197,7 @@ export default function LegPicker({
               setLoad({ status: "loading" });
               setReloadKey((k) => k + 1);
             }}
-            className="px-5 py-2 border border-[#006c35] text-[#006c35] hover:bg-[#006c35]/10 rounded-lg text-sm font-bold flex items-center gap-2"
+            className="px-5 py-2 border border-[#8c6d2f] text-[#8c6d2f] hover:bg-[#8c6d2f]/10 rounded-lg text-sm font-bold flex items-center gap-2"
           >
             <RefreshCw className="w-4 h-4" />
             {t("Try again", "حاول مرة أخرى")}
@@ -210,158 +221,133 @@ export default function LegPicker({
 
       {load.status === "ready" && trains.length > 0 && (
         <>
-          <div
-            className="hidden sm:grid sm:grid-cols-[90px_90px_80px_110px_90px] gap-3 px-4 pb-1 text-[10px] font-bold uppercase tracking-wide text-gray-500"
-            dir="ltr"
-          >
-            <span>{t("Departure time", "وقت المغادرة")}</span>
-            <span>{t("Arrival time", "وقت الوصول")}</span>
-            <span>{t("Duration", "المدة")}</span>
-            <span>{t("Train number", "رقم القطار")}</span>
-            <span>{t("Stops", "التوقفات")}</span>
-          </div>
-
-          <div className="space-y-3">
-            {trains.map((train) => (
-              <div
-                key={train.trainNumber}
-                className={`border rounded-xl p-4 transition-all duration-200 ${
-                  selected?.trainNumber === train.trainNumber
-                    ? "border-[#006c35] ring-2 ring-[#006c35]/20 bg-emerald-50/20"
-                    : "border-gray-200 bg-white"
-                }`}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4" dir="ltr">
-                  <div className="grid grid-cols-4 sm:grid-cols-[90px_90px_80px_110px_90px] gap-3" dir="ltr">
-                    <div>
-                      <span className="sm:hidden block text-[10px] font-bold uppercase text-gray-400">
-                        {t("Departure", "المغادرة")}
-                      </span>
-                      <span className="text-base sm:text-lg font-extrabold text-gray-900">{train.departTime}</span>
-                    </div>
-                    <div>
-                      <span className="sm:hidden block text-[10px] font-bold uppercase text-gray-400">
-                        {t("Arrival", "الوصول")}
-                      </span>
-                      <span className="text-base sm:text-lg font-extrabold text-gray-900">{train.arriveTime}</span>
-                    </div>
-                    <div>
-                      <span className="sm:hidden block text-[10px] font-bold uppercase text-gray-400">
-                        {t("Duration", "المدة")}
-                      </span>
-                      <span className="text-sm font-semibold text-gray-600">
-                        {formatDuration(train.durationMin)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="sm:hidden block text-[10px] font-bold uppercase text-gray-400">
-                        {t("Train number", "رقم القطار")}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-800">
-                        <Train className="w-3.5 h-3.5 text-[#006c35] shrink-0" />
-                        {train.trainNumber}
-                      </span>
-                    </div>
-                    <div className="hidden sm:block">
-                      <span
-                        className={`text-sm font-semibold ${
-                          train.stops === 0 ? "text-emerald-700" : "text-gray-600"
-                        }`}
-                      >
-                        {train.stops === 0
-                          ? t("Non-stop", "مباشر")
-                          : t(`${train.stops} ${train.stops === 1 ? "Stop" : "Stops"}`, `${train.stops} توقف`)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-stretch gap-3 shrink-0" dir={lang === "ar" ? "rtl" : "ltr"}>
-                    {(["economy", "business"] as const).map((cls) => {
-                      const left = seatsFor(train, cls);
-                      const fits = left >= seatsNeeded;
-                      const isSelected =
-                        selected?.trainNumber === train.trainNumber && selected.travelClass === cls;
-                      return (
-                        <button
-                          key={cls}
-                          type="button"
-                          disabled={!fits}
-                          onClick={() => selectClass(train, cls)}
-                          className={`p-3 rounded-lg border text-start transition-all min-w-[112px] ${
-                            isSelected ? "border-[#006c35] bg-[#006c35]/10" : "border-gray-200 hover:bg-gray-50"
-                          } disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent`}
-                        >
-                          <div
-                            className={`text-[10px] uppercase font-bold ${
-                              cls === "business" ? "text-[#006c35]" : "text-gray-500"
-                            }`}
-                          >
-                            {cls === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية")}
+          <div className="space-y-4">
+            {trains.map((train) => {
+              const isTrainSelected = selected?.trainNumber === train.trainNumber;
+              return (
+                <div
+                  key={train.trainNumber}
+                  className={`rounded-2xl border bg-white transition-all duration-200 ${
+                    isTrainSelected
+                      ? "border-[#006c35] ring-2 ring-[#006c35]/15 shadow-lg"
+                      : "border-gray-200 hover:border-[#b8923e]/60 hover:shadow-md"
+                  }`}
+                >
+                  <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-5">
+                    {/* Journey timeline */}
+                    <div className="flex-1 min-w-0" dir="ltr">
+                      <div className="flex items-center gap-3 sm:gap-5">
+                        <div>
+                          <div className="text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">{train.departTime}</div>
+                          <div className="text-xs text-gray-500 mt-0.5">{shortName(from, lang)}</div>
+                        </div>
+                        <div className="flex-1 flex flex-col items-center min-w-[90px]">
+                          <span className="text-[11px] font-semibold text-gray-500">{formatDuration(train.durationMin)}</span>
+                          <div className="w-full flex items-center my-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full border-2 border-[#b8923e] bg-white shrink-0" />
+                            <span className="flex-1 border-t-2 border-dashed border-[#b8923e]/40" />
+                            <Train className="w-4 h-4 text-[#8c6d2f] mx-1.5 shrink-0" />
+                            <span className="flex-1 border-t-2 border-dashed border-[#b8923e]/40" />
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#b8923e] shrink-0" />
                           </div>
-                          <div
+                          <span className={`text-[11px] font-semibold ${train.stops === 0 ? "text-[#8c6d2f]" : "text-gray-500"}`}>
+                            {train.stops === 0
+                              ? t("Non-stop", "مباشر")
+                              : t(`${train.stops} ${train.stops === 1 ? "stop" : "stops"}`, `${train.stops} توقف`)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">{train.arriveTime}</div>
+                          <div className="text-xs text-gray-500 mt-0.5">{shortName(to, lang)}</div>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fbf7ee] border border-[#b8923e]/25 px-2.5 py-1 font-bold text-[#8c6d2f]">
+                          <Train className="w-3 h-3" />
+                          {t("Train", "قطار")} {train.trainNumber}
+                        </span>
+                        {train.via.length > 0 && (
+                          <span className="text-gray-500">
+                            {t("Via", "عبر")} {train.via.map((c) => shortName(c, lang)).join(" · ")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Class choice */}
+                    <div className="grid grid-cols-2 gap-3 lg:w-[300px] shrink-0" dir={lang === "ar" ? "rtl" : "ltr"}>
+                      {(["economy", "business"] as const).map((cls) => {
+                        const left = seatsFor(train, cls);
+                        const fits = left >= seatsNeeded;
+                        const isSelected = isTrainSelected && selected?.travelClass === cls;
+                        return (
+                          <button
+                            key={cls}
+                            type="button"
+                            disabled={!fits}
+                            onClick={() => selectClass(train, cls)}
                             title={t(
                               "Total remaining across all coaches of this class on this train",
                               "إجمالي المقاعد المتبقية في جميع عربات هذه الدرجة بهذه الرحلة"
                             )}
-                            className={`text-[11px] mt-0.5 ${
-                              left === 0
-                                ? "text-red-600 font-semibold"
-                                : left < LOW_SEATS
-                                  ? "text-amber-600 font-semibold"
-                                  : "text-gray-500"
-                            }`}
+                            className={`p-3 rounded-xl border-2 text-start transition-all ${
+                              isSelected
+                                ? "border-[#006c35] bg-[#006c35]/5"
+                                : "border-gray-200 hover:border-[#b8923e] hover:bg-[#fbf7ee]"
+                            } disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-transparent`}
                           >
-                            {left === 0
-                              ? t("Sold out", "نفدت المقاعد")
-                              : !fits
-                                ? t(`Only ${left} left`, `متبقي ${left} فقط`)
-                                : t(`${left} seats left`, `${left} مقعد متبقٍ`)}
-                          </div>
-                          <div className="text-[9px] text-gray-400 leading-tight">
-                            {t("(all coaches, this class)", "(كل العربات، هذه الدرجة)")}
-                          </div>
-                          {fits && !isSelected && (
-                            <div className="text-[10px] mt-1 text-[#006c35] font-semibold">
-                              {t("View fares", "عرض الأسعار")}
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[11px] uppercase font-bold tracking-wide ${
+                                  cls === "business" ? "text-[#8c6d2f]" : "text-gray-600"
+                                }`}
+                              >
+                                {cls === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية")}
+                              </span>
+                              {isSelected && <CheckCircle2 className="w-4 h-4 text-[#006c35] shrink-0" />}
                             </div>
-                          )}
-                        </button>
-                      );
-                    })}
+                            <div
+                              className={`text-xs mt-1 ${
+                                left === 0
+                                  ? "text-red-600 font-semibold"
+                                  : left < LOW_SEATS
+                                    ? "text-amber-600 font-semibold"
+                                    : "text-gray-500"
+                              }`}
+                            >
+                              {left === 0
+                                ? t("Sold out", "نفدت المقاعد")
+                                : !fits
+                                  ? t(`Only ${left} left`, `متبقي ${left} فقط`)
+                                  : t(`${left} seats left`, `${left} مقعد متبقٍ`)}
+                            </div>
+                            {fits && !isSelected && (
+                              <div className="text-[11px] mt-1.5 text-[#8c6d2f] font-bold">
+                                {t("View fares →", "عرض الأسعار ←")}
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
 
-                <div className="sm:hidden mt-2">
-                  <span className="block text-[10px] font-bold uppercase text-gray-400">
-                    {t("Stops", "التوقفات")}
-                  </span>
-                  <span
-                    className={`text-sm font-semibold ${train.stops === 0 ? "text-emerald-700" : "text-gray-700"}`}
-                  >
-                    {train.stops === 0
-                      ? t("Non-stop", "مباشر")
-                      : t(`${train.stops} ${train.stops === 1 ? "Stop" : "Stops"}`, `${train.stops} توقف`)}
-                  </span>
+                  {isTrainSelected && selected && (
+                    <div className="px-4 sm:px-5 pb-5">
+                      <FarePanel
+                        state={fares[train.trainNumber]}
+                        travelClass={selected.travelClass}
+                        picked={tariff}
+                        onPick={setTariff}
+                        onRetry={() => loadFares(train.trainNumber)}
+                        lang={lang}
+                      />
+                      {tariff && pickedAction && <div className="mt-4">{pickedAction}</div>}
+                    </div>
+                  )}
                 </div>
-
-                <div className="text-xs text-gray-500 mt-2">
-                  {train.via.length === 0
-                    ? t("Direct", "مباشر")
-                    : `${t("Stops", "التوقفات")}: ${train.via.map((c) => shortName(c, lang)).join("، ")}`}
-                </div>
-
-                {selected?.trainNumber === train.trainNumber && (
-                  <FarePanel
-                    state={fares[train.trainNumber]}
-                    travelClass={selected.travelClass}
-                    picked={tariff}
-                    onPick={setTariff}
-                    onRetry={() => loadFares(train.trainNumber)}
-                    lang={lang}
-                  />
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <p className="flex items-start gap-2 text-[11px] text-gray-500 leading-relaxed mt-3">
@@ -399,7 +385,7 @@ function FarePanel({
     <div className="mt-4 pt-4 border-t border-gray-100" aria-live="polite">
       {(!state || state.status === "loading") && (
         <div className="flex items-center gap-3 text-sm text-gray-500">
-          <Loader2 className="w-4 h-4 animate-spin text-[#006c35]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#8c6d2f]" />
           {t(
             "Getting HHR's fares for this train… ",
             "جارٍ جلب أسعار القطار لهذه الرحلة… قد يستغرق ذلك حتى 20 ثانية."
@@ -448,8 +434,8 @@ function FarePanel({
                   type="button"
                   onClick={() => onPick(option)}
                   aria-pressed={isPicked}
-                  className={`w-full flex items-center justify-between gap-4 rounded-lg border px-4 py-3 text-sm text-start transition-colors ${
-                    isPicked ? "border-[#006c35] bg-[#006c35]/10" : "border-gray-200 hover:bg-gray-50"
+                  className={`w-full flex items-center justify-between gap-4 rounded-xl border-2 px-4 py-3.5 text-sm text-start transition-colors ${
+                    isPicked ? "border-[#006c35] bg-[#006c35]/5" : "border-gray-200 hover:border-[#b8923e] hover:bg-[#fbf7ee]"
                   }`}
                 >
                   <span className="flex items-center gap-3">

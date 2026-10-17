@@ -251,7 +251,7 @@ export default async function RequestPage({
             <span className="block mb-1 font-medium text-gray-600">HHR booking reference</span>
             <input name="hhrBookingRef" maxLength={60} defaultValue={r.hhr_booking_ref ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
           </label>
-          <button className="py-2 bg-[#006c35] hover:bg-[#059669] text-white font-bold rounded-lg text-sm">Save</button>
+          <button className="py-2 bg-[#8c6d2f] hover:bg-[#b8923e] text-white font-bold rounded-lg text-sm">Save</button>
           <label className="text-xs sm:col-span-4">
             <span className="block mb-1 font-medium text-gray-600">Notes</span>
             <textarea name="notes" rows={3} maxLength={2000} defaultValue={r.notes ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
@@ -290,7 +290,7 @@ function RobotPanel({ r }: { r: RequestRow }) {
         {canStart && (
           <form action={startBookingAction}>
             <input type="hidden" name="id" value={r.id} />
-            <button className="px-4 py-2 rounded-lg bg-[#006c35] hover:bg-[#059669] text-white text-sm font-bold">
+            <button className="px-4 py-2 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-sm font-bold">
               {r.robot_status === "failed" ? "Retry booking" : "Start booking"}
             </button>
           </form>

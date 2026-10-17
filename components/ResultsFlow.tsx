@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowDown, ArrowRight, CheckCircle2, Minus, Plus, Users } from "lucide-react";
 import { STATIONS } from "@/lib/hhr/stationNames";
 import LegPicker, { type LegSelection } from "./LegPicker";
 import { customerPrice, legTotal, type FareTraveler } from "@/lib/hhr/pricing";
@@ -25,11 +26,14 @@ export interface LegInitialData {
   bookingNotOpen: boolean;
 }
 
+const GOLD_BUTTON =
+  "bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md shadow-[#8c6d2f]/25 transition-all flex items-center justify-center gap-2";
+
 /**
- * The train/class picker(s) + passenger steppers, as their own page content (no modal chrome) — the
- * "pick" half of what SearchResultsModal used to do in one place. "Request this booking" navigates
- * to /book with the chosen leg(s) in the URL; the server already supplied each LegPicker's first
- * page of results (see app/results/page.tsx), so there's no loading spinner on arrival here.
+ * The train/class picker(s) + passenger steppers. "Request this booking" is reachable three ways so
+ * it's never a scroll away: inline, directly under the fare just picked; in the sticky "Your
+ * journey" sidebar on desktop; and in a bottom bar on mobile whenever the inline one is off-screen.
+ * The server already supplied each LegPicker's first page of results (see app/results/page.tsx).
  */
 export default function ResultsFlow({
   outbound: outboundData,
@@ -53,6 +57,9 @@ export default function ResultsFlow({
   const [infants, setInfants] = useState(initialInfants);
   const [outbound, setOutbound] = useState<LegSelection | null>(null);
   const [returnLeg, setReturnLeg] = useState<LegSelection | null>(null);
+  const [inlineVisible, setInlineVisible] = useState(false);
+  const outboundRef = useRef<HTMLDivElement>(null);
+  const returnRef = useRef<HTMLDivElement>(null);
 
   const t = (en: string, ar: string) => (lang === "en" ? en : ar);
   const seatsNeeded = adults + children; // infants travel without a seat
@@ -63,6 +70,41 @@ export default function ResultsFlow({
     MAX_SEATS_PER_REQUEST
   );
   const allLegsFit = allLegsChosen && legsChosen.every((l) => (l as LegSelection).seatsLeft >= seatsNeeded);
+  const canRequest = allLegsChosen && allLegsFit;
+
+  const travelers: FareTraveler[] = [
+    ...Array.from({ length: adults }, () => ({ kind: "adult" as const, prm: false })),
+    ...Array.from({ length: children }, () => ({ kind: "child" as const, prm: false })),
+    ...Array.from({ length: infants }, () => ({ kind: "infant" as const, prm: false })),
+  ];
+  const legPrice = (sel: LegSelection | null) =>
+    sel ? legTotal({ tariffPrice: sel.tariff.price, travelClass: sel.travelClass }, travelers) : 0;
+  const total = legPrice(outbound) + legPrice(isRoundTrip ? returnLeg : null);
+
+  const passengerLine = [
+    `${adults} ${t(adults === 1 ? "adult" : "adults", "بالغ")}`,
+    children > 0 ? `${children} ${t(children === 1 ? "child" : "children", "طفل")}` : null,
+    infants > 0 ? `${infants} ${t(infants === 1 ? "infant" : "infants", "رضيع")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  // Track whether any inline "Request this booking" panel is on screen, so the mobile bottom bar
+  // only shows up when it would otherwise take a scroll to reach the button.
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll("[data-inline-cta]"));
+    if (els.length === 0) return;
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) visible.add(e.target);
+        else visible.delete(e.target);
+      }
+      setInlineVisible(visible.size > 0);
+    });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [outbound, returnLeg]);
 
   const changeAdults = (delta: number) => {
     const next = Math.max(1, adults + delta);
@@ -98,59 +140,174 @@ export default function ResultsFlow({
     router.push(`/book?${qs.toString()}`);
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Passengers */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 px-5 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <Stepper
-          label={t("Adults", "بالغون")}
-          value={adults}
-          onMinus={() => changeAdults(-1)}
-          onPlus={() => changeAdults(1)}
-          minusDisabled={adults <= 1}
-          plusDisabled={adults + children >= maxPassengers}
-        />
-        <Stepper
-          label={t("Children (with seat)", "أطفال (بمقعد)")}
-          value={children}
-          onMinus={() => changeChildren(-1)}
-          onPlus={() => changeChildren(1)}
-          minusDisabled={children <= 0}
-          plusDisabled={adults + children >= maxPassengers}
-        />
-        <Stepper
-          label={t("Infants (no seat)", "رضع (بدون مقعد)")}
-          value={infants}
-          onMinus={() => changeInfants(-1)}
-          onPlus={() => changeInfants(1)}
-          minusDisabled={infants <= 0}
-          plusDisabled={infants >= adults}
-        />
-      </div>
+  const requestButton = (extra = "") => (
+    <button type="button" disabled={!canRequest} onClick={goToBooking} className={`${GOLD_BUTTON} px-7 py-3 text-sm ${extra}`}>
+      <span>{t("Request this booking", "اطلب هذا الحجز")}</span>
+      <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+    </button>
+  );
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 space-y-6">
-        <LegPicker
-          heading={
-            isRoundTrip
-              ? `${t("Outbound", "الذهاب")}: ${shortName(outboundData.from, lang)} ➔ ${shortName(outboundData.to, lang)} · ${outboundData.date}`
-              : `${shortName(outboundData.from, lang)} ➔ ${shortName(outboundData.to, lang)}`
-          }
-          from={outboundData.from}
-          to={outboundData.to}
-          date={outboundData.date}
-          seatsNeeded={seatsNeeded}
-          lang={lang}
-          onChange={setOutbound}
-          initialTrains={outboundData.trains}
-          initialFetchedAt={outboundData.fetchedAt}
-          initialBookingNotOpen={outboundData.bookingNotOpen}
-        />
+  /** Shown right under the fare the customer just picked in one leg. */
+  const inlineCta = (leg: "outbound" | "return") => {
+    const otherMissing = isRoundTrip && (leg === "outbound" ? !returnLeg : !outbound);
+    if (otherMissing) {
+      const target = leg === "outbound" ? returnRef : outboundRef;
+      return (
+        <div className="rounded-xl border border-[#b8923e]/30 bg-[#fbf7ee] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-[#006c35] shrink-0" />
+            {leg === "outbound"
+              ? t("Outbound selected. Now choose your return train.", "تم اختيار الذهاب. اختر الآن رحلة العودة.")
+              : t("Return selected. Now choose your outbound train.", "تم اختيار العودة. اختر الآن رحلة الذهاب.")}
+          </p>
+          <button
+            type="button"
+            onClick={() => target.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className={`${GOLD_BUTTON} px-5 py-2.5 text-sm shrink-0`}
+          >
+            {leg === "outbound" ? t("Choose return", "اختر العودة") : t("Choose outbound", "اختر الذهاب")}
+            <ArrowDown className="w-4 h-4" />
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div
+        data-inline-cta
+        className="rounded-xl border border-[#b8923e]/30 bg-gradient-to-r from-[#fbf7ee] to-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div>
+          <div className="text-[11px] uppercase tracking-wider font-bold text-[#8c6d2f]">
+            {t("Estimated total", "الإجمالي التقديري")}
+          </div>
+          <div className="text-2xl font-extrabold text-gray-900">
+            <bdi>SAR {total.toFixed(2)}</bdi>
+          </div>
+          <div className="text-xs text-gray-500">
+            {passengerLine}
+            {isRoundTrip && ` · ${t("round trip", "ذهاب وعودة")}`}
+          </div>
+          {!allLegsFit && (
+            <div className="text-xs font-semibold text-red-600 mt-1">
+              {t("Not enough seats for your party on this train.", "لا تتوفر مقاعد كافية لعدد المسافرين في هذه الرحلة.")}
+            </div>
+          )}
+        </div>
+        {requestButton("w-full sm:w-auto")}
+      </div>
+    );
+  };
+
+  return (
+    <div className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start ${outbound ? "pb-28 lg:pb-0" : ""}`}>
+      {/* Sidebar: passengers + journey summary. First in the DOM so passengers sit above the list on
+          mobile; moved to the right-hand column (and made sticky) on desktop. */}
+      <aside className="lg:order-2 lg:sticky lg:top-28 space-y-4">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+          <h3 className="text-sm font-extrabold text-gray-900 flex items-center gap-2 mb-3">
+            <Users className="w-4 h-4 text-[#8c6d2f]" />
+            {t("Passengers", "المسافرون")}
+          </h3>
+          <div className="divide-y divide-gray-100">
+            <Stepper
+              label={t("Adults", "بالغون")}
+              hint={t("12+ years", "12 سنة فأكثر")}
+              value={adults}
+              onMinus={() => changeAdults(-1)}
+              onPlus={() => changeAdults(1)}
+              minusDisabled={adults <= 1}
+              plusDisabled={adults + children >= maxPassengers}
+            />
+            <Stepper
+              label={t("Children", "أطفال")}
+              hint={t("Under 12, own seat", "أقل من 12، بمقعد")}
+              value={children}
+              onMinus={() => changeChildren(-1)}
+              onPlus={() => changeChildren(1)}
+              minusDisabled={children <= 0}
+              plusDisabled={adults + children >= maxPassengers}
+            />
+            <Stepper
+              label={t("Infants", "رضع")}
+              hint={t("On an adult's lap", "في حضن البالغ")}
+              value={infants}
+              onMinus={() => changeInfants(-1)}
+              onPlus={() => changeInfants(1)}
+              minusDisabled={infants <= 0}
+              plusDisabled={infants >= adults}
+            />
+          </div>
+        </div>
+
+        <div className="hidden lg:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] px-5 py-3 text-white text-sm font-extrabold">
+            {t("Your journey", "رحلتك")}
+          </div>
+          <div className="p-5 space-y-4">
+            <SummaryLeg
+              label={isRoundTrip ? t("Outbound", "الذهاب") : t("Train", "الرحلة")}
+              route={`${shortName(outboundData.from, lang)} → ${shortName(outboundData.to, lang)}`}
+              date={outboundData.date}
+              sel={outbound}
+              lang={lang}
+            />
+            {isRoundTrip && returnData && (
+              <SummaryLeg
+                label={t("Return", "العودة")}
+                route={`${shortName(returnData.from, lang)} → ${shortName(returnData.to, lang)}`}
+                date={returnData.date}
+                sel={returnLeg}
+                lang={lang}
+              />
+            )}
+            <div className="pt-4 border-t border-dashed border-gray-200">
+              <div className="flex items-end justify-between">
+                <span className="text-xs text-gray-500">{passengerLine}</span>
+                <span className="text-right">
+                  <span className="block text-[11px] uppercase tracking-wider font-bold text-[#8c6d2f]">
+                    {t("Total", "الإجمالي")}
+                  </span>
+                  <bdi className="text-xl font-extrabold text-gray-900">{outbound ? `SAR ${total.toFixed(2)}` : "—"}</bdi>
+                </span>
+              </div>
+            </div>
+            {requestButton("w-full")}
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              {t(
+                "Estimate from HHR's published fares; the final price is confirmed when your request is submitted.",
+                "تقدير وفق الأسعار المعلنة؛ يُؤكَّد السعر النهائي عند إرسال الطلب."
+              )}
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      {/* Train lists */}
+      <div className="lg:order-1 space-y-6 min-w-0">
+        <section ref={outboundRef} className="scroll-mt-28 bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+          <LegPicker
+            heading={
+              isRoundTrip
+                ? `${t("Outbound", "الذهاب")}: ${shortName(outboundData.from, lang)} ➔ ${shortName(outboundData.to, lang)}`
+                : t("Choose your train", "اختر رحلتك")
+            }
+            from={outboundData.from}
+            to={outboundData.to}
+            date={outboundData.date}
+            seatsNeeded={seatsNeeded}
+            lang={lang}
+            onChange={setOutbound}
+            initialTrains={outboundData.trains}
+            initialFetchedAt={outboundData.fetchedAt}
+            initialBookingNotOpen={outboundData.bookingNotOpen}
+            pickedAction={inlineCta("outbound")}
+          />
+        </section>
 
         {isRoundTrip && returnData && (
-          <>
-            <div className="border-t border-gray-100" />
+          <section ref={returnRef} className="scroll-mt-28 bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
             <LegPicker
-              heading={`${t("Return", "العودة")}: ${shortName(returnData.from, lang)} ➔ ${shortName(returnData.to, lang)} · ${returnData.date}`}
+              heading={`${t("Return", "العودة")}: ${shortName(returnData.from, lang)} ➔ ${shortName(returnData.to, lang)}`}
               from={returnData.from}
               to={returnData.to}
               date={returnData.date}
@@ -160,106 +317,80 @@ export default function ResultsFlow({
               initialTrains={returnData.trains}
               initialFetchedAt={returnData.fetchedAt}
               initialBookingNotOpen={returnData.bookingNotOpen}
+              pickedAction={inlineCta("return")}
             />
-          </>
+          </section>
         )}
-
-        {/* Action footer */}
-        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-gray-100">
-          <div className="text-xs text-gray-500">
-            <TripSummary
-              outbound={outbound}
-              returnLeg={isRoundTrip ? returnLeg : null}
-              seatsNeeded={seatsNeeded}
-              adults={adults}
-              childCount={children}
-              infantCount={infants}
-              lang={lang}
-            />
-          </div>
-          <button
-            type="button"
-            disabled={!allLegsChosen || !allLegsFit}
-            onClick={goToBooking}
-            className="px-8 py-2.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 disabled:opacity-40 text-white font-bold rounded-lg shadow-md transition-all text-sm flex items-center gap-2 shrink-0"
-          >
-            <span>{t("Request this booking", "اطلب هذا الحجز")}</span>
-            <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-          </button>
-        </div>
       </div>
+
+      {/* Mobile bottom bar — only when every leg is chosen and the inline button is off-screen. */}
+      <AnimatePresence>
+        {allLegsChosen && !inlineVisible && (
+          <motion.div
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 80, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 28 }}
+            className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-gray-200 shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
+          >
+            <div className="px-4 py-3 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] uppercase tracking-wider font-bold text-[#8c6d2f]">{t("Total", "الإجمالي")}</div>
+                <bdi className="text-lg font-extrabold text-gray-900">SAR {total.toFixed(2)}</bdi>
+              </div>
+              {requestButton()}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function TripSummary({
-  outbound,
-  returnLeg,
-  seatsNeeded,
-  adults,
-  childCount,
-  infantCount,
+function SummaryLeg({
+  label,
+  route,
+  date,
+  sel,
   lang,
 }: {
-  outbound: LegSelection | null;
-  returnLeg: LegSelection | null;
-  seatsNeeded: number;
-  adults: number;
-  childCount: number;
-  infantCount: number;
+  label: string;
+  route: string;
+  date: string;
+  sel: LegSelection | null;
   lang: "en" | "ar";
 }) {
   const t = (en: string, ar: string) => (lang === "en" ? en : ar);
-
-  if (!outbound) {
-    return <span>{t("Select a train and class above", "اختر رحلة ودرجة أعلاه")}</span>;
-  }
-
-  const legLine = (label: string, sel: LegSelection) => (
-    <span>
-      <strong>{label}</strong>: {sel.train.trainNumber} · {sel.train.departTime} ·{" "}
-      {sel.travelClass.toUpperCase()} · {sel.tariff.name} <bdi>SAR {customerPrice(sel.tariff.price).toFixed(2)}</bdi>
-      {sel.seatsLeft < seatsNeeded && (
-        <span className="text-red-600 font-semibold"> — {t("not enough seats", "لا تتوفر مقاعد كافية")}</span>
-      )}
-    </span>
-  );
-
-  // No PRM status yet at this step (collected with traveler details next), so this is the full
-  // adult/child/infant estimate before any PRM discount.
-  const travelers: FareTraveler[] = [
-    ...Array.from({ length: adults }, () => ({ kind: "adult" as const, prm: false })),
-    ...Array.from({ length: childCount }, () => ({ kind: "child" as const, prm: false })),
-    ...Array.from({ length: infantCount }, () => ({ kind: "infant" as const, prm: false })),
-  ];
-  const total =
-    legTotal({ tariffPrice: outbound.tariff.price, travelClass: outbound.travelClass }, travelers) +
-    (returnLeg
-      ? legTotal({ tariffPrice: returnLeg.tariff.price, travelClass: returnLeg.travelClass }, travelers)
-      : 0);
-
   return (
-    <div className="space-y-0.5">
-      <div>{legLine(t("Outbound", "الذهاب"), outbound)}</div>
-      {returnLeg && <div>{legLine(t("Return", "العودة"), returnLeg)}</div>}
-      <div className="text-gray-700">
-        {seatsNeeded} {t("seat(s)", "مقعد")} · {t("Estimated total", "الإجمالي التقديري")}:{" "}
-        <bdi className="font-bold">SAR {total.toFixed(2)}</bdi>
-        {(childCount > 0 || infantCount > 0) &&
-          ` ${t("(child/infant discounts included)", "(شاملاً خصومات الأطفال/الرضع)")}`}
+    <div>
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] uppercase tracking-wider font-bold text-gray-500">{label}</span>
+        <span className="text-[11px] text-gray-400" dir="ltr">{date}</span>
       </div>
-      <div className="text-[11px] text-gray-400">
-        {t(
-          "Estimate from HHR's published fares; final price is confirmed when your request is submitted.",
-          "تقدير وفق الأسعار المعلنة من الخطوط الحديدية؛ يُؤكَّد السعر النهائي عند إرسال الطلب."
-        )}
-      </div>
+      <div className="text-sm font-bold text-gray-900 mt-0.5">{route}</div>
+      {sel ? (
+        <div className="mt-2 rounded-xl bg-[#fbf7ee] border border-[#b8923e]/25 px-3 py-2 text-xs text-gray-700 space-y-0.5">
+          <div className="flex justify-between gap-2" dir="ltr">
+            <span className="font-bold">{sel.train.departTime} → {sel.train.arriveTime}</span>
+            <span>{t("Train", "قطار")} {sel.train.trainNumber}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="capitalize">{sel.travelClass === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية")} · {sel.tariff.name}</span>
+            <bdi className="font-bold">SAR {customerPrice(sel.tariff.price).toFixed(2)}</bdi>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-2 rounded-xl border border-dashed border-gray-300 px-3 py-2 text-xs text-gray-400">
+          {t("Choose a train, class and fare", "اختر الرحلة والدرجة والسعر")}
+        </div>
+      )}
     </div>
   );
 }
 
 function Stepper({
   label,
+  hint,
   value,
   onMinus,
   onPlus,
@@ -267,6 +398,7 @@ function Stepper({
   plusDisabled,
 }: {
   label: string;
+  hint: string;
   value: number;
   onMinus: () => void;
   onPlus: () => void;
@@ -274,14 +406,17 @@ function Stepper({
   plusDisabled: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-gray-700 font-medium">{label}</span>
-      <div className="flex items-center gap-2">
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <div>
+        <div className="text-sm font-semibold text-gray-800">{label}</div>
+        <div className="text-[11px] text-gray-400">{hint}</div>
+      </div>
+      <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onMinus}
           disabled={minusDisabled}
-          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-40"
+          className="w-8 h-8 rounded-full border border-gray-300 text-gray-600 hover:border-[#b8923e] hover:text-[#8c6d2f] flex items-center justify-center disabled:opacity-30 disabled:hover:border-gray-300"
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
@@ -290,7 +425,7 @@ function Stepper({
           type="button"
           onClick={onPlus}
           disabled={plusDisabled}
-          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-40"
+          className="w-8 h-8 rounded-full border border-gray-300 text-gray-600 hover:border-[#b8923e] hover:text-[#8c6d2f] flex items-center justify-center disabled:opacity-30 disabled:hover:border-gray-300"
         >
           <Plus className="w-3.5 h-3.5" />
         </button>

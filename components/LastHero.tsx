@@ -37,8 +37,8 @@ export default function LastHero({ onBookNow, onViewTimetable, lang }: LastHeroP
         className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white space-y-8"
       >
         {/* Top gold badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] text-white text-xs font-extrabold uppercase tracking-widest shadow-md">
-          <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] text-white text-xs font-extrabold uppercase tracking-widest shadow-md">
+          <Sparkles className="w-3.5 h-3.5 text-[#fbf7ee]" />
           <span>
             {lang === "en" ? "Fastest Journey in the Kingdom" : "الرحلة الأسرع في المملكة"}
           </span>
@@ -58,18 +58,20 @@ export default function LastHero({ onBookNow, onViewTimetable, lang }: LastHeroP
             : "تنقّل بين مكة والمدينة وجدة ومدينة الملك عبدالله بسرعة 300 كم/ساعة. واستمتع بأقصى درجات الراحة والمقاعد الفسيحة والخدمات الراقية."}
         </p>
 
-        {/* Dual Call to Action Buttons */}
-        <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
+        {/* Dual Call to Action Buttons — shrink-0 + whitespace-nowrap keep each label on one line;
+            without them flexbox squeezes the buttons below their content width at mid-size
+            viewports and wraps the text awkwardly instead of just stacking the buttons. */}
+        <div className="pt-4 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4">
           {/* Primary CTA */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.98 }}
             onClick={onBookNow}
-            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:from-[#005429] hover:to-[#005429] text-white font-extrabold text-sm sm:text-base tracking-wide shadow-[0_10px_30px_rgba(0,108,53,0.5)] transition-all flex items-center justify-center gap-2"
+            className="w-full sm:w-auto shrink-0 px-8 py-4 rounded-xl bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-extrabold text-sm sm:text-base tracking-wide shadow-[0_10px_30px_rgba(184,146,62,0.5)] transition-all flex items-center justify-center gap-2"
           >
-            <Train className="w-5 h-5 text-white" />
-            <span className="text-white font-extrabold">{lang === "en" ? "Book Your Seat Now" : "احجز تذكرتك الآن"}</span>
+            <Train className="w-5 h-5 text-white shrink-0" />
+            <span className="text-white font-extrabold whitespace-nowrap">{lang === "en" ? "Book Your Seat Now" : "احجز تذكرتك الآن"}</span>
           </motion.button>
 
           {/* Secondary CTA */}
@@ -78,42 +80,11 @@ export default function LastHero({ onBookNow, onViewTimetable, lang }: LastHeroP
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.98 }}
             onClick={onViewTimetable}
-            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/20 hover:bg-white/30 border-2 border-white/50 text-white font-extrabold text-sm sm:text-base tracking-wide backdrop-blur-md transition-all flex items-center justify-center gap-2 shadow-md"
+            className="w-full sm:w-auto shrink-0 px-8 py-4 rounded-xl bg-white hover:bg-gray-100 border border-white text-[#091325] font-extrabold text-sm sm:text-base tracking-wide transition-all flex items-center justify-center gap-2 shadow-md"
           >
-            <Clock className="w-5 h-5 text-white" />
-            <span className="text-white font-extrabold">{lang === "en" ? "Check Timetable" : "عرض جدول الرحلات"}</span>
+            <Clock className="w-5 h-5 text-[#091325] shrink-0" />
+            <span className="font-extrabold whitespace-nowrap">{lang === "en" ? "Check Timetable" : "عرض جدول الرحلات"}</span>
           </motion.button>
-        </div>
-
-        {/* Stats Row */}
-        <div className="pt-12 grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-white/20 max-w-4xl mx-auto">
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-black text-[#34d399]">300 km/h</div>
-            <div className="text-xs text-gray-200 font-semibold">
-              {lang === "en" ? "Operating Speed" : "السرعة التشغيلية"}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-black text-[#34d399]">450 km</div>
-            <div className="text-xs text-gray-200 font-semibold">
-              {lang === "en" ? "Electrified Rail Network" : "طول شبكة السكك الحديدية"}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-black text-[#34d399]">5 Stations</div>
-            <div className="text-xs text-gray-200 font-semibold">
-              {lang === "en" ? "Modern Terminals" : "محطات عالمية أيقونية"}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-black text-[#34d399]">2h 20m</div>
-            <div className="text-xs text-gray-200 font-semibold">
-              {lang === "en" ? "Makkah ⇄ Madinah" : "بين مكة والمدينة"}
-            </div>
-          </div>
         </div>
       </motion.div>
     </section>

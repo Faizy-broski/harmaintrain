@@ -68,7 +68,7 @@ export default async function MyBookingLookup({
                 style={{ direction: "ltr" }}
               />
             </label>
-            <button className="w-full py-3 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:opacity-95 text-white font-bold rounded-xl text-sm shadow-sm transition-opacity">
+            <button className="w-full py-3 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 text-white font-bold rounded-xl text-sm shadow-sm transition-opacity">
               {t("Find my booking", "ابحث عن حجزي")}
             </button>
           </form>

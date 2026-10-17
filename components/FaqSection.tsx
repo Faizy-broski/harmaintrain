@@ -67,7 +67,7 @@ export default function FaqSection({ lang }: FaqSectionProps) {
     <section className="py-20 bg-white">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-wider mb-2 border border-emerald-200">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#b8923e]/10 text-[#8c6d2f] text-xs font-bold uppercase tracking-wider mb-2 border border-[#b8923e]/30">
             <HelpCircle className="w-3.5 h-3.5" />
             <span>{lang === "en" ? "Passenger Guidance" : "دليل المسافر"}</span>
           </div>
@@ -102,7 +102,7 @@ export default function FaqSection({ lang }: FaqSectionProps) {
                   <div
                     className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-transform duration-200 ${
                       isOpen
-                        ? "bg-[#006c35] text-white rotate-180"
+                        ? "bg-[#8c6d2f] text-white rotate-180"
                         : "bg-gray-100 text-gray-500"
                     }`}
                   >
@@ -121,9 +121,9 @@ export default function FaqSection({ lang }: FaqSectionProps) {
         </div>
 
         {/* Support callout */}
-        <div className="mt-10 p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <div className="mt-10 p-5 rounded-2xl bg-[#b8923e]/10 border border-[#b8923e]/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#006c35] text-white flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#8c6d2f] text-white flex items-center justify-center flex-shrink-0">
               <PhoneCall className="w-5 h-5" />
             </div>
             <div>
@@ -139,7 +139,7 @@ export default function FaqSection({ lang }: FaqSectionProps) {
           </div>
           <a
             href="tel:920004433"
-            className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#006c35] to-[#059669] hover:from-[#005429] hover:to-[#005429] text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap"
+            className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap"
           >
             {lang === "en" ? "Call 920 004 433" : "اتصل على 920 004 433"}
           </a>

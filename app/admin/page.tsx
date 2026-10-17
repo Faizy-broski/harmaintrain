@@ -273,7 +273,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               ))}
             </select>
           </label>
-          <button className="px-5 py-2 bg-[#006c35] hover:bg-[#059669] text-white font-bold rounded-lg text-sm">Apply</button>
+          <button className="px-5 py-2 bg-[#8c6d2f] hover:bg-[#b8923e] text-white font-bold rounded-lg text-sm">Apply</button>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
           <span>Departing:</span>

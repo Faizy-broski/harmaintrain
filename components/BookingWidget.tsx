@@ -156,16 +156,17 @@ export default function BookingWidget({
 
   return (
     <div className="w-full max-w-6xl mx-auto px-2 sm:px-4">
-      {/* Tab Navigation with angled trapezoid cuts */}
-      <div className="flex items-end select-none">
+      {/* Tab Navigation with angled trapezoid cuts — horizontally scrollable so the three labels
+          never wrap to a second line inside the angled clip-path shapes on narrow phones. */}
+      <div className="flex items-end select-none overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         {/* TAB 1: BOOK A SEAT */}
         <button
           type="button"
           onClick={() => onTabChange("book")}
-          className={`relative flex items-center gap-2 px-5 sm:px-8 py-3.5 text-xs sm:text-sm font-bold tracking-wider transition-all duration-200 z-20 ${
+          className={`relative flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-3.5 text-[11px] sm:text-sm font-bold tracking-wider whitespace-nowrap transition-all duration-200 z-20 ${
             activeTab === "book"
               ? "bg-white text-gray-900 shadow-md"
-              : "bg-[#04160d] hover:bg-[#082b1a] text-white/90"
+              : "bg-[#1a140a] hover:bg-[#2a200f] text-white/90"
           }`}
           style={{
             clipPath:
@@ -175,7 +176,7 @@ export default function BookingWidget({
             borderRadius: "6px 0 0 0",
           }}
         >
-          <Train className={`w-4 h-4 ${activeTab === "book" ? "text-[#006c35]" : "text-white"}`} />
+          <Train className={`w-4 h-4 shrink-0 ${activeTab === "book" ? "text-[#8c6d2f]" : "text-white"}`} />
           <span>{lang === "en" ? "BOOK A SEAT" : "حجز مقعد"}</span>
         </button>
 
@@ -183,16 +184,16 @@ export default function BookingWidget({
         <button
           type="button"
           onClick={() => onTabChange("timetable")}
-          className={`relative flex items-center gap-2 px-6 sm:px-8 py-3.5 text-xs sm:text-sm font-bold tracking-wider transition-all duration-200 -ml-2 z-15 ${
+          className={`relative flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-3.5 text-[11px] sm:text-sm font-bold tracking-wider whitespace-nowrap transition-all duration-200 -ml-2 z-15 ${
             activeTab === "timetable"
               ? "bg-white text-gray-900 shadow-md"
-              : "bg-[#04160d] hover:bg-[#082b1a] text-white/90"
+              : "bg-[#1a140a] hover:bg-[#2a200f] text-white/90"
           }`}
           style={{
             clipPath: "polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0% 100%)",
           }}
         >
-          <Clock className={`w-4 h-4 ${activeTab === "timetable" ? "text-[#006c35]" : "text-white"}`} />
+          <Clock className={`w-4 h-4 shrink-0 ${activeTab === "timetable" ? "text-[#8c6d2f]" : "text-white"}`} />
           <span>{lang === "en" ? "TIMETABLE" : "جدول الرحلات"}</span>
         </button>
 
@@ -200,17 +201,17 @@ export default function BookingWidget({
         <button
           type="button"
           onClick={() => onTabChange("manage")}
-          className={`relative flex items-center gap-2 px-6 sm:px-8 py-3.5 text-xs sm:text-sm font-bold tracking-wider transition-all duration-200 -ml-2 z-10 ${
+          className={`relative flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-3.5 text-[11px] sm:text-sm font-bold tracking-wider whitespace-nowrap transition-all duration-200 -ml-2 z-10 ${
             activeTab === "manage"
               ? "bg-white text-gray-900 shadow-md"
-              : "bg-[#04160d] hover:bg-[#082b1a] text-white/90"
+              : "bg-[#1a140a] hover:bg-[#2a200f] text-white/90"
           }`}
           style={{
             clipPath: "polygon(14px 0, 100% 0, 100% 100%, 0% 100%)",
             borderRadius: "0 6px 0 0",
           }}
         >
-          <Laptop className={`w-4 h-4 ${activeTab === "manage" ? "text-[#006c35]" : "text-white"}`} />
+          <Laptop className={`w-4 h-4 shrink-0 ${activeTab === "manage" ? "text-[#8c6d2f]" : "text-white"}`} />
           <span>{lang === "en" ? "MANAGE MY BOOKINGS" : "إدارة حجوزاتي"}</span>
         </button>
       </div>
@@ -315,7 +316,7 @@ export default function BookingWidget({
                 <button
                   type="button"
                   onClick={handleSwapStations}
-                  className="p-1.5 rounded-full hover:bg-emerald-50 text-gray-400 hover:text-[#006c35] transition-colors"
+                  className="p-1.5 rounded-full hover:bg-[#b8923e]/10 text-gray-400 hover:text-[#8c6d2f] transition-colors"
                   title={lang === "en" ? "Swap stations" : "تبديل المحطات"}
                 >
                   <ArrowLeftRight className="w-4 h-4" />
@@ -508,7 +509,7 @@ export default function BookingWidget({
                     <button
                       type="button"
                       onClick={() => setGuestPickerOpen(false)}
-                      className="w-full py-1.5 bg-gradient-to-r from-[#006c35] to-[#059669] text-white text-xs font-bold rounded-lg hover:from-[#00562a] hover:to-[#00562a] transition-colors"
+                      className="w-full py-1.5 bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] text-white text-xs font-bold rounded-lg hover:from-[#6e5524] hover:to-[#6e5524] transition-colors"
                     >
                       {lang === "en" ? "Apply" : "تأكيد"}
                     </button>
@@ -521,7 +522,7 @@ export default function BookingWidget({
               <div className="lg:col-span-1 w-full">
                 <button
                   type="submit"
-                  className="w-full h-11 px-6 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:from-[#00562a] hover:to-[#00562a] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#006c35]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95"
                 >
                   <Search className="w-4 h-4" />
                   <span>{lang === "en" ? "Search" : "بحث"}</span>
@@ -611,7 +612,7 @@ export default function BookingWidget({
               <div className="lg:col-span-2 w-full">
                 <button
                   type="submit"
-                  className="w-full h-11 px-6 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:from-[#00562a] hover:to-[#00562a] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#006c35]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95"
                 >
                   <Search className="w-4 h-4" />
                   <span>{lang === "en" ? "Search" : "بحث"}</span>
@@ -634,8 +635,8 @@ export default function BookingWidget({
           <form action={lookupBookingAction} className="relative z-10 space-y-6">
             {/* Header banner inside tab */}
             <div className="flex items-center gap-2.5 pb-3 border-b border-gray-100 text-gray-800">
-              <Laptop className="w-5 h-5 text-[#006c35]" />
-              <h3 className="text-sm font-bold text-[#006c35] uppercase tracking-wider">
+              <Laptop className="w-5 h-5 text-[#8c6d2f]" />
+              <h3 className="text-sm font-bold text-[#8c6d2f] uppercase tracking-wider">
                 {lang === "en" ? "Manage my booking" : "إدارة حجوزاتي"}
               </h3>
             </div>
@@ -681,7 +682,7 @@ export default function BookingWidget({
               <div className="pt-2 flex justify-center">
                 <button
                   type="submit"
-                  className="px-10 h-11 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] hover:from-[#00562a] hover:to-[#00562a] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#006c35]/25 hover:shadow-lg transition-all active:scale-95"
+                  className="px-10 h-11 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all active:scale-95"
                 >
                   {lang === "en" ? "Search now" : "بحث الآن"}
                 </button>

@@ -67,7 +67,7 @@ export default async function BookPage({
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#006c35] text-white text-sm font-bold hover:bg-[#059669] transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8c6d2f] text-white text-sm font-bold hover:bg-[#b8923e] transition-colors shadow-sm"
             >
               <span>{lang === "ar" ? "→" : "←"}</span>
               <span>{t("Back to search", "العودة للبحث")}</span>
@@ -82,7 +82,7 @@ export default async function BookPage({
 
   return (
     <SiteShell lang={lang}>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <BookingFlow legs={legs} adults={adults} childCount={children} infants={infants} lang={lang} />
       </div>
     </SiteShell>

@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
-import ScrollHUD from "@/components/ScrollHUD";
 import Footer from "@/components/Footer";
 
 export default function AboutPage() {
@@ -124,7 +123,6 @@ export default function AboutPage() {
 
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#006c35]/20 selection:text-[#006c35]">
-      <ScrollHUD lang={lang} />
       <TopBar lang={lang} onToggleLang={handleToggleLang} />
       <Navbar lang={lang} />
 

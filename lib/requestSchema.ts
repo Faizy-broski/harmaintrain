@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { STATION_CODES } from "@/lib/hhr/stations";
+import { saudiDateISO } from "@/lib/date";
 
 // Validation shared by the request form (client) and POST /api/requests (server).
 // Error messages are short codes; the form maps them to English/Arabic text.
@@ -100,8 +101,11 @@ export const bookingRequestSchema = z
     // leg. Documents must stay valid through the last leg (the return, if there is one).
     const firstDate = v.legs[0]?.date;
     const lastDate = v.legs[v.legs.length - 1]?.date;
+    const today = saudiDateISO();
     v.travelers.forEach((t, i) => {
-      if (ISO_DATE.test(t.dob) && firstDate && ISO_DATE.test(firstDate)) {
+      if (ISO_DATE.test(t.dob) && t.dob > today) {
+        add(["travelers", i, "dob"], "dobFuture");
+      } else if (ISO_DATE.test(t.dob) && firstDate && ISO_DATE.test(firstDate)) {
         const age = yearsBetween(t.dob, firstDate);
         if (age < 0) add(["travelers", i, "dob"], "invalidDate");
         else if (t.kind === "adult" && age < 12) add(["travelers", i, "dob"], "ageAdult");

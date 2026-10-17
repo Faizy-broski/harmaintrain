@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   FileText,
@@ -14,7 +15,6 @@ import {
 } from "lucide-react";
 import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
-import ScrollHUD from "@/components/ScrollHUD";
 import Footer from "@/components/Footer";
 
 export default function GuidelinesPage() {
@@ -88,15 +88,16 @@ export default function GuidelinesPage() {
   ];
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#006c35]/20 selection:text-[#006c35]">
-      <ScrollHUD lang={lang} />
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#8c6d2f]/20 selection:text-[#8c6d2f]">
       <TopBar lang={lang} onToggleLang={handleToggleLang} />
       <Navbar lang={lang} />
 
       <main className="flex-1">
         {/* HERO BANNER LIGHT MODE */}
-        <section className="relative py-24 bg-gradient-to-b from-emerald-50/80 via-white to-slate-50 overflow-hidden border-b border-emerald-100">
-          <div className="absolute top-0 left-1/3 w-[500px] h-[500px] bg-[#006c35]/10 rounded-full blur-[140px] pointer-events-none" />
+        <section className="relative py-24 sm:py-28 overflow-hidden bg-[#1a140a]">
+          <Image src="/images/hhr-station-concourse.jpg" alt="" fill priority className="object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[#1a140a]/90" />
+          <div className="absolute inset-x-0 bottom-0 h-1.5 bg-hhr-gold-gradient" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             <motion.div
@@ -105,24 +106,24 @@ export default function GuidelinesPage() {
               transition={{ duration: 0.7 }}
               className="max-w-3xl mx-auto space-y-4"
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200 text-[#006c35] text-xs font-bold uppercase tracking-widest cut-badge shadow-sm">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#006c35]" />
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/25 text-[#f3e2b3] text-xs font-bold uppercase tracking-widest cut-badge shadow-sm">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#f3e2b3]" />
                 <span>{lang === "en" ? "Official Travel Code" : "تعليمات وإرشادات السفر الرسمية"}</span>
               </div>
 
-              <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-slate-900">
+              <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-lg">
                 {lang === "en" ? (
                   <>
-                    Passenger Guidelines & <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35]">Policies</span>
+                    Passenger Guidelines & <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">Policies</span>
                   </>
                 ) : (
                   <>
-                    دليل وأنظمة ركاب <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35]">قطار الحرمين</span>
+                    دليل وأنظمة ركاب <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">قطار الحرمين</span>
                   </>
                 )}
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium max-w-xl mx-auto">
+              <p className="text-sm sm:text-base text-white/85 leading-relaxed font-medium max-w-xl mx-auto">
                 {lang === "en"
                   ? "Essential rules for documents, luggage allowances, security gate timings, and passenger conduct for a smooth 300 km/h journey."
                   : "الشروط الأساسية للوثائق، الأمتعة المسموحة، مواعيد إغلاق البوابات، وقواعد السفر لرحلة مريحة وسريعة."}
@@ -140,11 +141,11 @@ export default function GuidelinesPage() {
                     onClick={() => setActiveCategory(cat.id as any)}
                     className={`cut-btn px-5 py-3 font-bold text-xs sm:text-sm transition-all duration-200 border flex items-center gap-2 ${
                       isActive
-                        ? "bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35] border-emerald-500 text-white shadow-lg scale-105"
-                        : "bg-white border-emerald-100 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50 shadow-sm"
+                        ? "bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] border-[#b8923e] text-white shadow-lg scale-105"
+                        : "bg-white border-[#f3e9d2] text-slate-700 hover:border-[#d4b571] hover:bg-[#fbf7ee]/50 shadow-sm"
                     }`}
                   >
-                    <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[#006c35]"}`} />
+                    <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[#8c6d2f]"}`} />
                     <span>{lang === "en" ? cat.labelEn : cat.labelAr}</span>
                   </button>
                 );
@@ -182,11 +183,11 @@ export default function GuidelinesPage() {
                       viewport={{ once: true }}
                       transition={{ delay: i * 0.1 }}
                       whileHover={{ y: -6 }}
-                      className="cut-box-lg bg-white p-6 border border-emerald-100 shadow-xl hover:shadow-2xl hover:border-emerald-400 transition-all flex flex-col justify-between relative overflow-hidden group"
+                      className="cut-box-lg bg-white p-6 border border-[#f3e9d2] shadow-xl hover:shadow-2xl hover:border-[#c9a55a] transition-all flex flex-col justify-between relative overflow-hidden group"
                     >
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
                       <div>
-                        <div className="w-10 h-10 cut-box bg-emerald-50 text-[#006c35] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-emerald-200">
+                        <div className="w-10 h-10 cut-box bg-[#fbf7ee] text-[#8c6d2f] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-[#e6d3a8]">
                           <FileText className="w-5 h-5" />
                         </div>
                         <h3 className="text-base font-bold text-slate-900">{lang === "en" ? doc.titleEn : doc.titleAr}</h3>
@@ -194,7 +195,7 @@ export default function GuidelinesPage() {
                           {lang === "en" ? doc.descEn : doc.descAr}
                         </p>
                       </div>
-                      <div className="mt-6 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-xs text-[#006c35] font-bold">
+                      <div className="mt-6 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-xs text-[#8c6d2f] font-bold">
                         <CheckCircle2 className="w-4 h-4" />
                         <span>{lang === "en" ? "Mandatory Document" : "إلزامي للركوب"}</span>
                       </div>
@@ -213,9 +214,9 @@ export default function GuidelinesPage() {
                 className="space-y-10"
               >
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                  <div className="lg:col-span-6 p-8 cut-box-lg bg-white border border-emerald-100 shadow-xl space-y-6 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
-                    <div className="inline-flex items-center gap-2 px-3 py-1 cut-badge bg-emerald-50 text-[#006c35] text-xs font-bold border border-emerald-200">
+                  <div className="lg:col-span-6 p-8 cut-box-lg bg-white border border-[#f3e9d2] shadow-xl space-y-6 relative overflow-hidden">
+                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
+                    <div className="inline-flex items-center gap-2 px-3 py-1 cut-badge bg-[#fbf7ee] text-[#8c6d2f] text-xs font-bold border border-[#e6d3a8]">
                       <Scale className="w-4 h-4" />
                       <span>{lang === "en" ? "Dimensions & Weight Specs" : "أبعاد وأوزان الأمتعة"}</span>
                     </div>
@@ -225,28 +226,28 @@ export default function GuidelinesPage() {
                     </h3>
 
                     <div className="space-y-4 text-xs sm:text-sm">
-                      <div className="p-4 cut-box bg-slate-50 border border-emerald-100 flex items-center justify-between">
+                      <div className="p-4 cut-box bg-slate-50 border border-[#f3e9d2] flex items-center justify-between">
                         <div>
                           <div className="font-bold text-slate-900">{lang === "en" ? "Business Class Checked Bag" : "درجة الأعمال — حقيبة رئيسية"}</div>
                           <div className="text-xs text-slate-500 font-medium">{lang === "en" ? "Max dimensions 65 x 55 x 35 cm" : "الأبعاد القصوى 65 × 55 × 35 سم"}</div>
                         </div>
-                        <div className="text-xl font-black text-[#006c35]">32 KG</div>
+                        <div className="text-xl font-black text-[#8c6d2f]">32 KG</div>
                       </div>
 
-                      <div className="p-4 cut-box bg-slate-50 border border-emerald-100 flex items-center justify-between">
+                      <div className="p-4 cut-box bg-slate-50 border border-[#f3e9d2] flex items-center justify-between">
                         <div>
                           <div className="font-bold text-slate-900">{lang === "en" ? "Economy Class Checked Bag" : "الدرجة الاقتصادية — حقيبة رئيسية"}</div>
                           <div className="text-xs text-slate-500 font-medium">{lang === "en" ? "Max dimensions 65 x 55 x 35 cm" : "الأبعاد القصوى 65 × 55 × 35 سم"}</div>
                         </div>
-                        <div className="text-xl font-black text-[#006c35]">25 KG</div>
+                        <div className="text-xl font-black text-[#8c6d2f]">25 KG</div>
                       </div>
 
-                      <div className="p-4 cut-box bg-slate-50 border border-emerald-100 flex items-center justify-between">
+                      <div className="p-4 cut-box bg-slate-50 border border-[#f3e9d2] flex items-center justify-between">
                         <div>
                           <div className="font-bold text-slate-900">{lang === "en" ? "Hand Cabin Bag / Backpack" : "حقيبة اليد الصغيرة / كابينة"}</div>
                           <div className="text-xs text-slate-500 font-medium">{lang === "en" ? "Must fit under seat or overhead rack" : "توضع أسفل المقعد أو في الرف العلوي"}</div>
                         </div>
-                        <div className="text-xl font-black text-[#006c35]">7 KG</div>
+                        <div className="text-xl font-black text-[#8c6d2f]">7 KG</div>
                       </div>
                     </div>
                   </div>
@@ -267,7 +268,7 @@ export default function GuidelinesPage() {
                       ))}
                     </div>
 
-                    <div className="p-4 cut-box bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed font-semibold">
+                    <div className="p-4 cut-box bg-[#fbf7ee] border border-[#e6d3a8] text-xs text-[#3d2f16] leading-relaxed font-semibold">
                       <strong>{lang === "en" ? "Zamzam Water Policy:" : "تعليمات ماء زمزم:"}</strong>{" "}
                       {lang === "en"
                         ? "1 official sealed 5-liter Zamzam bottle permitted per pilgrim passenger with valid Umrah visa."
@@ -294,16 +295,16 @@ export default function GuidelinesPage() {
 
                 <div className="space-y-6">
                   {timelineSteps.map((step, idx) => (
-                    <div key={idx} className="p-6 cut-box-lg bg-white border border-emerald-100 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative overflow-hidden">
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+                    <div key={idx} className="p-6 cut-box-lg bg-white border border-[#f3e9d2] shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative overflow-hidden">
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
                       <div className="space-y-1">
-                        <span className="px-3 py-1 cut-badge bg-gradient-to-r from-[#006c35] to-[#059669] text-white text-xs font-extrabold shadow">
+                        <span className="px-3 py-1 cut-badge bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] text-white text-xs font-extrabold shadow">
                           {lang === "en" ? step.timeEn : step.timeAr}
                         </span>
                         <h3 className="text-lg font-bold text-slate-900 mt-2">{lang === "en" ? step.titleEn : step.titleAr}</h3>
                         <p className="text-xs text-slate-600 leading-relaxed font-medium">{lang === "en" ? step.descEn : step.descAr}</p>
                       </div>
-                      <Clock className="w-8 h-8 text-[#006c35] shrink-0 opacity-80" />
+                      <Clock className="w-8 h-8 text-[#8c6d2f] shrink-0 opacity-80" />
                     </div>
                   ))}
                 </div>
@@ -344,9 +345,9 @@ export default function GuidelinesPage() {
                     descAr: "توضع الحقائب الكبيرة في الأرفف المخصصة عند أبواب العربات، والحقائب الصغير تحت المقعد.",
                   },
                 ].map((c, i) => (
-                  <div key={i} className="p-6 cut-box-lg bg-white border border-emerald-100 shadow-lg space-y-2 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
-                    <div className="flex items-center gap-2 text-[#006c35]">
+                  <div key={i} className="p-6 cut-box-lg bg-white border border-[#f3e9d2] shadow-lg space-y-2 relative overflow-hidden">
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
+                    <div className="flex items-center gap-2 text-[#8c6d2f]">
                       <ShieldCheck className="w-5 h-5" />
                       <h3 className="text-base font-bold text-slate-900">{lang === "en" ? c.titleEn : c.titleAr}</h3>
                     </div>

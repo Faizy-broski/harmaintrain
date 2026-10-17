@@ -11,6 +11,16 @@
   --hhr-dark: #061f13;
   --hhr-gray: #64748b;
   --hhr-gradient: linear-gradient(90deg, #006c35 0%, #059669 50%, #34d399 100%);
+  /* Gold/khaki: chrome and primary-action accent (top bar, CTA buttons) — see globals.css's
+     companion .bg-hhr-gold-gradient/.text-hhr-gold-gradient utilities below. Green above stays the
+     brand/identity color (logo, links, status). Keep both families in sync by hand; this project has
+     no design-token build step. */
+  --hhr-gold: #b8923e;
+  --hhr-gold-dark: #8c6d2f;
+  --hhr-gold-light: #d4b571;
+  --hhr-khaki: #a69062;
+  --hhr-cream: #fbf7ee;
+  --hhr-gold-gradient: linear-gradient(90deg, #8c6d2f 0%, #b8923e 50%, #8c6d2f 100%);
 }
 
 body {
@@ -26,6 +36,16 @@ body {
 
 .text-hhr-gradient {
   background: linear-gradient(90deg, #006c35 0%, #059669 50%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bg-hhr-gold-gradient {
+  background: linear-gradient(90deg, #8c6d2f 0%, #b8923e 50%, #8c6d2f 100%);
+}
+
+.text-hhr-gold-gradient {
+  background: linear-gradient(90deg, #8c6d2f 0%, #b8923e 50%, #8c6d2f 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
