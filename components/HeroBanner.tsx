@@ -15,6 +15,7 @@ interface HeroBannerProps {
   onSearchBooking: (data: BookingSearchData) => void;
   onSearchTimetable: (data: TimetableSearchData) => void;
   lang: "en" | "ar";
+  searching?: boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export default function HeroBanner({
   onSearchBooking,
   onSearchTimetable,
   lang,
+  searching = false,
 }: HeroBannerProps) {
   const [current, setCurrent] = useState(0);
 
@@ -111,6 +113,7 @@ export default function HeroBanner({
           onSearchBooking={onSearchBooking}
           onSearchTimetable={onSearchTimetable}
           lang={lang}
+          searching={searching}
         />
       </motion.div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
@@ -22,6 +22,9 @@ export default function Home() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"book" | "timetable" | "manage">("book");
   const [lang, setLang] = useState<"en" | "ar">("en");
+  // Stays true from the click until /results has actually rendered — drives the Search button spinner,
+  // since that page waits on HHR's live timetable and otherwise the click looks like it did nothing.
+  const [searching, startSearch] = useTransition();
 
   const handleToggleLang = () => {
     setLang((prev) => (prev === "en" ? "ar" : "en"));
@@ -41,7 +44,7 @@ export default function Home() {
       lang,
     });
     if (data.tripType === "round-trip" && data.returnDate) qs.set("returnDate", data.returnDate);
-    router.push(`/results?${qs.toString()}`);
+    startSearch(() => router.push(`/results?${qs.toString()}`));
   };
 
   const handleSearchBooking = (data: BookingSearchData) => {
@@ -86,6 +89,7 @@ export default function Home() {
           onSearchBooking={handleSearchBooking}
           onSearchTimetable={handleSearchTimetable}
           lang={lang}
+          searching={searching}
         />
 
         {/* 4. Live Speed & Operating Network Strip */}

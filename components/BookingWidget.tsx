@@ -17,6 +17,7 @@ import {
   Plus,
   Minus,
   Sparkles,
+  Loader2,
 } from "lucide-react";
 import { saudiDateISO } from "@/lib/date";
 import { lookupBookingAction } from "@/app/my-booking/actions";
@@ -47,6 +48,8 @@ interface BookingWidgetProps {
   onSearchBooking: (data: BookingSearchData) => void;
   onSearchTimetable: (data: TimetableSearchData) => void;
   lang: "en" | "ar";
+  /** True from the moment Search is clicked until the results page has rendered. */
+  searching?: boolean;
 }
 
 import { STATIONS } from "@/lib/hhr/stationNames";
@@ -58,6 +61,7 @@ export default function BookingWidget({
   onSearchBooking,
   onSearchTimetable,
   lang,
+  searching = false,
 }: BookingWidgetProps) {
   // Booking tab state
   const [tripType, setTripType] = useState<"one-way" | "round-trip">("one-way");
@@ -121,6 +125,7 @@ export default function BookingWidget({
 
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (searching) return;
     if (fromStation === toStation) {
       alert(lang === "en" ? "Departure and destination stations cannot be the same." : "لا يمكن أن تكون محطة المغادرة والوصول متطابقتين.");
       return;
@@ -137,6 +142,7 @@ export default function BookingWidget({
 
   const handleTimetableSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (searching) return;
     if (fromStation === toStation) {
       alert(lang === "en" ? "Departure and destination stations cannot be the same." : "لا يمكن أن تكون محطة المغادرة والوصول متطابقتين.");
       return;
@@ -522,10 +528,12 @@ export default function BookingWidget({
               <div className="lg:col-span-1 w-full">
                 <button
                   type="submit"
-                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                  disabled={searching}
+                  aria-busy={searching}
+                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] disabled:cursor-wait disabled:opacity-90 text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap"
                 >
-                  <Search className="w-4 h-4" />
-                  <span>{lang === "en" ? "Search" : "بحث"}</span>
+                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  <span>{searching ? (lang === "en" ? "Searching…" : "جارٍ البحث…") : lang === "en" ? "Search" : "بحث"}</span>
                 </button>
               </div>
             </div>
@@ -612,10 +620,12 @@ export default function BookingWidget({
               <div className="lg:col-span-2 w-full">
                 <button
                   type="submit"
-                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                  disabled={searching}
+                  aria-busy={searching}
+                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] disabled:cursor-wait disabled:opacity-90 text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap"
                 >
-                  <Search className="w-4 h-4" />
-                  <span>{lang === "en" ? "Search" : "بحث"}</span>
+                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  <span>{searching ? (lang === "en" ? "Searching…" : "جارٍ البحث…") : lang === "en" ? "Search" : "بحث"}</span>
                 </button>
               </div>
             </div>

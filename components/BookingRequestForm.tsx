@@ -560,7 +560,12 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
                     <label>
                       {label(t("Date of birth", "تاريخ الميلاد"), true)}
                       <input type="date" dir="ltr" className={INPUT} value={tr.dob} max={saudiDateISO()} {...field(p("dob"))}
-                        onChange={(e) => setTraveler(i, { dob: e.target.value })} />
+                        onChange={(e) => {
+                          const dob = e.target.value;
+                          setTraveler(i, { dob });
+                          // `max` only stops the picker; a hand-typed future date is flagged straight away.
+                          if (dob && dob > saudiDateISO()) setErrors((prev) => ({ ...prev, [p("dob")]: "dobFuture" }));
+                        }} />
                       {errorText(p("dob"))}
                     </label>
                     <label>
