@@ -303,6 +303,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   {["Reference", "Received", "Journey", "Departs", "Train", "Party", "Fare", "Payment", "Traveler", "Phone", "Status"].map((h) => (
                     <th key={h} className="px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
                   ))}
+                  {/* Sticky to the right edge so View stays on screen even when the table scrolls sideways. */}
+                  <th className="sticky right-0 z-10 bg-gray-50 px-3 py-2 shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.12)]">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -315,18 +319,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   return (
                     <tr key={r.id} className={`${rowTone} hover:bg-gray-50 align-top`}>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`/admin/requests/${r.id}`}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#8c6d2f] hover:bg-[#b8923e] px-2.5 py-1 text-xs font-bold text-white shadow-sm transition-colors"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            View
-                          </Link>
-                          <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#8c6d2f] hover:underline">
-                            {r.reference}
-                          </Link>
-                        </div>
+                        <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#8c6d2f] hover:underline">
+                          {r.reference}
+                        </Link>
                         {r.trip_group && (
                           <Link
                             href={`/admin?status=all&q=${encodeURIComponent(r.trip_group)}`}
@@ -405,6 +400,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         {r.hhr_booking_ref && (
                           <div className="text-[10px] text-gray-500 mt-0.5 font-mono">{r.hhr_booking_ref}</div>
                         )}
+                      </td>
+                      <td className="sticky right-0 z-10 bg-white px-3 py-2.5 whitespace-nowrap shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.12)]">
+                        <Link
+                          href={`/admin/requests/${r.id}`}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-[#8c6d2f] hover:bg-[#b8923e] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          View
+                        </Link>
                       </td>
                     </tr>
                   );
