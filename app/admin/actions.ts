@@ -11,7 +11,7 @@ import {
   createSessionToken,
 } from "@/lib/auth";
 import { getRequest, queueRobot, updateRequest, type RequestStatus } from "@/lib/db";
-import { refundRequest } from "@/lib/stripe";
+import { refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
 
@@ -95,4 +95,15 @@ export async function refundRequestAction(formData: FormData) {
     redirect(`/admin/requests/${id}?refundError=${result.error}`);
   }
   redirect(`/admin/requests/${id}?saved=1`);
+}
+
+/** Asks Stripe whether this request's checkout was paid, and records it if so (missed webhook). */
+export async function checkPaymentAction(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+
+  const result = await syncPaymentFromStripe(id);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/requests/${id}?paymentCheck=${result}`);
 }

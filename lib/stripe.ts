@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { getRequest, getTripRequests, listTravelers, markRefunded, setStripeSession } from "@/lib/db";
+import { getRequest, getTripRequests, listTravelers, markPaymentPaid, markRefunded, setStripeSession } from "@/lib/db";
 import { legTotal, type FareTraveler } from "@/lib/hhr/pricing";
 
 // Lazily constructed (not at module load) so the app still boots without Stripe configured —
@@ -111,4 +111,26 @@ export function verifyWebhookSignature(rawBody: string, signature: string): Stri
  */
 export async function retrieveCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session> {
   return stripeClient().checkout.sessions.retrieve(sessionId);
+}
+
+export type PaymentCheck = "paid" | "unpaid" | "no-session" | "notfound" | "stripe";
+
+/** Admin "Check payment with Stripe": asks Stripe directly about this request's checkout and records
+ * the payment if it went through — for when the webhook never arrived (e.g. the domain was down). */
+export async function syncPaymentFromStripe(id: number): Promise<PaymentCheck> {
+  const row = getRequest(id);
+  if (!row) return "notfound";
+  if (row.payment_status === "paid") return "paid";
+  if (!row.stripe_checkout_session_id) return "no-session";
+  try {
+    const session = await retrieveCheckoutSession(row.stripe_checkout_session_id);
+    if (session.payment_status !== "paid") return "unpaid";
+    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+    if (!paymentIntentId) return "stripe";
+    markPaymentPaid(session.id, session.metadata?.tripRef ?? row.trip_group ?? row.reference, paymentIntentId, (session.amount_total ?? 0) / 100);
+    return "paid";
+  } catch (err) {
+    console.error("[stripe] payment check failed:", err instanceof Error ? err.message : err);
+    return "stripe";
+  }
 }

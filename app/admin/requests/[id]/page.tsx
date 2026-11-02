@@ -5,7 +5,7 @@ import { getRequest, getTripSibling, listTravelers, type RequestRow, type Travel
 import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
-import { refundRequestAction, startBookingAction, updateRequestAction } from "../../actions";
+import { checkPaymentAction, refundRequestAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
@@ -83,7 +83,8 @@ export default async function RequestPage({
   const r = getOne(id);
   if (!r) notFound();
 
-  const { saved, refundError } = await searchParams;
+  const { saved, refundError, paymentCheck } = await searchParams;
+  const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
   const travelers = listTravelers([r.id]).get(r.id) ?? [];
   const now = nowMs();
   const urgency = urgencyOf(r, now);
@@ -100,6 +101,12 @@ export default async function RequestPage({
       {saved && (
         <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
           Saved.
+        </div>
+      )}
+
+      {paymentCheckMessage && (
+        <div role="status" className={`rounded-lg border px-4 py-2 text-sm ${paymentCheckMessage.tone}`}>
+          {paymentCheckMessage.text}
         </div>
       )}
 
@@ -231,7 +238,8 @@ export default async function RequestPage({
           </div>
         </div>
 
-        <RobotPanel r={r} />
+        <PaymentPanel r={r} />
+        {SHOW_BOOKING_ROBOT && <RobotPanel r={r} />}
 
         <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end border-t pt-5">
           <input type="hidden" name="id" value={r.id} />
@@ -259,6 +267,58 @@ export default async function RequestPage({
         </form>
       </article>
     </main>
+  );
+}
+
+/** The sar.hhr.sa booking robot panel is hidden for now; flip to true to bring it back. */
+const SHOW_BOOKING_ROBOT = false;
+
+const PAYMENT_CHECK_MESSAGE: Record<string, { text: string; tone: string }> = {
+  paid: { text: "Stripe confirms this payment — it's now recorded as paid.", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+  unpaid: { text: "Stripe says this checkout was not paid.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+  "no-session": { text: "This request never reached Stripe checkout, so there's nothing to check.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+  stripe: { text: "Couldn't reach Stripe — check STRIPE_SECRET_KEY on the server and the server logs.", tone: "border-red-200 bg-red-50 text-red-800" },
+  notfound: { text: "Request not found.", tone: "border-red-200 bg-red-50 text-red-800" },
+};
+
+function PaymentPanel({ r }: { r: RequestRow }) {
+  const label = PAYMENT_LABEL[r.payment_status];
+  return (
+    <div className="border-t pt-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-sm font-bold">Payment (Stripe)</h2>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className={`inline-block rounded px-2 py-0.5 font-bold ${label.tone}`}>{label.text}</span>
+            {r.amount_charged_sar !== null && <span className="font-semibold">SAR {r.amount_charged_sar.toFixed(2)}</span>}
+            {r.paid_at && <span className="text-gray-500">paid {new Date(r.paid_at).toLocaleString("en-GB")}</span>}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {r.payment_status !== "paid" && r.payment_status !== "refunded" && r.stripe_checkout_session_id && (
+            <form action={checkPaymentAction}>
+              <input type="hidden" name="id" value={r.id} />
+              <button className="px-4 py-2 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-sm font-bold">
+                Check payment with Stripe
+              </button>
+            </form>
+          )}
+          {r.payment_status === "paid" && (
+            <form action={refundRequestAction}>
+              <input type="hidden" name="id" value={r.id} />
+              <button className="px-4 py-2 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-sm font-bold">
+                Refund
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+      {r.stripe_payment_intent_id && (
+        <p className="text-[11px] text-gray-500">
+          Stripe payment: <span className="font-mono">{r.stripe_payment_intent_id}</span>
+        </p>
+      )}
+    </div>
   );
 }
 
