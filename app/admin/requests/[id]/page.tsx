@@ -316,6 +316,7 @@ function PaymentPanel({ r }: { r: RequestRow }) {
       {r.stripe_payment_intent_id && (
         <p className="text-[11px] text-gray-500">
           Stripe payment: <span className="font-mono">{r.stripe_payment_intent_id}</span>
+          {" · "}account: <span className="font-medium">{r.stripe_account === "sarhhr" ? "sarhhr.com" : "harmaintrains.com"}</span>
         </p>
       )}
     </div>

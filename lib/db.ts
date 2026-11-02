@@ -75,6 +75,8 @@ export interface RequestRow {
   payment_status: PaymentStatus;
   stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
+  /** Which of our Stripe accounts the session/payment lives on (see lib/stripe.ts); null = the default one. */
+  stripe_account: string | null;
   /** What was actually charged via Stripe (HHR fare × our markup), once paid. */
   amount_charged_sar: number | null;
   paid_at: string | null;
@@ -155,6 +157,7 @@ function migrate(db: DatabaseSync) {
   if (!columns.includes("stripe_payment_intent_id")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_payment_intent_id TEXT");
   if (!columns.includes("amount_charged_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN amount_charged_sar REAL");
   if (!columns.includes("paid_at")) db.exec("ALTER TABLE booking_requests ADD COLUMN paid_at TEXT");
+  if (!columns.includes("stripe_account")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_account TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_trip_group ON booking_requests (trip_group)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_stripe_session ON booking_requests (stripe_checkout_session_id)");
 }
@@ -600,14 +603,14 @@ export function getTripRequests(referenceOrTripGroup: string): RequestRow[] {
 }
 
 /** Records the Checkout Session these request(s) are being charged through, before redirecting. */
-export function setStripeSession(ids: number[], sessionId: string): void {
+export function setStripeSession(ids: number[], sessionId: string, account: string): void {
   if (ids.length === 0) return;
   const db = getDb();
   const stmt = db.prepare(
-    "UPDATE booking_requests SET stripe_checkout_session_id = ?, updated_at = ? WHERE id = ?"
+    "UPDATE booking_requests SET stripe_checkout_session_id = ?, stripe_account = ?, updated_at = ? WHERE id = ?"
   );
   const now = new Date().toISOString();
-  for (const id of ids) stmt.run(sessionId, now, id);
+  for (const id of ids) stmt.run(sessionId, account, now, id);
 }
 
 /**
@@ -622,7 +625,8 @@ export function markPaymentPaid(
   sessionId: string,
   tripRef: string | null,
   paymentIntentId: string,
-  amountChargedSar: number
+  amountChargedSar: number,
+  account: string
 ): number {
   const now = new Date().toISOString();
   const ref = (tripRef ?? "").trim().toUpperCase();
@@ -630,7 +634,7 @@ export function markPaymentPaid(
     .prepare(
       `UPDATE booking_requests
        SET payment_status = 'paid', stripe_checkout_session_id = ?, stripe_payment_intent_id = ?,
-           amount_charged_sar = ?, paid_at = ?, updated_at = ?,
+           stripe_account = ?, amount_charged_sar = ?, paid_at = ?, updated_at = ?,
            notes = CASE WHEN status = 'cancelled'
              THEN ltrim(coalesce(notes, '') || char(10) || 'Reinstated automatically: payment received after this request had been cancelled. Check seats are still available.', char(10))
              ELSE notes END,
@@ -638,7 +642,7 @@ export function markPaymentPaid(
        WHERE (stripe_checkout_session_id = ? OR (? <> '' AND (reference = ? OR trip_group = ?)))
          AND payment_status != 'paid'`
     )
-    .run(sessionId, paymentIntentId, amountChargedSar, now, now, sessionId, ref, ref, ref);
+    .run(sessionId, paymentIntentId, account, amountChargedSar, now, now, sessionId, ref, ref, ref);
   return Number(result.changes);
 }
 

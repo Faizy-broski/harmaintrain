@@ -3,14 +3,14 @@ import type Stripe from "stripe";
 import { verifyWebhookSignature } from "@/lib/stripe";
 import { markPaymentExpired, markPaymentPaid } from "@/lib/db";
 
-function recordPaid(session: Stripe.Checkout.Session) {
+function recordPaid(session: Stripe.Checkout.Session, account: string) {
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
   if (!paymentIntentId) {
     console.error("[stripe/webhook] paid session has no payment_intent:", session.id);
     return;
   }
   const amount = (session.amount_total ?? 0) / 100;
-  const changed = markPaymentPaid(session.id, session.metadata?.tripRef ?? null, paymentIntentId, amount);
+  const changed = markPaymentPaid(session.id, session.metadata?.tripRef ?? null, paymentIntentId, amount, account);
   if (changed === 0) {
     // Already recorded (a webhook retry), or no booking matches — the latter needs a human look.
     console.warn("[stripe/webhook] paid session matched no unpaid booking:", session.id, session.metadata?.tripRef ?? "(no tripRef)");
@@ -37,8 +37,9 @@ export async function POST(request: NextRequest) {
 
   const rawBody = await request.text();
   let event: Stripe.Event;
+  let account: string;
   try {
-    event = verifyWebhookSignature(rawBody, signature);
+    ({ event, account } = verifyWebhookSignature(rawBody, signature));
   } catch (err) {
     console.error("[stripe/webhook] signature verification failed:", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "invalidSignature" }, { status: 400 });
@@ -48,11 +49,11 @@ export async function POST(request: NextRequest) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-        if (session.payment_status === "paid") recordPaid(session);
+        if (session.payment_status === "paid") recordPaid(session, account);
         break;
       }
       case "checkout.session.async_payment_succeeded": {
-        recordPaid(event.data.object as Stripe.Checkout.Session);
+        recordPaid(event.data.object as Stripe.Checkout.Session, account);
         break;
       }
       case "checkout.session.async_payment_failed":
