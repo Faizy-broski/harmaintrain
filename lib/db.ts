@@ -611,18 +611,34 @@ export function setStripeSession(ids: number[], sessionId: string): void {
 }
 
 /**
- * Marks every row under this Checkout Session as paid. Guarded by `payment_status != 'paid'` in the
- * WHERE clause (not just checked beforehand) so a Stripe webhook retry/replay of the same event is a
- * true no-op at the SQL level — returns 0 changed rows the second time, never double-applies anything.
+ * Marks the request(s) a completed Checkout Session paid for. Matched by the session id OR by the
+ * booking reference / trip group in the session's metadata: a customer who reached checkout twice
+ * has two open sessions, the newer id overwrites the stored one, and paying on the older tab must
+ * still count. A request already cancelled (e.g. by the newer, unused session expiring) is put back
+ * to 'new' with a note, since money was taken. Guarded by `payment_status != 'paid'` so webhook
+ * retries/replays are a no-op at the SQL level.
  */
-export function markPaymentPaid(sessionId: string, paymentIntentId: string, amountChargedSar: number): number {
+export function markPaymentPaid(
+  sessionId: string,
+  tripRef: string | null,
+  paymentIntentId: string,
+  amountChargedSar: number
+): number {
+  const now = new Date().toISOString();
+  const ref = (tripRef ?? "").trim().toUpperCase();
   const result = getDb()
     .prepare(
       `UPDATE booking_requests
-       SET payment_status = 'paid', stripe_payment_intent_id = ?, amount_charged_sar = ?, paid_at = ?, updated_at = ?
-       WHERE stripe_checkout_session_id = ? AND payment_status != 'paid'`
+       SET payment_status = 'paid', stripe_checkout_session_id = ?, stripe_payment_intent_id = ?,
+           amount_charged_sar = ?, paid_at = ?, updated_at = ?,
+           notes = CASE WHEN status = 'cancelled'
+             THEN ltrim(coalesce(notes, '') || char(10) || 'Reinstated automatically: payment received after this request had been cancelled. Check seats are still available.', char(10))
+             ELSE notes END,
+           status = CASE WHEN status = 'cancelled' THEN 'new' ELSE status END
+       WHERE (stripe_checkout_session_id = ? OR (? <> '' AND (reference = ? OR trip_group = ?)))
+         AND payment_status != 'paid'`
     )
-    .run(paymentIntentId, amountChargedSar, new Date().toISOString(), new Date().toISOString(), sessionId);
+    .run(sessionId, paymentIntentId, amountChargedSar, now, now, sessionId, ref, ref, ref);
   return Number(result.changes);
 }
 

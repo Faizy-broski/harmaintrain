@@ -10,7 +10,11 @@ function recordPaid(session: Stripe.Checkout.Session) {
     return;
   }
   const amount = (session.amount_total ?? 0) / 100;
-  markPaymentPaid(session.id, paymentIntentId, amount);
+  const changed = markPaymentPaid(session.id, session.metadata?.tripRef ?? null, paymentIntentId, amount);
+  if (changed === 0) {
+    // Already recorded (a webhook retry), or no booking matches — the latter needs a human look.
+    console.warn("[stripe/webhook] paid session matched no unpaid booking:", session.id, session.metadata?.tripRef ?? "(no tripRef)");
+  }
 }
 
 /**

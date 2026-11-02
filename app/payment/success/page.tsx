@@ -17,7 +17,7 @@ async function reconcile(rows: RequestRow[]): Promise<RequestRow[]> {
     if (session.payment_status === "paid") {
       const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
       if (paymentIntentId) {
-        markPaymentPaid(session.id, paymentIntentId, (session.amount_total ?? 0) / 100);
+        markPaymentPaid(session.id, session.metadata?.tripRef ?? null, paymentIntentId, (session.amount_total ?? 0) / 100);
         return getTripRequests(rows[0].trip_group ?? rows[0].reference);
       }
     }
