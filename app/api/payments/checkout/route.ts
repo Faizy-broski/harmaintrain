@@ -5,11 +5,25 @@ import { clientIp, createLimiter } from "@/lib/rateLimit";
 const isLimited = createLimiter(10, 60_000);
 
 /** The site's own public base URL, for Stripe's redirect targets — not request.nextUrl.origin,
- * which behind nginx reflects the internal localhost:3000 address rather than the real domain. */
+ * which behind nginx reflects the internal localhost:3000 address rather than the real domain.
+ * SITE_URL may list several domains (comma-separated); the customer is sent back to whichever one
+ * they booked on, falling back to the first. Only listed domains are ever used, so a spoofed Host
+ * header can't redirect a payer elsewhere. */
 function siteOrigin(request: NextRequest): string {
-  const configured = process.env.SITE_URL;
-  if (configured) return configured.replace(/\/$/, "");
-  return request.nextUrl.origin;
+  const configured = (process.env.SITE_URL ?? "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+  if (configured.length === 0) return request.nextUrl.origin;
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  const match = configured.find((origin) => {
+    try {
+      return new URL(origin).host.toLowerCase() === host;
+    } catch {
+      return false;
+    }
+  });
+  return match ?? configured[0];
 }
 
 export async function POST(request: NextRequest) {
