@@ -34,14 +34,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   // ---- Read and validate the filters from the URL ----
   const statusParam = first(sp.status);
-  const status: RequestStatus | "all" =
-    statusParam === "all"
-      ? "all"
-      : STATUSES.includes(statusParam as RequestStatus)
-        ? (statusParam as RequestStatus)
-        : "new";
+  // Default view is every request, newest first: a just-paid booking must never be hidden behind a
+  // status tab or pushed to the last page because its train has already left.
+  const status: RequestStatus | "all" = STATUSES.includes(statusParam as RequestStatus)
+    ? (statusParam as RequestStatus)
+    : "all";
   const sortParam = first(sp.sort);
-  const defaultSort: RequestSort = status === "new" ? "departs" : "newest";
+  const defaultSort: RequestSort = "newest";
   const sort = SORTS.some((s) => s.value === sortParam) ? (sortParam as RequestSort) : defaultSort;
   const q = (first(sp.q) ?? "").trim().slice(0, 100);
   const fromParam = first(sp.from) ?? "";
@@ -91,7 +90,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // A link to this page with some parameters changed; empty values and defaults are dropped.
   const href = (changes: Record<string, string | undefined>) => {
     const next: Record<string, string | undefined> = {
-      status: status === "new" ? undefined : status,
+      status: status === "all" ? undefined : status,
       robotStatus,
       q: q || undefined,
       from,
@@ -210,25 +209,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       {/* Status tabs */}
       <nav className="flex flex-wrap gap-2">
-        {([...STATUSES, "all"] as const).map((s) => (
+        {(["all", ...STATUSES] as const).map((s) => (
           <Link
             key={s}
-            href={href({ status: s === "new" ? undefined : s, sort: undefined, page: undefined })}
+            href={href({ status: s === "all" ? undefined : s, sort: undefined, page: undefined })}
             className={`px-4 py-1.5 rounded-full text-sm font-medium capitalize border ${
               s === status
-                ? "bg-[#006c35] border-[#006c35] text-white"
+                ? "bg-[#8c6d2f] border-[#8c6d2f] text-white"
                 : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
             }`}
           >
             {s}
-            {s !== "all" && <span className="opacity-80"> ({counts[s]})</span>}
+            <span className="opacity-80"> ({s === "all" ? counts.new + counts.ordered + counts.cancelled : counts[s]})</span>
           </Link>
         ))}
       </nav>
 
       {/* Search and filters */}
       <form method="get" action="/admin" className="bg-white border border-gray-200 rounded-xl p-3 sm:p-4 space-y-3">
-        {status !== "new" && <input type="hidden" name="status" value={status} />}
+        {status !== "all" && <input type="hidden" name="status" value={status} />}
         <div className="flex flex-wrap gap-3 items-end">
           <label className="text-xs flex-1 min-w-[220px]">
             <span className="block mb-1 font-medium text-gray-600">Search</span>
