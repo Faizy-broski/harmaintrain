@@ -11,7 +11,7 @@ import {
   createSessionToken,
 } from "@/lib/auth";
 import { getRequest, queueRobot, resolveUnmatchedPayment, updateRequest, type RequestStatus } from "@/lib/db";
-import { reconcilePayments, refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
+import { refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
 
@@ -106,14 +106,6 @@ export async function checkPaymentAction(formData: FormData) {
   const result = await syncPaymentFromStripe(id);
   revalidatePath("/admin", "layout");
   redirect(`/admin/requests/${id}?paymentCheck=${result}`);
-}
-
-/** Dashboard "Sync with Stripe now": runs the full payment/refund sweep across every Stripe account. */
-export async function syncAllPaymentsAction() {
-  await requireAdmin();
-  await reconcilePayments();
-  revalidatePath("/admin", "layout");
-  redirect(`/admin?updated=${encodeURIComponent("Payments synced with Stripe.")}`);
 }
 
 /** Dismisses an unmatched-payment alert once the operator has dealt with it (refunded or matched by hand). */

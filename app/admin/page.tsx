@@ -14,7 +14,7 @@ import { getHhrHealth } from "@/lib/hhr/health";
 import { STATION_CODES, isStationCode } from "@/lib/hhr/stations";
 import { saudiDateISO } from "@/lib/date";
 import { paymentHealth, reconcilePaymentsIfStale, stripeAccountLabel } from "@/lib/stripe";
-import { logout, resolveUnmatchedPaymentAction, syncAllPaymentsAction } from "./actions";
+import { logout, resolveUnmatchedPaymentAction } from "./actions";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
 import { PAYMENT_LABEL, STATION_NAMES, STATUSES, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
@@ -507,39 +507,20 @@ function PaymentsHealth({ now }: { now: number }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold text-gray-600">Stripe:</span>
-        {accounts.map((a) => {
-          const stale = !a.lastSyncAt || now - Date.parse(a.lastSyncAt) > STALE_MS;
-          const bad = a.configured && (Boolean(a.lastSyncError) || stale);
-          const tone = !a.configured
-            ? a.account === "default"
-              ? "bg-red-50 border-red-200 text-red-800"
-              : "bg-gray-50 border-gray-200 text-gray-500"
-            : bad
-              ? "bg-red-50 border-red-200 text-red-800"
-              : "bg-emerald-50 border-emerald-200 text-emerald-800";
-          return (
-            <span key={a.account} className={`rounded-full border px-3 py-1 ${tone}`} title={a.lastSyncError ?? undefined}>
-              <strong>{a.label}</strong>{" "}
-              {!a.configured
-                ? a.account === "default"
-                  ? "— no Stripe key set"
-                  : "— no own Stripe key yet (uses harmaintrains.com account)"
-                : a.lastSyncError
-                  ? `— can't reach Stripe: ${a.lastSyncError.slice(0, 80)}`
-                  : `— checked ${a.lastSyncAt ? timeAgo(a.lastSyncAt, now) : "never"} · last webhook ${
-                      a.lastWebhookAt ? timeAgo(a.lastWebhookAt, now) : "never"
-                    }`}
-            </span>
-          );
-        })}
-        <form action={syncAllPaymentsAction}>
-          <button className="rounded-full border border-[#b8923e] px-3 py-1 font-semibold text-[#8c6d2f] hover:bg-[#fbf7ee]">
-            Sync with Stripe now
-          </button>
-        </form>
-      </div>
+      {/* Silent while everything works; only speaks up when we've lost touch with a Stripe account. */}
+      {accounts
+        .filter((a) => (a.configured ? Boolean(a.lastSyncError) || !a.lastSyncAt || now - Date.parse(a.lastSyncAt) > STALE_MS : a.account === "default"))
+        .map((a) => (
+          <div key={a.account} role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+            <strong>Can&apos;t check payments with Stripe for {a.label}.</strong>{" "}
+            {!a.configured
+              ? "No Stripe key is set on the server."
+              : a.lastSyncError
+                ? `Stripe said: ${a.lastSyncError.slice(0, 120)}`
+                : "No successful check in the last 30 minutes."}{" "}
+            Paid bookings may show as unpaid until this is fixed.
+          </div>
+        ))}
     </section>
   );
 }
