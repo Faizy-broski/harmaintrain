@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOut, Train } from "lucide-react";
+import { Eye, LogOut, Train } from "lucide-react";
 import {
   countByRobotStatus,
   countByStatus,
@@ -315,9 +315,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   return (
                     <tr key={r.id} className={`${rowTone} hover:bg-gray-50 align-top`}>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#006c35] hover:underline">
-                          {r.reference}
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/admin/requests/${r.id}`}
+                            className="inline-flex items-center gap-1 rounded-md bg-[#8c6d2f] hover:bg-[#b8923e] px-2.5 py-1 text-xs font-bold text-white shadow-sm transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            View
+                          </Link>
+                          <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#8c6d2f] hover:underline">
+                            {r.reference}
+                          </Link>
+                        </div>
                         {r.trip_group && (
                           <Link
                             href={`/admin?status=all&q=${encodeURIComponent(r.trip_group)}`}
