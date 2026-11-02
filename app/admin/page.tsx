@@ -4,6 +4,7 @@ import {
   countByRobotStatus,
   countByStatus,
   countReceivedSince,
+  listUnmatchedPayments,
   searchRequests,
   type RequestSort,
   type RequestStatus,
@@ -12,7 +13,8 @@ import {
 import { getHhrHealth } from "@/lib/hhr/health";
 import { STATION_CODES, isStationCode } from "@/lib/hhr/stations";
 import { saudiDateISO } from "@/lib/date";
-import { logout } from "./actions";
+import { paymentHealth, reconcilePaymentsIfStale, stripeAccountLabel } from "@/lib/stripe";
+import { logout, resolveUnmatchedPaymentAction, syncAllPaymentsAction } from "./actions";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
 import { PAYMENT_LABEL, STATION_NAMES, STATUSES, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
@@ -30,6 +32,9 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Params> }) {
   await requireAdmin();
+  // Re-check Stripe first (unless done in the last couple of minutes) so a payment whose webhook
+  // never arrived still shows as paid here.
+  await reconcilePaymentsIfStale();
   const sp = await searchParams;
 
   // ---- Read and validate the filters from the URL ----
@@ -131,6 +136,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </button>
         </form>
       </header>
+
+      <PaymentsHealth now={now} />
 
       {(health.status === "degraded" || health.status === "down") && (
         <div
@@ -458,5 +465,81 @@ function StatusPill({ status }: { status: RequestStatus }) {
         : "bg-gray-200 text-gray-600";
   return (
     <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${style}`}>{status}</span>
+  );
+}
+
+/** Stripe is the source of truth for payments; this shows whether we're actually in touch with it
+ * (per account), and any money Stripe took that no booking claims. */
+function PaymentsHealth({ now }: { now: number }) {
+  const accounts = paymentHealth();
+  const unmatched = listUnmatchedPayments();
+  const STALE_MS = 30 * 60_000;
+
+  return (
+    <section className="space-y-2">
+      {unmatched.length > 0 && (
+        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 space-y-2">
+          <strong>
+            {unmatched.length} payment{unmatched.length === 1 ? "" : "s"} received in Stripe that no booking claims.
+          </strong>{" "}
+          Usually a second payment for a booking that was already paid, or an unknown reference. Find it in Stripe, then refund
+          it or match it to the customer by hand.
+          <ul className="space-y-1.5">
+            {unmatched.map((p) => (
+              <li key={p.session_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-white/70 rounded-md px-3 py-2">
+                <span className="font-semibold">SAR {p.amount_sar.toFixed(2)}</span>
+                <span>{p.email ?? "no email"}</span>
+                <span className="font-mono text-xs">{p.trip_ref ?? "no reference"}</span>
+                <span className="text-xs text-red-700">
+                  {stripeAccountLabel(p.account)} Stripe ·{" "}
+                  {timeAgo(p.created_at, now)}
+                </span>
+                <span className="font-mono text-[11px] text-red-700/80">{p.payment_intent ?? p.session_id}</span>
+                <form action={resolveUnmatchedPaymentAction} className="ml-auto">
+                  <input type="hidden" name="sessionId" value={p.session_id} />
+                  <button className="text-xs font-semibold px-2.5 py-1 rounded-md border border-red-300 hover:bg-red-100">
+                    Mark resolved
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="font-semibold text-gray-600">Stripe:</span>
+        {accounts.map((a) => {
+          const stale = !a.lastSyncAt || now - Date.parse(a.lastSyncAt) > STALE_MS;
+          const bad = a.configured && (Boolean(a.lastSyncError) || stale);
+          const tone = !a.configured
+            ? a.account === "default"
+              ? "bg-red-50 border-red-200 text-red-800"
+              : "bg-gray-50 border-gray-200 text-gray-500"
+            : bad
+              ? "bg-red-50 border-red-200 text-red-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800";
+          return (
+            <span key={a.account} className={`rounded-full border px-3 py-1 ${tone}`} title={a.lastSyncError ?? undefined}>
+              <strong>{a.label}</strong>{" "}
+              {!a.configured
+                ? a.account === "default"
+                  ? "— no Stripe key set"
+                  : "— no own Stripe key yet (uses harmaintrains.com account)"
+                : a.lastSyncError
+                  ? `— can't reach Stripe: ${a.lastSyncError.slice(0, 80)}`
+                  : `— checked ${a.lastSyncAt ? timeAgo(a.lastSyncAt, now) : "never"} · last webhook ${
+                      a.lastWebhookAt ? timeAgo(a.lastWebhookAt, now) : "never"
+                    }`}
+            </span>
+          );
+        })}
+        <form action={syncAllPaymentsAction}>
+          <button className="rounded-full border border-[#b8923e] px-3 py-1 font-semibold text-[#8c6d2f] hover:bg-[#fbf7ee]">
+            Sync with Stripe now
+          </button>
+        </form>
+      </div>
+    </section>
   );
 }

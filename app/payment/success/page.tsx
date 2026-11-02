@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle } from "lucide-react";
-import { getTripRequests, markPaymentPaid, type RequestRow } from "@/lib/db";
-import { DEFAULT_STRIPE_ACCOUNT, retrieveCheckoutSession } from "@/lib/stripe";
+import { getTripRequests, type RequestRow } from "@/lib/db";
+import { reconcileTrip } from "@/lib/stripe";
 import { STATION_NAMES, dmy } from "@/app/admin/format";
 import SiteShell from "@/components/SiteShell";
 
@@ -10,18 +10,10 @@ export const metadata = { title: "Payment received" };
 
 /** Closes the redirect-vs-webhook race: if the webhook hasn't landed yet, ask Stripe directly. */
 async function reconcile(rows: RequestRow[]): Promise<RequestRow[]> {
-  const unpaid = rows.find((r) => r.payment_status !== "paid");
-  if (!unpaid?.stripe_checkout_session_id) return rows;
+  if (rows.every((r) => r.payment_status === "paid")) return rows;
+  const tripRef = rows[0].trip_group ?? rows[0].reference;
   try {
-    const account = unpaid.stripe_account ?? DEFAULT_STRIPE_ACCOUNT;
-    const session = await retrieveCheckoutSession(unpaid.stripe_checkout_session_id, account);
-    if (session.payment_status === "paid") {
-      const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
-      if (paymentIntentId) {
-        markPaymentPaid(session.id, session.metadata?.tripRef ?? null, paymentIntentId, (session.amount_total ?? 0) / 100, account);
-        return getTripRequests(rows[0].trip_group ?? rows[0].reference);
-      }
-    }
+    if (await reconcileTrip(tripRef)) return getTripRequests(tripRef);
   } catch (err) {
     console.error("[payment/success] reconcile failed:", err instanceof Error ? err.message : err);
   }

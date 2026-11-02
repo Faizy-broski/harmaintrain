@@ -160,6 +160,40 @@ function migrate(db: DatabaseSync) {
   if (!columns.includes("stripe_account")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_account TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_trip_group ON booking_requests (trip_group)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_stripe_session ON booking_requests (stripe_checkout_session_id)");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_requests_payment_intent ON booking_requests (stripe_payment_intent_id)");
+
+  const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((t) => t.name);
+  if (!tables.includes("stripe_sessions")) {
+    // Every Checkout Session ever created, on whichever Stripe account — a booking only keeps its
+    // latest one, but a customer can pay on any of them (older tab, other domain).
+    db.exec(`CREATE TABLE stripe_sessions (
+      session_id TEXT PRIMARY KEY,
+      account TEXT NOT NULL,
+      trip_ref TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_stripe_sessions_trip ON stripe_sessions (trip_ref);
+    INSERT OR IGNORE INTO stripe_sessions (session_id, account, trip_ref, created_at)
+      SELECT stripe_checkout_session_id, coalesce(stripe_account, 'default'), coalesce(trip_group, reference), updated_at
+      FROM booking_requests WHERE stripe_checkout_session_id IS NOT NULL;`);
+  }
+  if (!tables.includes("unmatched_payments")) {
+    // Paid in Stripe but claimed by no booking (unknown reference, or a second payment for an
+    // already-paid booking) — shown as an alert on the admin dashboard until resolved.
+    db.exec(`CREATE TABLE unmatched_payments (
+      session_id TEXT PRIMARY KEY,
+      account TEXT NOT NULL,
+      trip_ref TEXT,
+      amount_sar REAL NOT NULL,
+      email TEXT,
+      payment_intent TEXT,
+      created_at TEXT NOT NULL,
+      resolved_at TEXT
+    );`);
+  }
+  if (!tables.includes("app_state")) {
+    db.exec("CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);");
+  }
 }
 
 /** Puts a request in the robot's queue. Requires payment to have cleared — this is the one place
@@ -613,13 +647,74 @@ export function setStripeSession(ids: number[], sessionId: string, account: stri
   for (const id of ids) stmt.run(sessionId, account, now, id);
 }
 
+export type TripSession = { session_id: string; account: string };
+
+export function recordStripeSession(sessionId: string, account: string, tripRef: string): void {
+  getDb()
+    .prepare("INSERT OR IGNORE INTO stripe_sessions (session_id, account, trip_ref, created_at) VALUES (?, ?, ?, ?)")
+    .run(sessionId, account, tripRef.trim().toUpperCase(), new Date().toISOString());
+}
+
+/** Every Checkout Session created for this booking/trip, newest first. */
+export function listTripSessions(tripRef: string): TripSession[] {
+  return getDb()
+    .prepare("SELECT session_id, account FROM stripe_sessions WHERE trip_ref = ? ORDER BY created_at DESC")
+    .all(tripRef.trim().toUpperCase()) as unknown as TripSession[];
+}
+
+export function isPaymentIntentRecorded(paymentIntentId: string): boolean {
+  return Boolean(getDb().prepare("SELECT 1 FROM booking_requests WHERE stripe_payment_intent_id = ? LIMIT 1").get(paymentIntentId));
+}
+
+export type UnmatchedPayment = {
+  session_id: string;
+  account: string;
+  trip_ref: string | null;
+  amount_sar: number;
+  email: string | null;
+  payment_intent: string | null;
+  created_at: string;
+};
+
+/** True only the first time a session is recorded (a resolved one stays resolved). */
+export function recordUnmatchedPayment(p: Omit<UnmatchedPayment, "created_at">): boolean {
+  const result = getDb()
+    .prepare(
+      `INSERT OR IGNORE INTO unmatched_payments (session_id, account, trip_ref, amount_sar, email, payment_intent, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(p.session_id, p.account, p.trip_ref, p.amount_sar, p.email, p.payment_intent, new Date().toISOString());
+  return Number(result.changes) > 0;
+}
+
+export function listUnmatchedPayments(): UnmatchedPayment[] {
+  return getDb()
+    .prepare("SELECT * FROM unmatched_payments WHERE resolved_at IS NULL ORDER BY created_at DESC")
+    .all() as unknown as UnmatchedPayment[];
+}
+
+export function resolveUnmatchedPayment(sessionId: string): void {
+  getDb().prepare("UPDATE unmatched_payments SET resolved_at = ? WHERE session_id = ?").run(new Date().toISOString(), sessionId);
+}
+
+export function getState(key: string): string | null {
+  const row = getDb().prepare("SELECT value FROM app_state WHERE key = ?").get(key) as { value: string } | undefined;
+  return row?.value ?? null;
+}
+
+export function setState(key: string, value: string | null): void {
+  if (value === null) getDb().prepare("DELETE FROM app_state WHERE key = ?").run(key);
+  else getDb().prepare("INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
+}
+
 /**
  * Marks the request(s) a completed Checkout Session paid for. Matched by the session id OR by the
  * booking reference / trip group in the session's metadata: a customer who reached checkout twice
  * has two open sessions, the newer id overwrites the stored one, and paying on the older tab must
  * still count. A request already cancelled (e.g. by the newer, unused session expiring) is put back
- * to 'new' with a note, since money was taken. Guarded by `payment_status != 'paid'` so webhook
- * retries/replays are a no-op at the SQL level.
+ * to 'new' with a note, since money was taken. Guarded by `payment_status NOT IN ('paid','refunded')`
+ * so webhook retries/replays and the periodic Stripe sweep are no-ops at the SQL level — a refunded
+ * session still reports payment_status "paid" in Stripe and must not flip the booking back.
  */
 export function markPaymentPaid(
   sessionId: string,
@@ -640,7 +735,7 @@ export function markPaymentPaid(
              ELSE notes END,
            status = CASE WHEN status = 'cancelled' THEN 'new' ELSE status END
        WHERE (stripe_checkout_session_id = ? OR (? <> '' AND (reference = ? OR trip_group = ?)))
-         AND payment_status != 'paid'`
+         AND payment_status NOT IN ('paid', 'refunded')`
     )
     .run(sessionId, paymentIntentId, account, amountChargedSar, now, now, sessionId, ref, ref, ref);
   return Number(result.changes);
@@ -673,4 +768,15 @@ export function markRefunded(id: number): boolean {
     )
     .run(new Date().toISOString(), id);
   return Number(result.changes) > 0;
+}
+
+/** A full refund made anywhere (admin button or the Stripe dashboard), matched by its payment. */
+export function markRefundedByPaymentIntent(paymentIntentId: string): number {
+  const result = getDb()
+    .prepare(
+      `UPDATE booking_requests SET payment_status = 'refunded', updated_at = ?
+       WHERE stripe_payment_intent_id = ? AND payment_status = 'paid'`
+    )
+    .run(new Date().toISOString(), paymentIntentId);
+  return Number(result.changes);
 }

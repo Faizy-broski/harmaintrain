@@ -5,6 +5,7 @@ import { getRequest, getTripSibling, listTravelers, type RequestRow, type Travel
 import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
+import { stripeAccountLabel } from "@/lib/stripe";
 import { checkPaymentAction, refundRequestAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
@@ -316,7 +317,7 @@ function PaymentPanel({ r }: { r: RequestRow }) {
       {r.stripe_payment_intent_id && (
         <p className="text-[11px] text-gray-500">
           Stripe payment: <span className="font-mono">{r.stripe_payment_intent_id}</span>
-          {" · "}account: <span className="font-medium">{r.stripe_account === "sarhhr" ? "sarhhr.com" : "harmaintrains.com"}</span>
+          {" · "}account: <span className="font-medium">{stripeAccountLabel(r.stripe_account)}</span>
         </p>
       )}
     </div>

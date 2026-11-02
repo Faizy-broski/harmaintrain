@@ -1,5 +1,19 @@
 import Stripe from "stripe";
-import { getRequest, getTripRequests, listTravelers, markPaymentPaid, markRefunded, setStripeSession } from "@/lib/db";
+import {
+  getRequest,
+  getState,
+  getTripRequests,
+  isPaymentIntentRecorded,
+  listTravelers,
+  listTripSessions,
+  markPaymentPaid,
+  markRefunded,
+  markRefundedByPaymentIntent,
+  recordStripeSession,
+  recordUnmatchedPayment,
+  setState,
+  setStripeSession,
+} from "@/lib/db";
 import { legTotal, type FareTraveler } from "@/lib/hhr/pricing";
 
 /**
@@ -12,6 +26,13 @@ export const DEFAULT_STRIPE_ACCOUNT = "default";
 const ACCOUNT_HOSTS: Record<string, string[]> = {
   sarhhr: ["sarhhr.com", "www.sarhhr.com"],
 };
+const ALL_ACCOUNTS = [DEFAULT_STRIPE_ACCOUNT, ...Object.keys(ACCOUNT_HOSTS)];
+
+/** The domain an account takes payments for, for admin display. */
+export function stripeAccountLabel(account: string | null): string {
+  if (!account || account === DEFAULT_STRIPE_ACCOUNT) return "harmaintrains.com";
+  return ACCOUNT_HOSTS[account]?.[0] ?? account;
+}
 
 function envFor(name: "STRIPE_SECRET_KEY" | "STRIPE_WEBHOOK_SECRET", account: string): string | undefined {
   return process.env[account === DEFAULT_STRIPE_ACCOUNT ? name : `${name}_${account.toUpperCase()}`];
@@ -103,6 +124,7 @@ export async function createCheckoutForTrip(
   });
 
   if (!session.url) throw new Error("Stripe did not return a Checkout URL");
+  recordStripeSession(session.id, account, label);
   setStripeSession(rows.map((r) => r.id), session.id, account);
   return { ok: true, url: session.url };
 }
@@ -134,7 +156,7 @@ export async function refundRequest(id: number): Promise<{ ok: true } | { ok: fa
  * which account sent it. Throws if none does. */
 export function verifyWebhookSignature(rawBody: string, signature: string): { event: Stripe.Event; account: string } {
   let lastError: unknown = new Error("No STRIPE_WEBHOOK_SECRET is configured");
-  for (const account of [DEFAULT_STRIPE_ACCOUNT, ...Object.keys(ACCOUNT_HOSTS)]) {
+  for (const account of ALL_ACCOUNTS) {
     const secret = envFor("STRIPE_WEBHOOK_SECRET", account);
     if (!secret) continue;
     try {
@@ -156,25 +178,159 @@ export async function retrieveCheckoutSession(sessionId: string, account: string
   return stripeClient(account).checkout.sessions.retrieve(sessionId);
 }
 
+export type ApplyResult = "recorded" | "already" | "unmatched" | "notPaid";
+
+/**
+ * The one place a paid Checkout Session is turned into a paid booking — shared by the webhook, the
+ * success page, the admin check and the periodic sweep, so they can never disagree. A paid session
+ * that no booking claims (unknown reference, or a second payment for an already-paid booking) is
+ * stored as an unmatched payment for the admin dashboard instead of being dropped.
+ */
+export function applyPaidSession(session: Stripe.Checkout.Session, account: string, fallbackTripRef?: string): ApplyResult {
+  if (session.payment_status !== "paid") return "notPaid";
+  const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  const tripRef = session.metadata?.tripRef ?? fallbackTripRef ?? null;
+  const amount = (session.amount_total ?? 0) / 100;
+  if (paymentIntentId) {
+    if (markPaymentPaid(session.id, tripRef, paymentIntentId, amount, account) > 0) return "recorded";
+    if (isPaymentIntentRecorded(paymentIntentId)) return "already";
+  }
+  const isNew = recordUnmatchedPayment({
+    session_id: session.id,
+    account,
+    trip_ref: tripRef,
+    amount_sar: amount,
+    email: session.customer_details?.email ?? session.customer_email ?? null,
+    payment_intent: paymentIntentId ?? null,
+  });
+  if (!isNew) return "already";
+  console.warn("[stripe] paid session matched no unpaid booking:", session.id, tripRef ?? "(no tripRef)");
+  return "unmatched";
+}
+
+/** Checks every Checkout Session ever created for this trip (on its own account) and records the
+ * first paid one. True once the trip is paid. Used by the success page and the admin check. */
+export async function reconcileTrip(tripRef: string): Promise<boolean> {
+  for (const s of listTripSessions(tripRef)) {
+    const session = await retrieveCheckoutSession(s.session_id, s.account);
+    const result = applyPaidSession(session, s.account, tripRef);
+    if (result === "recorded" || result === "already") return true;
+  }
+  return false;
+}
+
 export type PaymentCheck = "paid" | "unpaid" | "no-session" | "notfound" | "stripe";
 
-/** Admin "Check payment with Stripe": asks Stripe directly about this request's checkout and records
+/** Admin "Check payment with Stripe": asks Stripe directly about this request's checkouts and records
  * the payment if it went through — for when the webhook never arrived (e.g. the domain was down). */
 export async function syncPaymentFromStripe(id: number): Promise<PaymentCheck> {
   const row = getRequest(id);
   if (!row) return "notfound";
   if (row.payment_status === "paid") return "paid";
-  if (!row.stripe_checkout_session_id) return "no-session";
+  const tripRef = row.trip_group ?? row.reference;
+  if (listTripSessions(tripRef).length === 0) return "no-session";
   try {
-    const account = row.stripe_account ?? DEFAULT_STRIPE_ACCOUNT;
-    const session = await retrieveCheckoutSession(row.stripe_checkout_session_id, account);
-    if (session.payment_status !== "paid") return "unpaid";
-    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
-    if (!paymentIntentId) return "stripe";
-    markPaymentPaid(session.id, session.metadata?.tripRef ?? row.trip_group ?? row.reference, paymentIntentId, (session.amount_total ?? 0) / 100, account);
-    return "paid";
+    return (await reconcileTrip(tripRef)) ? "paid" : "unpaid";
   } catch (err) {
     console.error("[stripe] payment check failed:", err instanceof Error ? err.message : err);
     return "stripe";
   }
+}
+
+/** How far back the sweep looks. Long enough to outlast any outage we'd plausibly miss. */
+const SWEEP_DAYS = 14;
+/** The sweep is skipped on admin page loads when one ran this recently. */
+const SWEEP_FRESH_MS = 2 * 60_000;
+
+export type AccountHealth = {
+  account: string;
+  label: string;
+  configured: boolean;
+  lastSyncAt: string | null;
+  lastSyncError: string | null;
+  lastWebhookAt: string | null;
+};
+
+export function paymentHealth(): AccountHealth[] {
+  return ALL_ACCOUNTS.map((account) => ({
+    account,
+    label: stripeAccountLabel(account),
+    configured: Boolean(envFor("STRIPE_SECRET_KEY", account)),
+    lastSyncAt: getState(`stripe_sync_at:${account}`),
+    lastSyncError: getState(`stripe_sync_error:${account}`),
+    lastWebhookAt: getState(`stripe_webhook_at:${account}`),
+  }));
+}
+
+export function noteWebhookReceived(account: string): void {
+  setState(`stripe_webhook_at:${account}`, new Date().toISOString());
+}
+
+/** Applies a full refund (from the admin button or the Stripe dashboard) to the booking it paid for. */
+export function applyRefundedCharge(charge: Stripe.Charge): number {
+  if (!charge.refunded) return 0; // partial refund: the booking stays paid
+  const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  return paymentIntentId ? markRefundedByPaymentIntent(paymentIntentId) : 0;
+}
+
+async function sweepAccount(account: string): Promise<{ recorded: number; unmatched: number; refunded: number }> {
+  const stripe = stripeClient(account);
+  const since = Math.floor(Date.now() / 1000) - SWEEP_DAYS * 86_400;
+  let recorded = 0;
+  let unmatched = 0;
+  let refunded = 0;
+  for await (const session of stripe.checkout.sessions.list({ created: { gte: since }, status: "complete", limit: 100 })) {
+    const result = applyPaidSession(session, account);
+    if (result === "recorded") recorded++;
+    if (result === "unmatched") unmatched++;
+  }
+  for await (const refund of stripe.refunds.list({ created: { gte: since }, limit: 100, expand: ["data.charge"] })) {
+    if (refund.charge && typeof refund.charge !== "string") refunded += applyRefundedCharge(refund.charge);
+  }
+  return { recorded, unmatched, refunded };
+}
+
+const sweepState = globalThis as unknown as { __stripeSweep?: Promise<void> };
+
+/**
+ * The safety net behind webhooks: asks every configured Stripe account for its recent paid sessions
+ * and full refunds and applies them (idempotently). Catches anything a webhook missed — a wrong URL or
+ * secret, the server down past Stripe's retry window, a customer who closed the tab. Each account is
+ * swept independently, so one bad key doesn't stop the other; its error is kept for the dashboard.
+ * Overlapping calls share one run.
+ */
+export function reconcilePayments(): Promise<void> {
+  if (sweepState.__stripeSweep) return sweepState.__stripeSweep;
+  const run = (async () => {
+    for (const account of ALL_ACCOUNTS) {
+      if (!envFor("STRIPE_SECRET_KEY", account)) continue;
+      try {
+        const r = await sweepAccount(account);
+        setState(`stripe_sync_at:${account}`, new Date().toISOString());
+        setState(`stripe_sync_error:${account}`, null);
+        if (r.recorded || r.unmatched || r.refunded) {
+          console.log(`[stripe] sweep ${account}: ${r.recorded} payment(s) recorded, ${r.unmatched} unmatched, ${r.refunded} refund(s)`);
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(`[stripe] sweep ${account} failed:`, message);
+        setState(`stripe_sync_error:${account}`, message.slice(0, 300));
+      }
+    }
+  })().finally(() => {
+    sweepState.__stripeSweep = undefined;
+  });
+  sweepState.__stripeSweep = run;
+  return run;
+}
+
+/** For admin page loads: sweep unless one ran in the last couple of minutes, waiting at most
+ * `timeoutMs` so a slow Stripe never blocks the dashboard (the sweep still finishes in the background). */
+export async function reconcilePaymentsIfStale(timeoutMs = 5000): Promise<void> {
+  const fresh = ALL_ACCOUNTS.filter((a) => envFor("STRIPE_SECRET_KEY", a)).every((a) => {
+    const at = getState(`stripe_sync_at:${a}`);
+    return at !== null && Date.now() - Date.parse(at) < SWEEP_FRESH_MS;
+  });
+  if (fresh) return;
+  await Promise.race([reconcilePayments(), new Promise((resolve) => setTimeout(resolve, timeoutMs))]);
 }
