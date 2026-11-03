@@ -19,6 +19,7 @@ import {
 } from "@/lib/db";
 import { legTotal, type FareTraveler } from "@/lib/hhr/pricing";
 import type { Site } from "@/lib/site";
+import { sendTripEmailSoon } from "@/lib/mail";
 
 /**
  * Each domain can take payments into its own Stripe account. "default" uses STRIPE_SECRET_KEY /
@@ -203,7 +204,10 @@ export function applyPaidSession(session: Stripe.Checkout.Session, account: stri
   const tripRef = session.metadata?.tripRef ?? fallbackTripRef ?? null;
   const amount = (session.amount_total ?? 0) / 100;
   if (paymentIntentId) {
-    if (markPaymentPaid(session.id, tripRef, paymentIntentId, amount, account) > 0) return "recorded";
+    if (markPaymentPaid(session.id, tripRef, paymentIntentId, amount, account) > 0) {
+      if (tripRef) sendTripEmailSoon(tripRef, "paid");
+      return "recorded";
+    }
     if (isPaymentIntentRecorded(paymentIntentId)) return "already";
   }
   const isNew = recordUnmatchedPayment({

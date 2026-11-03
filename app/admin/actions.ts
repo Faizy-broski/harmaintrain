@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth";
 import { getRequest, queueRobot, resolveUnmatchedPayment, updateRequest, type RequestStatus } from "@/lib/db";
 import { refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
+import { resendTicketEmail } from "@/lib/mail";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
 
@@ -115,4 +116,16 @@ export async function resolveUnmatchedPaymentAction(formData: FormData) {
   if (sessionId) resolveUnmatchedPayment(sessionId);
   revalidatePath("/admin", "layout");
   redirect("/admin");
+}
+
+/** Sends the "ticket confirmed" email to the customer again (e.g. after uploading the ticket PDF). */
+export async function resendTicketEmailAction(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const row = getRequest(id);
+  if (!row || row.status !== "ordered" || !row.hhr_booking_ref) redirect(`/admin/requests/${id}?mail=notready`);
+  const sent = await resendTicketEmail(row.trip_group ?? row.reference);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/requests/${id}?mail=${sent ? "sent" : "failed"}`);
 }

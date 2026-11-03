@@ -7,6 +7,7 @@ const HOLD_CHECK_INTERVAL_MS = 60_000;
 const timerState = globalThis as unknown as {
   __stripeSweepTimer?: ReturnType<typeof setInterval>;
   __holdTimer?: ReturnType<typeof setInterval>;
+  __mailTimer?: ReturnType<typeof setInterval>;
 };
 
 /** Runs once per server start (see Next's instrumentation docs). Node runtime only — the sweep uses
@@ -14,6 +15,7 @@ const timerState = globalThis as unknown as {
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || timerState.__stripeSweepTimer) return;
   const { reconcilePayments, releaseExpiredHolds } = await import("@/lib/stripe");
+  const { sendDueTicketEmails } = await import("@/lib/mail");
   const sweep = () => {
     reconcilePayments().catch((err) => console.error("[stripe] sweep failed:", err instanceof Error ? err.message : err));
   };
@@ -27,4 +29,10 @@ export async function register() {
   };
   timerState.__holdTimer = setInterval(releaseHolds, HOLD_CHECK_INTERVAL_MS);
   timerState.__holdTimer.unref();
+
+  const mailTickets = () => {
+    sendDueTicketEmails().catch((err) => console.error("[mail] ticket emails failed:", err instanceof Error ? err.message : err));
+  };
+  timerState.__mailTimer = setInterval(mailTickets, HOLD_CHECK_INTERVAL_MS);
+  timerState.__mailTimer.unref();
 }

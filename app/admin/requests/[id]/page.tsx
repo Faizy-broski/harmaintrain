@@ -8,7 +8,9 @@ import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
-import { checkPaymentAction, refundRequestAction, startBookingAction, updateRequestAction } from "../../actions";
+import { SITE_MAIL } from "@/lib/site";
+import { mailConfigured } from "@/lib/mail";
+import { checkPaymentAction, refundRequestAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
@@ -87,7 +89,8 @@ export default async function RequestPage({
   // A booking belongs to the website it was made on; the other website's admin can't open it.
   if (!r || r.site !== siteFromHeaders(await headers())) notFound();
 
-  const { saved, refundError, paymentCheck } = await searchParams;
+  const { saved, refundError, paymentCheck, ticket, mail } = await searchParams;
+  const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : ""];
   const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
   const travelers = listTravelers([r.id]).get(r.id) ?? [];
   const now = nowMs();
@@ -111,6 +114,12 @@ export default async function RequestPage({
       {paymentCheckMessage && (
         <div role="status" className={`rounded-lg border px-4 py-2 text-sm ${paymentCheckMessage.tone}`}>
           {paymentCheckMessage.text}
+        </div>
+      )}
+
+      {noticeText && (
+        <div role="status" className={`rounded-lg border px-4 py-2 text-sm ${noticeText.tone}`}>
+          {noticeText.text}
         </div>
       )}
 
@@ -243,6 +252,7 @@ export default async function RequestPage({
         </div>
 
         <PaymentPanel r={r} />
+        {SITE_MAIL[r.site] && <EmailPanel r={r} />}
         {SHOW_BOOKING_ROBOT && <RobotPanel r={r} />}
 
         <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end border-t pt-5">
@@ -271,6 +281,57 @@ export default async function RequestPage({
         </form>
       </article>
     </main>
+  );
+}
+
+const EMAIL_NOTICE: Record<string, { text: string; tone: string }> = {
+  "ticket-saved": { text: "Ticket PDF saved. It is attached to the customer's ticket email.", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+  "ticket-invalid": { text: "That file wasn't accepted — upload a PDF under 8 MB.", tone: "border-red-200 bg-red-50 text-red-800" },
+  "mail-sent": { text: "Ticket email sent to the customer (copy to the bookings mailbox).", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+  "mail-failed": { text: "Couldn't send the email — check the MAIL_* settings and the server logs.", tone: "border-red-200 bg-red-50 text-red-800" },
+  "mail-notready": { text: "Mark the request 'ordered' and enter the HHR booking reference first.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+};
+
+const sentAt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB") : "not sent");
+
+function EmailPanel({ r }: { r: RequestRow }) {
+  const ready = r.status === "ordered" && Boolean(r.hhr_booking_ref);
+  return (
+    <div className="border-t pt-5 space-y-3">
+      <h2 className="text-sm font-bold">Customer emails ({SITE_MAIL[r.site]?.address})</h2>
+      {!mailConfigured() && (
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+          Email is not configured on this server (MAIL_HOST / MAIL_USER / MAIL_PASSWORD), so nothing is being sent.
+        </p>
+      )}
+      <ul className="text-xs text-gray-700 space-y-0.5">
+        <li>Request received: {sentAt(r.email_received_at)}</li>
+        <li>Payment received: {sentAt(r.email_paid_at)}</li>
+        <li>Ticket confirmed: {sentAt(r.email_ticket_at)}</li>
+      </ul>
+      <div className="flex flex-wrap items-end gap-3">
+        <form action={`/admin/requests/${r.id}/ticket`} method="post" encType="multipart/form-data" className="flex flex-wrap items-center gap-2 text-xs">
+          <label>
+            <span className="block mb-1 font-medium text-gray-600">Ticket PDF (attached to the ticket email)</span>
+            <input type="file" name="ticket" accept="application/pdf" required className="text-xs" />
+          </label>
+          <button className="px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 font-bold">Upload</button>
+          {r.ticket_file && (
+            <a href={`/admin/requests/${r.id}/ticket`} target="_blank" rel="noreferrer" className="underline text-[#006c35]">View uploaded ticket</a>
+          )}
+        </form>
+        <form action={resendTicketEmailAction}>
+          <input type="hidden" name="id" value={r.id} />
+          <button disabled={!ready} className="px-3 py-2 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] disabled:opacity-40 text-white font-bold text-xs">
+            {r.email_ticket_at ? "Resend ticket email" : "Send ticket email now"}
+          </button>
+        </form>
+      </div>
+      <p className="text-[11px] text-gray-500">
+        The ticket email goes out automatically about 5 minutes after you mark the request ordered with its HHR reference
+        (immediately if the PDF is uploaded first).
+      </p>
+    </div>
   );
 }
 

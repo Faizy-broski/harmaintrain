@@ -83,6 +83,12 @@ export interface RequestRow {
   /** What was actually charged via Stripe (HHR fare × our markup), once paid. */
   amount_charged_sar: number | null;
   paid_at: string | null;
+  /** When each customer email went out (null = not yet); see lib/mail.ts. */
+  email_received_at: string | null;
+  email_paid_at: string | null;
+  email_ticket_at: string | null;
+  /** Ticket PDF uploaded by the operator, stored outside the web root (file name only). */
+  ticket_file: string | null;
   /** Shared by both legs of a round trip; null for a one-way request. */
   trip_group: string | null;
   /** Which leg this row is, when trip_group is set. */
@@ -160,6 +166,13 @@ function migrate(db: DatabaseSync) {
   if (!columns.includes("stripe_payment_intent_id")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_payment_intent_id TEXT");
   if (!columns.includes("amount_charged_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN amount_charged_sar REAL");
   if (!columns.includes("paid_at")) db.exec("ALTER TABLE booking_requests ADD COLUMN paid_at TEXT");
+  for (const col of ["email_received_at", "email_paid_at", "email_ticket_at", "ticket_file"]) {
+    if (!columns.includes(col)) db.exec(`ALTER TABLE booking_requests ADD COLUMN ${col} TEXT`);
+  }
+  if (!columns.includes("email_ticket_at")) {
+    // Bookings ticketed before customer emails existed must not get a surprise "ticket confirmed" email.
+    db.exec("UPDATE booking_requests SET email_ticket_at = updated_at WHERE status = 'ordered'");
+  }
   if (!columns.includes("stripe_account")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_account TEXT");
   if (!columns.includes("site")) {
     // Before this column existed, the only clue to a booking's site is which Stripe account took it.
@@ -828,4 +841,43 @@ export function markRefundedByPaymentIntent(paymentIntentId: string): number {
     )
     .run(new Date().toISOString(), paymentIntentId);
   return Number(result.changes);
+}
+
+export type EmailKind = "received" | "paid" | "ticket";
+const EMAIL_COLUMN: Record<EmailKind, string> = {
+  received: "email_received_at",
+  paid: "email_paid_at",
+  ticket: "email_ticket_at",
+};
+
+/** Atomically claims the right to send one kind of email for a whole trip (both legs). True for exactly
+ * one caller, so a webhook/sweep race can't send it twice; releaseEmail() undoes it if sending fails. */
+export function claimEmail(tripRef: string, kind: EmailKind): boolean {
+  const col = EMAIL_COLUMN[kind];
+  const result = getDb()
+    .prepare(`UPDATE booking_requests SET ${col} = ? WHERE (reference = ? OR trip_group = ?) AND ${col} IS NULL`)
+    .run(new Date().toISOString(), tripRef, tripRef);
+  return Number(result.changes) > 0;
+}
+
+export function releaseEmail(tripRef: string, kind: EmailKind): void {
+  const col = EMAIL_COLUMN[kind];
+  getDb().prepare(`UPDATE booking_requests SET ${col} = NULL WHERE reference = ? OR trip_group = ?`).run(tripRef, tripRef);
+}
+
+/** Trips whose ticket is issued (ordered with an HHR reference) but whose ticket email hasn't gone out yet. */
+export function listTicketsToEmail(sites: Site[]): string[] {
+  if (sites.length === 0) return [];
+  const rows = getDb()
+    .prepare(
+      `SELECT DISTINCT coalesce(trip_group, reference) AS trip_ref FROM booking_requests
+       WHERE status = 'ordered' AND hhr_booking_ref IS NOT NULL AND email_ticket_at IS NULL
+         AND site IN (${sites.map(() => "?").join(",")})`
+    )
+    .all(...sites) as { trip_ref: string }[];
+  return rows.map((r) => r.trip_ref);
+}
+
+export function setTicketFile(id: number, fileName: string | null): void {
+  getDb().prepare("UPDATE booking_requests SET ticket_file = ?, updated_at = ? WHERE id = ?").run(fileName, new Date().toISOString(), id);
 }

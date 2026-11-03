@@ -7,6 +7,7 @@ import { insertTripIfSeatsAvailable, type NewRequest } from "@/lib/db";
 import { clientIp, createLimiter } from "@/lib/rateLimit";
 import { saudiDateISO } from "@/lib/date";
 import { siteFromHeaders } from "@/lib/site";
+import { sendTripEmailSoon } from "@/lib/mail";
 import type { HhrTrain } from "@/lib/hhr/types";
 
 const isLimited = createLimiter(5, 60_000);
@@ -130,6 +131,7 @@ export async function POST(request: NextRequest) {
         { status: 409 }
       );
     }
+    sendTripEmailSoon(result.tripGroup ?? result.references[0], "received");
     return NextResponse.json({ references: result.references, tripGroup: result.tripGroup });
   } catch (err) {
     console.error("[requests] insert failed:", err instanceof Error ? err.message : err);
