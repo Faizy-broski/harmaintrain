@@ -579,9 +579,9 @@ export function getTripSibling(tripGroup: string, excludeId: number): RequestRow
 }
 
 /** Requests received at or after the given ISO timestamp. */
-export function countReceivedSince(isoTimestamp: string): number {
+export function countReceivedSince(isoTimestamp: string, site: Site): number {
   return (
-    getDb().prepare("SELECT COUNT(*) AS n FROM booking_requests WHERE created_at >= ?").get(isoTimestamp) as {
+    getDb().prepare("SELECT COUNT(*) AS n FROM booking_requests WHERE created_at >= ? AND site = ?").get(isoTimestamp, site) as {
       n: number;
     }
   ).n;

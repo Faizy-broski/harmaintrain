@@ -15,6 +15,7 @@ import {
   setStripeSession,
 } from "@/lib/db";
 import { legTotal, type FareTraveler } from "@/lib/hhr/pricing";
+import type { Site } from "@/lib/site";
 
 /**
  * Each domain can take payments into its own Stripe account. "default" uses STRIPE_SECRET_KEY /
@@ -27,6 +28,11 @@ const ACCOUNT_HOSTS: Record<string, string[]> = {
   sarhhr: ["sarhhr.com", "www.sarhhr.com"],
 };
 const ALL_ACCOUNTS = [DEFAULT_STRIPE_ACCOUNT, ...Object.keys(ACCOUNT_HOSTS)];
+
+/** The Stripe account a website's payments go to when it has its own keys (harmaintrains = default). */
+export function stripeAccountForSite(site: Site): string {
+  return site === "harmaintrains" ? DEFAULT_STRIPE_ACCOUNT : site;
+}
 
 /** The domain an account takes payments for, for admin display. */
 export function stripeAccountLabel(account: string | null): string {

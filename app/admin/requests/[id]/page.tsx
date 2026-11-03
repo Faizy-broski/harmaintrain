@@ -1,6 +1,8 @@
 import { Suspense, cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { siteFromHeaders } from "@/lib/site";
 import { getRequest, getTripSibling, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
 import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
@@ -10,7 +12,6 @@ import { checkPaymentAction, refundRequestAction, startBookingAction, updateRequ
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
-import SiteBadge from "../../SiteBadge";
 import { DOC_TYPES, PAYMENT_LABEL, STATION_NAMES, STATUSES, dmy, nowMs, timeAgo, urgencyOf } from "../../format";
 
 export const metadata = { title: "Request" };
@@ -83,7 +84,8 @@ export default async function RequestPage({
   const id = Number(idParam);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const r = getOne(id);
-  if (!r) notFound();
+  // A booking belongs to the website it was made on; the other website's admin can't open it.
+  if (!r || r.site !== siteFromHeaders(await headers())) notFound();
 
   const { saved, refundError, paymentCheck } = await searchParams;
   const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
@@ -143,7 +145,6 @@ export default async function RequestPage({
             <span className="text-xs text-gray-500" title={new Date(r.created_at).toLocaleString("en-GB")}>
               received {timeAgo(r.created_at, now)}
             </span>
-            <SiteBadge site={r.site} />
           </div>
           <div className="flex items-center gap-2">
             {urgency && (

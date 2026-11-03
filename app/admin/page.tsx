@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Eye, LogOut, Train } from "lucide-react";
 import {
   countByRobotStatus,
@@ -13,10 +14,9 @@ import {
 import { getHhrHealth } from "@/lib/hhr/health";
 import { STATION_CODES, isStationCode } from "@/lib/hhr/stations";
 import { saudiDateISO } from "@/lib/date";
-import { paymentHealth, reconcilePaymentsIfStale, stripeAccountLabel } from "@/lib/stripe";
-import { SITES, SITE_LABEL, isSite } from "@/lib/site";
+import { paymentHealth, reconcilePaymentsIfStale, stripeAccountForSite, stripeAccountLabel } from "@/lib/stripe";
+import { SITE_LABEL, siteFromHeaders, type Site } from "@/lib/site";
 import { logout, resolveUnmatchedPaymentAction } from "./actions";
-import SiteBadge from "./SiteBadge";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
 import { PAYMENT_LABEL, STATION_NAMES, STATUSES, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
@@ -49,8 +49,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const sortParam = first(sp.sort);
   const defaultSort: RequestSort = "newest";
   const sort = SORTS.some((s) => s.value === sortParam) ? (sortParam as RequestSort) : defaultSort;
-  const siteParam = first(sp.site);
-  const site = isSite(siteParam) ? siteParam : undefined;
+  // Each website's admin sees only the bookings made on that website.
+  const site = siteFromHeaders(await headers());
   const q = (first(sp.q) ?? "").trim().slice(0, 100);
   const fromParam = first(sp.from) ?? "";
   const toParam = first(sp.to) ?? "";
@@ -92,7 +92,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const robotCounts = countByRobotStatus();
   const today = saudiDateISO();
   const tomorrow = saudiDateISO(1);
-  const receivedToday = countReceivedSince(new Date(`${today}T00:00:00+03:00`).toISOString());
+  const receivedToday = countReceivedSince(new Date(`${today}T00:00:00+03:00`).toISOString(), site);
   const health = getHhrHealth();
   const now = nowMs();
   const updated = first(sp.updated);
@@ -101,7 +101,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const href = (changes: Record<string, string | undefined>) => {
     const next: Record<string, string | undefined> = {
       status: status === "all" ? undefined : status,
-      site,
       robotStatus,
       q: q || undefined,
       from,
@@ -129,7 +128,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <Train className="w-5 h-5 text-white" strokeWidth={1.75} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Booking requests</h1>
+            <h1 className="text-xl font-bold text-gray-900">
+              Booking requests <span className="text-sm font-medium text-gray-500">· {SITE_LABEL[site]}</span>
+            </h1>
             <p className="text-xs text-gray-500 mt-0.5">
               {receivedToday} received today · {counts.new} waiting to be ordered
             </p>
@@ -143,7 +144,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </form>
       </header>
 
-      <PaymentsHealth now={now} />
+      <PaymentsHealth now={now} site={site} />
 
       {(health.status === "degraded" || health.status === "down") && (
         <div
@@ -220,24 +221,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      {/* Site filter: both websites share this dashboard; each booking records the one it came from. */}
-      <nav className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-xs font-semibold text-gray-500 mr-1">Website:</span>
-        {([undefined, ...SITES] as const).map((s) => (
-          <Link
-            key={s ?? "all"}
-            href={href({ site: s, page: undefined })}
-            className={`px-3 py-1 rounded-full text-xs font-semibold border ${
-              s === site
-                ? "bg-[#1a140a] border-[#1a140a] text-white"
-                : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
-            }`}
-          >
-            {s ? SITE_LABEL[s] : "Both sites"}
-          </Link>
-        ))}
-      </nav>
-
       {/* Status tabs */}
       <nav className="flex flex-wrap gap-2">
         {(["all", ...STATUSES] as const).map((s) => (
@@ -259,7 +242,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {/* Search and filters */}
       <form method="get" action="/admin" className="bg-white border border-gray-200 rounded-xl p-3 sm:p-4 space-y-3">
         {status !== "all" && <input type="hidden" name="status" value={status} />}
-        {site && <input type="hidden" name="site" value={site} />}
         <div className="flex flex-wrap gap-3 items-end">
           <label className="text-xs flex-1 min-w-[220px]">
             <span className="block mb-1 font-medium text-gray-600">Search</span>
@@ -354,9 +336,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#8c6d2f] hover:underline">
                           {r.reference}
                         </Link>
-                        <div className="mt-0.5">
-                          <SiteBadge site={r.site} />
-                        </div>
                         {r.trip_group && (
                           <Link
                             href={`/admin?status=all&q=${encodeURIComponent(r.trip_group)}`}
@@ -498,9 +477,10 @@ function StatusPill({ status }: { status: RequestStatus }) {
 
 /** Stripe is the source of truth for payments; this shows whether we're actually in touch with it
  * (per account), and any money Stripe took that no booking claims. */
-function PaymentsHealth({ now }: { now: number }) {
-  const accounts = paymentHealth();
-  const unmatched = listUnmatchedPayments();
+function PaymentsHealth({ now, site }: { now: number; site: Site }) {
+  const account = stripeAccountForSite(site);
+  const accounts = paymentHealth().filter((a) => a.account === account);
+  const unmatched = listUnmatchedPayments().filter((p) => p.account === account);
   const STALE_MS = 30 * 60_000;
 
   return (
@@ -537,7 +517,7 @@ function PaymentsHealth({ now }: { now: number }) {
 
       {/* Silent while everything works; only speaks up when we've lost touch with a Stripe account. */}
       {accounts
-        .filter((a) => (a.configured ? Boolean(a.lastSyncError) || !a.lastSyncAt || now - Date.parse(a.lastSyncAt) > STALE_MS : a.account === "default"))
+        .filter((a) => !a.configured || Boolean(a.lastSyncError) || !a.lastSyncAt || now - Date.parse(a.lastSyncAt) > STALE_MS)
         .map((a) => (
           <div key={a.account} role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
             <strong>Can&apos;t check payments with Stripe for {a.label}.</strong>{" "}
