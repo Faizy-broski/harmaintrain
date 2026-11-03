@@ -39,7 +39,7 @@ const PRM_DISCOUNT = 0.5;
  * never against what we charge the customer. Do not "simplify" by making the robot share this
  * function — that would make its safety check compare the wrong two numbers.
  */
-const CUSTOMER_MARKUP = 0.12;
+const CUSTOMER_MARKUP = 0.15;
 
 /** A single HHR price (e.g. one "per adult" fare line) with our markup applied — for display spots
  * that show one plain price rather than a full traveler-list total (that's legTotal() instead).

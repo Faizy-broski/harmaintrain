@@ -12,9 +12,8 @@ import { markPaymentExpired } from "@/lib/db";
  *    idempotent and stores a payment no booking claims as "unmatched" for the admin dashboard.
  *  - completed with payment_status still "unpaid" (an async method's funds haven't cleared yet):
  *    nothing to do yet — wait for async_payment_succeeded/failed below.
- *  - async_payment_failed or expired (abandoned/left open past its 45-minute window): cancel the
- *    request outright so its seat hold releases immediately instead of sitting for the full
- *    HOLD_HOURS window.
+ *  - async_payment_failed or expired (abandoned, or closed by releaseExpiredHolds() when the
+ *    HOLD_MINUTES seat hold ran out): cancel the request outright so its seat hold is released.
  *  - charge.refunded: a full refund (also one made from the Stripe dashboard) marks the booking refunded.
  * Webhooks are the fast path only; reconcilePayments() in lib/stripe.ts re-checks Stripe on a timer
  * and catches anything that never arrived here.

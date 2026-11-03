@@ -1,9 +1,12 @@
 import Stripe from "stripe";
 import {
+  cancelExpiredHold,
   getRequest,
   getState,
   getTripRequests,
+  isHoldExpired,
   isPaymentIntentRecorded,
+  listExpiredHoldTrips,
   listTravelers,
   listTripSessions,
   markPaymentPaid,
@@ -72,10 +75,11 @@ function stripeClient(account: string | null = DEFAULT_STRIPE_ACCOUNT): Stripe {
   return client;
 }
 
-/** How long an unpaid Checkout Session stays open before Stripe fires checkout.session.expired. */
-const CHECKOUT_EXPIRY_MINUTES = 45;
+/** Stripe's own expiry for a Checkout Session. 30 minutes is the shortest Stripe allows, so
+ * releaseExpiredHolds() closes the session earlier, when the HOLD_MINUTES seat hold runs out. */
+const CHECKOUT_EXPIRY_MINUTES = 30;
 
-export type CheckoutError = "notfound" | "alreadyPaid" | "notEligible";
+export type CheckoutError = "notfound" | "alreadyPaid" | "notEligible" | "expired";
 
 /**
  * Creates (or recreates, after a decline) a single Stripe Checkout Session covering every leg of
@@ -90,10 +94,11 @@ export async function createCheckoutForTrip(
 ): Promise<{ ok: true; url: string } | { ok: false; error: CheckoutError }> {
   const rows = getTripRequests(referenceOrTripGroup);
   if (rows.length === 0) return { ok: false, error: "notfound" };
-  if (rows.some((r) => r.status !== "new")) return { ok: false, error: "notEligible" };
   if (rows.some((r) => r.payment_status === "paid" || r.payment_status === "refunded")) {
     return { ok: false, error: "alreadyPaid" };
   }
+  if (rows.some((r) => r.status === "cancelled" || isHoldExpired(r))) return { ok: false, error: "expired" };
+  if (rows.some((r) => r.status !== "new")) return { ok: false, error: "notEligible" };
 
   const travelersByRequest = listTravelers(rows.map((r) => r.id));
   const label = rows[0].trip_group ?? rows[0].reference;
@@ -339,4 +344,35 @@ export async function reconcilePaymentsIfStale(timeoutMs = 5000): Promise<void> 
   });
   if (fresh) return;
   await Promise.race([reconcilePayments(), new Promise((resolve) => setTimeout(resolve, timeoutMs))]);
+}
+
+const holdState = globalThis as unknown as { __holdRelease?: Promise<void> };
+
+/**
+ * Ends unpaid seat holds once HOLD_MINUTES pass: closes every still-open Checkout Session for the
+ * trip (on its own account) so it can't be paid after the seats were released, then cancels the
+ * booking — unless one of those sessions turns out to be paid, which is recorded instead. A trip
+ * whose Stripe call fails is left for the next run rather than cancelled with a payable page open.
+ */
+export function releaseExpiredHolds(): Promise<void> {
+  if (holdState.__holdRelease) return holdState.__holdRelease;
+  const run = (async () => {
+    for (const tripRef of listExpiredHoldTrips()) {
+      try {
+        for (const s of listTripSessions(tripRef)) {
+          const stripe = stripeClient(s.account);
+          const session = await stripe.checkout.sessions.retrieve(s.session_id);
+          if (session.status === "open") await stripe.checkout.sessions.expire(s.session_id);
+        }
+        if (await reconcileTrip(tripRef)) continue;
+        if (cancelExpiredHold(tripRef) > 0) console.log(`[stripe] seat hold expired unpaid: ${tripRef}`);
+      } catch (err) {
+        console.error(`[stripe] could not release hold ${tripRef}:`, err instanceof Error ? err.message : err);
+      }
+    }
+  })().finally(() => {
+    holdState.__holdRelease = undefined;
+  });
+  holdState.__holdRelease = run;
+  return run;
 }

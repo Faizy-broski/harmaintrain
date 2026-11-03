@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { getTripRequests } from "@/lib/db";
+import { getTripRequests, isHoldExpired } from "@/lib/db";
+import { HOLD_MINUTES } from "@/lib/hold";
 import RetryPaymentButton from "./RetryPaymentButton";
 import SiteShell from "@/components/SiteShell";
 
@@ -19,6 +20,7 @@ export default async function PaymentRetry({
   if (rows.length === 0) notFound();
   const primaryReference = rows[0].trip_group ?? rows[0].reference;
   const alreadyPaid = rows.every((r) => r.payment_status === "paid");
+  const expired = !alreadyPaid && rows.some((r) => r.status === "cancelled" || isHoldExpired(r));
 
   return (
     <SiteShell lang={lang}>
@@ -30,9 +32,14 @@ export default async function PaymentRetry({
           <p className="text-sm text-gray-600">
             {alreadyPaid
               ? t("Good news — this request was already paid.", "خبر جيد — تم دفع هذا الطلب بالفعل.")
-              : t(
-                  "Your card wasn't charged and your seat is still held. You can try paying again with the same or a different card.",
-                  "لم يتم تحصيل أي مبلغ من بطاقتك ولا يزال مقعدك محجوزاً. يمكنك إعادة المحاولة بنفس البطاقة أو ببطاقة أخرى."
+              : expired
+                ? t(
+                    `Your card wasn't charged. The ${HOLD_MINUTES}-minute seat hold has ended, so the seat was released — please make a new booking.`,
+                    `لم يتم تحصيل أي مبلغ من بطاقتك. انتهت مدة حجز المقعد (${HOLD_MINUTES} دقيقة) وتم إلغاؤه — يرجى إجراء حجز جديد.`
+                  )
+                : t(
+                  `Your card wasn't charged and your seat is still held for up to ${HOLD_MINUTES} minutes from booking. You can try paying again with the same or a different card.`,
+                  `لم يتم تحصيل أي مبلغ من بطاقتك ولا يزال مقعدك محجوزاً لمدة تصل إلى ${HOLD_MINUTES} دقيقة من وقت الحجز. يمكنك إعادة المحاولة بنفس البطاقة أو ببطاقة أخرى.`
                 )}
           </p>
 
@@ -43,7 +50,7 @@ export default async function PaymentRetry({
             </div>
           </div>
 
-          {!alreadyPaid && <RetryPaymentButton reference={primaryReference} lang={lang} />}
+          {!alreadyPaid && !expired && <RetryPaymentButton reference={primaryReference} lang={lang} />}
         </div>
       </div>
     </SiteShell>

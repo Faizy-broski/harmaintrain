@@ -5,12 +5,12 @@ import { DatabaseSync } from "node:sqlite";
 import { stationIndex, type StationCode } from "@/lib/hhr/stations";
 import type { TravelClass } from "@/lib/hhr/types";
 import type { Site } from "@/lib/site";
+import { HOLD_MINUTES } from "@/lib/hold";
 
 // SQLite file. Keep it outside any web-served folder; /data is git-ignored.
 const DB_PATH = process.env.DATABASE_PATH ?? path.join(process.cwd(), "data", "requests.db");
 
-/** A pending request holds its seats until it is ordered, cancelled, or this many hours pass. */
-const HOLD_HOURS = Number(process.env.HOLD_HOURS ?? 12);
+// A pending request holds its seats for HOLD_MINUTES while unpaid; once paid, until it is ordered or cancelled.
 
 export type RequestStatus = "new" | "ordered" | "cancelled";
 
@@ -239,7 +239,38 @@ export function getDb(): DatabaseSync {
 }
 
 function holdCutoff(): string {
-  return new Date(Date.now() - HOLD_HOURS * 3_600_000).toISOString();
+  return new Date(Date.now() - HOLD_MINUTES * 60_000).toISOString();
+}
+
+/** An unpaid request whose seat hold has run out: it can no longer be paid for. */
+export function isHoldExpired(row: Pick<RequestRow, "payment_status" | "created_at">): boolean {
+  return row.payment_status !== "paid" && row.payment_status !== "refunded" && row.created_at <= holdCutoff();
+}
+
+/** Trips (trip group or reference) still open and unpaid after their hold ran out, made in the last
+ * day — older ones predate the short hold and are left for the operator. */
+export function listExpiredHoldTrips(): string[] {
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const rows = getDb()
+    .prepare(
+      `SELECT DISTINCT coalesce(trip_group, reference) AS trip_ref FROM booking_requests
+       WHERE status = 'new' AND payment_status NOT IN ('paid', 'refunded') AND created_at <= ? AND created_at > ?`
+    )
+    .all(holdCutoff(), since) as { trip_ref: string }[];
+  return rows.map((r) => r.trip_ref);
+}
+
+/** Cancels a trip whose unpaid hold ran out. If a payment still lands, markPaymentPaid reinstates it. */
+export function cancelExpiredHold(tripRef: string): number {
+  const result = getDb()
+    .prepare(
+      `UPDATE booking_requests
+       SET status = 'cancelled', updated_at = ?,
+           payment_status = CASE WHEN stripe_checkout_session_id IS NOT NULL THEN 'failed' ELSE payment_status END
+       WHERE (reference = ? OR trip_group = ?) AND status = 'new' AND payment_status NOT IN ('paid', 'refunded')`
+    )
+    .run(new Date().toISOString(), tripRef, tripRef);
+  return Number(result.changes);
 }
 
 /** Seats already promised to pending requests on this train that share part of the journey. */
@@ -255,7 +286,7 @@ function heldSeats(
     .prepare(
       `SELECT COALESCE(SUM(seats), 0) AS held FROM booking_requests
        WHERE status = 'new' AND train_number = ? AND travel_date = ? AND travel_class = ?
-         AND seg_lo < ? AND ? < seg_hi AND created_at > ?`
+         AND seg_lo < ? AND ? < seg_hi AND (payment_status = 'paid' OR created_at > ?)`
     )
     .get(trainNumber, date, travelClass, hi, lo, holdCutoff()) as { held: number };
   return row.held;
@@ -271,7 +302,7 @@ export function heldSeatsForTimetable(
   const rows = getDb()
     .prepare(
       `SELECT train_number, travel_class, SUM(seats) AS held FROM booking_requests
-       WHERE status = 'new' AND travel_date = ? AND seg_lo < ? AND ? < seg_hi AND created_at > ?
+       WHERE status = 'new' AND travel_date = ? AND seg_lo < ? AND ? < seg_hi AND (payment_status = 'paid' OR created_at > ?)
        GROUP BY train_number, travel_class`
     )
     .all(date, hi, lo, holdCutoff()) as { train_number: string; travel_class: TravelClass; held: number }[];
@@ -761,7 +792,7 @@ export function markPaymentPaid(
 
 /**
  * A Checkout Session expired with nobody paying. Cancels the request outright (not just a payment
- * flag) so the seat hold releases immediately instead of sitting until HOLD_HOURS runs out. Guarded by
+ * flag) so the seat hold releases immediately instead of sitting until HOLD_MINUTES runs out. Guarded by
  * `status = 'new'` so this can never undo an already-ordered/cancelled row, and by
  * `payment_status != 'paid'` as a second safety net against a late/out-of-order expiry event racing a
  * completed payment.

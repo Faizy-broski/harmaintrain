@@ -9,6 +9,7 @@ import type { StationCode } from "@/lib/hhr/stations";
 import type { TravelClass } from "@/lib/hhr/types";
 import { customerPrice, legTotal } from "@/lib/hhr/pricing";
 import { saudiDateISO } from "@/lib/date";
+import { HOLD_MINUTES } from "@/lib/hold";
 
 type Lang = "en" | "ar";
 type Kind = "adult" | "child" | "infant";
@@ -190,6 +191,7 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
   const [result, setResult] = useState<{ references: string[]; tripGroup: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
   const [checkoutError, setCheckoutError] = useState(false);
+  const [holdExpired, setHoldExpired] = useState(false);
   const [checkoutStarting, setCheckoutStarting] = useState(false);
 
   // A field's error goes away as soon as the customer edits it.
@@ -327,6 +329,7 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
         window.location.href = body.url;
         return;
       }
+      setHoldExpired(body.error === "expired");
       setCheckoutError(true);
     } catch {
       setCheckoutError(true);
@@ -380,8 +383,8 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
         </div>
         <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
           {t(
-            "Your seat is held. Keep this reference — you'll need it to complete payment or look up your booking.",
-            "مقعدك محجوز. احتفظ بهذا الرقم — ستحتاجه لإكمال الدفع أو للبحث عن حجزك."
+            `Your seat is held for ${HOLD_MINUTES} minutes — please complete payment within that time. Keep this reference to look up your booking.`,
+            `مقعدك محجوز لمدة ${HOLD_MINUTES} دقيقة — يرجى إكمال الدفع خلال هذه المدة. احتفظ بهذا الرقم للبحث عن حجزك.`
           )}
         </p>
 
@@ -393,21 +396,28 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-red-600 max-w-md mx-auto">
-              {t(
-                "We couldn't start the payment step just now. Your request and seat hold are safe — try again below.",
-                "تعذّر بدء خطوة الدفع الآن. طلبك وحجز مقعدك بأمان — حاول مرة أخرى أدناه."
-              )}
+              {holdExpired
+                ? t(
+                    `Your ${HOLD_MINUTES}-minute seat hold has ended without payment, so the seat was released. Please make a new booking.`,
+                    `انتهت مدة حجز المقعد (${HOLD_MINUTES} دقيقة) دون إتمام الدفع، وتم إلغاء الحجز. يرجى إجراء حجز جديد.`
+                  )
+                : t(
+                    "We couldn't start the payment step just now. Your request and seat hold are safe — try again below.",
+                    "تعذّر بدء خطوة الدفع الآن. طلبك وحجز مقعدك بأمان — حاول مرة أخرى أدناه."
+                  )}
             </p>
-            <button
-              type="button"
-              onClick={() => startCheckout(primaryReference)}
-              disabled={checkoutStarting}
-              className="px-8 py-2.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 disabled:opacity-50 text-white font-bold rounded-lg shadow-sm transition-all text-sm"
-            >
-              {checkoutStarting ? t("Starting…", "جارٍ البدء…") : t("Try payment again", "إعادة محاولة الدفع")}
-            </button>
+            {!holdExpired && (
+              <button
+                type="button"
+                onClick={() => startCheckout(primaryReference)}
+                disabled={checkoutStarting}
+                className="px-8 py-2.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 disabled:opacity-50 text-white font-bold rounded-lg shadow-sm transition-all text-sm"
+              >
+                {checkoutStarting ? t("Starting…", "جارٍ البدء…") : t("Try payment again", "إعادة محاولة الدفع")}
+              </button>
+            )}
             <button type="button" onClick={onClose} className="block mx-auto text-xs text-gray-500 hover:text-gray-800 underline">
-              {t("Pay later using my reference", "الدفع لاحقاً باستخدام رقم طلبي")}
+              {holdExpired ? t("Close", "إغلاق") : t("Pay later using my reference", "الدفع لاحقاً باستخدام رقم طلبي")}
             </button>
           </div>
         )}

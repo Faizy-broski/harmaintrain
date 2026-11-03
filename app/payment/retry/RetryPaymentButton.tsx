@@ -21,6 +21,10 @@ export default function RetryPaymentButton({ reference, lang }: { reference: str
         window.location.href = body.url;
         return;
       }
+      if (body.error === "expired") {
+        setError(t("Your seat hold has ended, so this booking can no longer be paid. Please make a new booking.", "انتهت مدة حجز المقعد ولم يعد بالإمكان دفع هذا الحجز. يرجى إجراء حجز جديد."));
+        return;
+      }
       setError(t("Could not start payment. Please try again in a moment.", "تعذّر بدء عملية الدفع. يرجى المحاولة مرة أخرى بعد قليل."));
     } catch {
       setError(t("Could not start payment. Please try again in a moment.", "تعذّر بدء عملية الدفع. يرجى المحاولة مرة أخرى بعد قليل."));
