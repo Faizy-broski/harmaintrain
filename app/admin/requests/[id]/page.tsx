@@ -10,6 +10,7 @@ import { checkPaymentAction, refundRequestAction, startBookingAction, updateRequ
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
+import SiteBadge from "../../SiteBadge";
 import { DOC_TYPES, PAYMENT_LABEL, STATION_NAMES, STATUSES, dmy, nowMs, timeAgo, urgencyOf } from "../../format";
 
 export const metadata = { title: "Request" };
@@ -142,6 +143,7 @@ export default async function RequestPage({
             <span className="text-xs text-gray-500" title={new Date(r.created_at).toLocaleString("en-GB")}>
               received {timeAgo(r.created_at, now)}
             </span>
+            <SiteBadge site={r.site} />
           </div>
           <div className="flex items-center gap-2">
             {urgency && (

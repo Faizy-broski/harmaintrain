@@ -6,6 +6,7 @@ import { HhrError } from "@/lib/hhr/types";
 import { insertTripIfSeatsAvailable, type NewRequest } from "@/lib/db";
 import { clientIp, createLimiter } from "@/lib/rateLimit";
 import { saudiDateISO } from "@/lib/date";
+import { siteFromHeaders } from "@/lib/site";
 import type { HhrTrain } from "@/lib/hhr/types";
 
 const isLimited = createLimiter(5, 60_000);
@@ -115,6 +116,7 @@ export async function POST(request: NextRequest) {
       phone: `${input.phonePrefix}${input.phone}`,
       email: input.email,
       lang: input.lang,
+      site: siteFromHeaders(request.headers),
       travelers,
     },
     hhrSeatsLeft: okChecks[i].hhrSeatsLeft,

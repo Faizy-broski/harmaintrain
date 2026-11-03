@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { stationIndex, type StationCode } from "@/lib/hhr/stations";
 import type { TravelClass } from "@/lib/hhr/types";
+import type { Site } from "@/lib/site";
 
 // SQLite file. Keep it outside any web-served folder; /data is git-ignored.
 const DB_PATH = process.env.DATABASE_PATH ?? path.join(process.cwd(), "data", "requests.db");
@@ -77,6 +78,8 @@ export interface RequestRow {
   stripe_payment_intent_id: string | null;
   /** Which of our Stripe accounts the session/payment lives on (see lib/stripe.ts); null = the default one. */
   stripe_account: string | null;
+  /** The website the booking was made on (see lib/site.ts). */
+  site: Site;
   /** What was actually charged via Stripe (HHR fare × our markup), once paid. */
   amount_charged_sar: number | null;
   paid_at: string | null;
@@ -158,6 +161,11 @@ function migrate(db: DatabaseSync) {
   if (!columns.includes("amount_charged_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN amount_charged_sar REAL");
   if (!columns.includes("paid_at")) db.exec("ALTER TABLE booking_requests ADD COLUMN paid_at TEXT");
   if (!columns.includes("stripe_account")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_account TEXT");
+  if (!columns.includes("site")) {
+    // Before this column existed, the only clue to a booking's site is which Stripe account took it.
+    db.exec(`ALTER TABLE booking_requests ADD COLUMN site TEXT NOT NULL DEFAULT 'harmaintrains';
+             UPDATE booking_requests SET site = 'sarhhr' WHERE stripe_account = 'sarhhr';`);
+  }
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_trip_group ON booking_requests (trip_group)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_stripe_session ON booking_requests (stripe_checkout_session_id)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_payment_intent ON booking_requests (stripe_payment_intent_id)");
@@ -293,6 +301,8 @@ export interface NewRequest {
   phone: string;
   email: string;
   lang: string;
+  /** The website the booking came in on. */
+  site: Site;
   /** Set automatically by insertTripIfSeatsAvailable for a 2-leg trip; leave undefined otherwise. */
   tripGroup?: string;
   leg?: Leg;
@@ -340,14 +350,14 @@ function insertOneRow(
       `INSERT INTO booking_requests
        (reference, status, from_station, to_station, seg_lo, seg_hi, travel_date, train_number,
         depart_time, arrive_time, travel_class, adults, children, infants, seats, tariff_name, tariff_price,
-        contact_phone, contact_email, lang, trip_group, leg, created_at, updated_at)
-       VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        contact_phone, contact_email, lang, trip_group, leg, site, created_at, updated_at)
+       VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       reference, req.from, req.to, lo, hi, req.date, req.trainNumber,
       req.departTime, req.arriveTime, req.travelClass, req.adults, req.children, req.infants,
       seats, req.tariffName, req.tariffPrice, req.phone, req.email, req.lang,
-      req.tripGroup ?? null, req.leg ?? null, now, now
+      req.tripGroup ?? null, req.leg ?? null, req.site, now, now
     );
   const requestId = Number(inserted.lastInsertRowid);
 
@@ -434,6 +444,8 @@ export type RequestSort = "departs" | "newest" | "oldest";
 
 export interface RequestFilters {
   status?: RequestStatus;
+  /** Only bookings made on this website */
+  site?: Site;
   /** Booking-robot progress, for the admin "needs attention" badges */
   robotStatus?: RobotStatus;
   /** Free text: reference, traveler name, document number, phone, email or HHR reference */
@@ -473,6 +485,10 @@ export function searchRequests(f: RequestFilters): { rows: RequestListRow[]; tot
   if (f.status) {
     where.push("r.status = ?");
     params.push(f.status);
+  }
+  if (f.site) {
+    where.push("r.site = ?");
+    params.push(f.site);
   }
   if (f.robotStatus) {
     where.push("r.robot_status = ?");
@@ -571,10 +587,12 @@ export function countReceivedSince(isoTimestamp: string): number {
   ).n;
 }
 
-export function countByStatus(): Record<RequestStatus, number> {
-  const rows = getDb()
-    .prepare("SELECT status, COUNT(*) AS n FROM booking_requests GROUP BY status")
-    .all() as { status: RequestStatus; n: number }[];
+export function countByStatus(site?: Site): Record<RequestStatus, number> {
+  const rows = (
+    site
+      ? getDb().prepare("SELECT status, COUNT(*) AS n FROM booking_requests WHERE site = ? GROUP BY status").all(site)
+      : getDb().prepare("SELECT status, COUNT(*) AS n FROM booking_requests GROUP BY status").all()
+  ) as { status: RequestStatus; n: number }[];
   const counts: Record<RequestStatus, number> = { new: 0, ordered: 0, cancelled: 0 };
   for (const r of rows) counts[r.status] = r.n;
   return counts;
