@@ -8,12 +8,14 @@ import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
-import { SITE_MAIL } from "@/lib/site";
+import { SITE_LABEL, SITE_MAIL } from "@/lib/site";
 import { mailConfigured } from "@/lib/mail";
 import { checkPaymentAction, refundRequestAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
+import AdminHeader from "../../AdminHeader";
+import DeleteBookingButton from "../../DeleteBookingButton";
 import { DOC_TYPES, PAYMENT_LABEL, STATION_NAMES, STATUSES, dmy, nowMs, timeAgo, urgencyOf } from "../../format";
 
 export const metadata = { title: "Request" };
@@ -89,7 +91,7 @@ export default async function RequestPage({
   // A booking belongs to the website it was made on; the other website's admin can't open it.
   if (!r || r.site !== siteFromHeaders(await headers())) notFound();
 
-  const { saved, refundError, paymentCheck, ticket, mail } = await searchParams;
+  const { saved, refundError, paymentCheck, ticket, mail, deleteError } = await searchParams;
   const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : ""];
   const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
   const travelers = listTravelers([r.id]).get(r.id) ?? [];
@@ -100,11 +102,14 @@ export default async function RequestPage({
   const sibling = r.trip_group ? getTripSibling(r.trip_group, r.id) : null;
 
   return (
-    <main className="max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
-      <Link href={`/admin?status=${r.status}`} className="text-sm text-gray-600 hover:underline">
-        ← All {r.status} requests
-      </Link>
-
+    <>
+      <AdminHeader
+        title={`Request ${r.reference}`}
+        subtitle={`${SITE_LABEL[r.site]} · received ${timeAgo(r.created_at, now)}`}
+        backHref={`/admin?status=${r.status}`}
+        backLabel="Back to requests"
+      />
+      <main className="max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
       {saved && (
         <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
           Saved.
@@ -120,6 +125,12 @@ export default async function RequestPage({
       {noticeText && (
         <div role="status" className={`rounded-lg border px-4 py-2 text-sm ${noticeText.tone}`}>
           {noticeText.text}
+        </div>
+      )}
+
+      {deleteError === "paid" && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+          This booking is paid, so it can&apos;t be deleted. Refund it first (Payment section), then delete it.
         </div>
       )}
 
@@ -147,7 +158,8 @@ export default async function RequestPage({
         </div>
       )}
 
-      <article className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-5">
+      <div className="space-y-5">
+      <section className={CARD}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-3">
             <h1 className="font-mono font-bold text-xl">{r.reference}</h1>
@@ -215,7 +227,9 @@ export default async function RequestPage({
             />
           )}
         </dl>
+      </section>
 
+      <section className={CARD}>
         <div>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-bold">Travelers</h2>
@@ -250,12 +264,15 @@ export default async function RequestPage({
             </table>
           </div>
         </div>
+      </section>
 
-        <PaymentPanel r={r} />
-        <EmailPanel r={r} />
-        {SHOW_BOOKING_ROBOT && <RobotPanel r={r} />}
+      <PaymentPanel r={r} />
+      <EmailPanel r={r} />
+      {SHOW_BOOKING_ROBOT && <RobotPanel r={r} />}
 
-        <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end border-t pt-5">
+      <section className={CARD}>
+        <h2 className="text-sm font-bold">Handle this request</h2>
+        <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <input type="hidden" name="id" value={r.id} />
           <label className="text-xs">
             <span className="block mb-1 font-medium text-gray-600">Status</span>
@@ -279,10 +296,29 @@ export default async function RequestPage({
             <textarea name="notes" rows={3} maxLength={2000} defaultValue={r.notes ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
           </label>
         </form>
-      </article>
-    </main>
+      </section>
+
+      <section className="rounded-xl border border-red-200 bg-red-50/40 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm">
+          <h2 className="font-bold text-red-800">Delete booking</h2>
+          <p className="text-xs text-gray-600 mt-0.5 max-w-xl">
+            Permanently removes {r.trip_group ? "this round trip (both legs)" : "this request"}, its travelers and any open
+            payment page. For clearing out test bookings; a paid booking must be refunded first.
+          </p>
+        </div>
+        <DeleteBookingButton
+          id={r.id}
+          label={r.trip_group ? "Delete round trip" : "Delete booking"}
+          warning={`Permanently delete ${r.trip_group ? `round trip ${r.trip_group} (both legs)` : r.reference}? This cannot be undone.`}
+        />
+      </section>
+      </div>
+      </main>
+    </>
   );
 }
+
+const CARD = "bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-5";
 
 const EMAIL_NOTICE: Record<string, { text: string; tone: string }> = {
   "ticket-saved": { text: "Ticket PDF saved. It is attached to the customer's ticket email.", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
@@ -297,7 +333,7 @@ const sentAt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-G
 function EmailPanel({ r }: { r: RequestRow }) {
   const ready = r.status === "ordered" && Boolean(r.hhr_booking_ref);
   return (
-    <div className="border-t pt-5 space-y-3">
+    <section className={CARD}>
       <h2 className="text-sm font-bold">Customer emails ({SITE_MAIL[r.site].address})</h2>
       {!mailConfigured(r.site) && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
@@ -331,7 +367,7 @@ function EmailPanel({ r }: { r: RequestRow }) {
         The ticket email goes out automatically about 5 minutes after you mark the request ordered with its HHR reference
         (immediately if the PDF is uploaded first).
       </p>
-    </div>
+    </section>
   );
 }
 
@@ -349,7 +385,7 @@ const PAYMENT_CHECK_MESSAGE: Record<string, { text: string; tone: string }> = {
 function PaymentPanel({ r }: { r: RequestRow }) {
   const label = PAYMENT_LABEL[r.payment_status];
   return (
-    <div className="border-t pt-5 space-y-3">
+    <section className={CARD}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h2 className="text-sm font-bold">Payment (Stripe)</h2>
@@ -384,7 +420,7 @@ function PaymentPanel({ r }: { r: RequestRow }) {
           {" · "}account: <span className="font-medium">{stripeAccountLabel(r.stripe_account)}</span>
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -405,7 +441,7 @@ function RobotPanel({ r }: { r: RequestRow }) {
   const canStart = r.status === "new" && r.payment_status === "paid" && (r.robot_status === "idle" || r.robot_status === "failed");
   const blockedByPayment = r.status === "new" && r.payment_status !== "paid" && (r.robot_status === "idle" || r.robot_status === "failed");
   return (
-    <div className="border-t pt-5 space-y-2">
+    <div className={`${CARD} space-y-2`}>
       {active && <AutoRefresh seconds={5} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">

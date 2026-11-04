@@ -380,3 +380,16 @@ export function releaseExpiredHolds(): Promise<void> {
   holdState.__holdRelease = run;
   return run;
 }
+
+/** Best effort: closes any still-open Checkout Session so a deleted booking can't be paid afterwards. */
+export async function expireOpenSessions(sessions: { session_id: string; account: string }[]): Promise<void> {
+  for (const s of sessions) {
+    try {
+      const stripe = stripeClient(s.account);
+      const session = await stripe.checkout.sessions.retrieve(s.session_id);
+      if (session.status === "open") await stripe.checkout.sessions.expire(s.session_id);
+    } catch (err) {
+      console.error(`[stripe] could not close session ${s.session_id}:`, err instanceof Error ? err.message : err);
+    }
+  }
+}

@@ -10,9 +10,19 @@ import {
   checkCredentials,
   createSessionToken,
 } from "@/lib/auth";
-import { getRequest, queueRobot, resolveUnmatchedPayment, updateRequest, type RequestStatus } from "@/lib/db";
-import { refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
-import { resendTicketEmail } from "@/lib/mail";
+import {
+  deleteTrip,
+  getRequest,
+  getTripRequests,
+  listTripSessions,
+  queueRobot,
+  resolveUnmatchedPayment,
+  updateRequest,
+  type RequestStatus,
+} from "@/lib/db";
+import { expireOpenSessions, refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
+import { deleteTicketPdf, resendTicketEmail } from "@/lib/mail";
+import { siteFromHeaders } from "@/lib/site";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
 
@@ -128,4 +138,22 @@ export async function resendTicketEmailAction(formData: FormData) {
   const sent = await resendTicketEmail(row.trip_group ?? row.reference);
   revalidatePath("/admin", "layout");
   redirect(`/admin/requests/${id}?mail=${sent ? "sent" : "failed"}`);
+}
+
+/** Permanently deletes a request (both legs of a round trip) — for clearing out test bookings. A paid
+ * booking must be refunded first so money is never left in Stripe with no booking behind it. */
+export async function deleteBookingAction(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const row = getRequest(id);
+  if (!row || row.site !== siteFromHeaders(await headers())) redirect("/admin");
+  const tripRef = row.trip_group ?? row.reference;
+  if (getTripRequests(tripRef).some((r) => r.payment_status === "paid")) redirect(`/admin/requests/${id}?deleteError=paid`);
+
+  await expireOpenSessions(listTripSessions(tripRef));
+  const removed = deleteTrip(tripRef);
+  for (const f of removed.ticketFiles) deleteTicketPdf(f);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin?updated=${encodeURIComponent(`Deleted ${removed.references.join(" + ")}.`)}`);
 }

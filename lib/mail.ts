@@ -83,6 +83,15 @@ export function saveTicketPdf(reference: string, data: Buffer): string | null {
   return name;
 }
 
+export function deleteTicketPdf(fileName: string): void {
+  if (fileName !== path.basename(fileName)) return;
+  try {
+    fs.rmSync(path.join(ticketsDir(), fileName), { force: true });
+  } catch {
+    // an orphaned file on disk is harmless
+  }
+}
+
 export function readTicketPdf(fileName: string): Buffer | null {
   if (fileName !== path.basename(fileName)) return null;
   try {

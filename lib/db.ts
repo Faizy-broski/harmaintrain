@@ -881,3 +881,27 @@ export function listTicketsToEmail(sites: Site[]): string[] {
 export function setTicketFile(id: number, fileName: string | null): void {
   getDb().prepare("UPDATE booking_requests SET ticket_file = ?, updated_at = ? WHERE id = ?").run(fileName, new Date().toISOString(), id);
 }
+
+/** Permanently removes a request (both legs of a round trip) with its travelers and Stripe session
+ * records. Returns what was removed so the caller can clean up outside the database. */
+export function deleteTrip(tripRef: string): { references: string[]; ticketFiles: string[]; sessions: TripSession[] } {
+  const db = getDb();
+  const rows = getTripRequests(tripRef);
+  if (rows.length === 0) return { references: [], ticketFiles: [], sessions: [] };
+  const key = rows[0].trip_group ?? rows[0].reference;
+  const sessions = listTripSessions(key);
+  db.exec("BEGIN");
+  try {
+    for (const r of rows) db.prepare("DELETE FROM booking_requests WHERE id = ?").run(r.id);
+    db.prepare("DELETE FROM stripe_sessions WHERE trip_ref = ?").run(key);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+  return {
+    references: rows.map((r) => r.reference),
+    ticketFiles: rows.map((r) => r.ticket_file).filter((f): f is string => Boolean(f)),
+    sessions,
+  };
+}
