@@ -11,41 +11,60 @@ import {
   type RequestRow,
 } from "@/lib/db";
 import { renderEmail, type Lang, type TripEmailData } from "@/lib/emailTemplates";
-import { SITE_MAIL, SITE_LABEL, type Site } from "@/lib/site";
+import { SITES, SITE_MAIL, SITE_LABEL, type Site } from "@/lib/site";
 
 /**
- * Customer emails, sent from the mailbox of the site the booking was made on (SITE_MAIL; a site with
- * no mailbox sends nothing) with a BCC copy to that mailbox. Configured by MAIL_HOST / MAIL_PORT /
- * MAIL_USER / MAIL_PASSWORD; without them every send is a quiet no-op, so local runs and sites that
- * aren't set up yet are unaffected. A failed send is logged and released for retry — it never breaks
- * the booking or payment flow that triggered it.
+ * Customer emails, sent from the mailbox of the site the booking was made on, with a BCC copy to that
+ * mailbox. Each site has its own login: MAIL_USER_<SITE> / MAIL_PASSWORD_<SITE> (e.g.
+ * MAIL_USER_HARMAINTRAINS), plus MAIL_HOST_<SITE> / MAIL_PORT_<SITE> / MAIL_BCC_<SITE> when they differ.
+ * The host and port fall back to the shared MAIL_HOST / MAIL_PORT; sarhhr also accepts the original
+ * unsuffixed MAIL_USER / MAIL_PASSWORD. A site without a login sends nothing, so local runs and sites
+ * not set up yet are unaffected. A failed send is logged and released for retry — it never breaks the
+ * booking or payment flow that triggered it.
  */
 
-const SETTINGS_KEYS = ["MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD"] as const;
-export const mailConfigured = (): boolean => SETTINGS_KEYS.every((k) => Boolean(process.env[k]));
+export interface MailSettings {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  bcc: string;
+}
+
+/** The mailbox settings for a site, or null when its login isn't configured. */
+export function mailSettings(site: Site): MailSettings | null {
+  const suffix = `_${site.toUpperCase()}`;
+  const get = (name: string, legacy = false) => process.env[`${name}${suffix}`] || (legacy ? process.env[name] : undefined) || "";
+  const legacy = site === "sarhhr";
+  const user = get("MAIL_USER", legacy);
+  const password = get("MAIL_PASSWORD", legacy);
+  const host = get("MAIL_HOST", true);
+  if (!user || !password || !host) return null;
+  return { host, port: Number(get("MAIL_PORT", true) || 465), user, password, bcc: get("MAIL_BCC", legacy) || SITE_MAIL[site].address };
+}
+
+export const mailConfigured = (site: Site): boolean => mailSettings(site) !== null;
 
 /** A ticket email waits this long for the operator to upload the PDF before going out without it. */
 const TICKET_PDF_GRACE_MS = 5 * 60_000;
 const MAX_TICKET_BYTES = 8 * 1024 * 1024;
 
-const transportState = globalThis as unknown as { __mailTransport?: Transporter };
+const transportState = globalThis as unknown as { __mailTransports?: Partial<Record<Site, Transporter>> };
 
-function transport(): Transporter {
-  if (!transportState.__mailTransport) {
-    const port = Number(process.env.MAIL_PORT ?? 465);
-    transportState.__mailTransport = nodemailer.createTransport({
-      host: process.env.MAIL_HOST,
-      port,
-      secure: port === 465,
-      auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASSWORD },
-    });
-  }
-  return transportState.__mailTransport;
+function transport(site: Site, m: MailSettings): Transporter {
+  const all = (transportState.__mailTransports ??= {});
+  return (all[site] ??= nodemailer.createTransport({
+    host: m.host,
+    port: m.port,
+    secure: m.port === 465,
+    auth: { user: m.user, pass: m.password },
+  }));
 }
 
-/** Test seam: swap the SMTP transport. */
-export function __setMailTransport(t: Transporter | undefined): void {
-  transportState.__mailTransport = t;
+/** Test seam: swap one site's SMTP transport (or all of them, when called without a site). */
+export function __setMailTransport(t: Transporter | undefined, site?: Site): void {
+  if (!site) transportState.__mailTransports = t ? { harmaintrains: t, sarhhr: t } : {};
+  else (transportState.__mailTransports ??= {})[site] = t;
 }
 
 export function ticketsDir(): string {
@@ -86,7 +105,10 @@ function tripData(rows: RequestRow[], reference: string): TripEmailData {
     rows,
     travelers: listTravelers(rows.map((r) => r.id)),
     reference,
-    siteName: process.env.MAIL_FROM_NAME || SITE_MAIL[first.site]?.name || SITE_LABEL[first.site],
+    site: first.site,
+    siteLabel: SITE_LABEL[first.site],
+    siteName: process.env.MAIL_FROM_NAME || SITE_MAIL[first.site].name,
+    theme: SITE_MAIL[first.site].theme,
     origin: originFor(first),
     lang: first.lang === "ar" ? "ar" : ("en" as Lang),
   };
@@ -97,18 +119,18 @@ function tripData(rows: RequestRow[], reference: string): TripEmailData {
  * "Resend"). Returns true if an email went out.
  */
 export async function sendTripEmail(tripRef: string, kind: EmailKind, opts: { force?: boolean } = {}): Promise<boolean> {
-  if (!mailConfigured()) return false;
   const rows = getTripRequests(tripRef);
   if (rows.length === 0) return false;
+  const settings = mailSettings(rows[0].site);
   const sender = SITE_MAIL[rows[0].site];
   const to = rows[0].contact_email;
-  if (!sender || !to) return false;
+  if (!settings || !to) return false;
 
   const claimed = opts.force ? false : claimEmail(tripRef, kind);
   if (!opts.force && !claimed) return false;
   try {
     const reference = rows[0].trip_group ?? rows[0].reference;
-    const mail = renderEmail(kind, tripData(rows, reference), sender.address);
+    const mail = renderEmail(kind, tripData(rows, reference), settings.user);
     const attachments =
       kind === "ticket"
         ? rows.flatMap((r) => {
@@ -116,11 +138,11 @@ export async function sendTripEmail(tripRef: string, kind: EmailKind, opts: { fo
             return pdf ? [{ filename: `ticket-${r.reference}.pdf`, content: pdf, contentType: "application/pdf" }] : [];
           })
         : [];
-    await transport().sendMail({
-      from: { name: process.env.MAIL_FROM_NAME || sender.name, address: sender.address },
+    await transport(rows[0].site, settings).sendMail({
+      from: { name: process.env.MAIL_FROM_NAME || sender.name, address: settings.user },
       to,
-      bcc: process.env.MAIL_BCC || sender.address,
-      replyTo: sender.address,
+      bcc: settings.bcc,
+      replyTo: settings.user,
       subject: mail.subject,
       html: mail.html,
       text: mail.text,
@@ -147,10 +169,11 @@ const ticketJob = globalThis as unknown as { __ticketMailRun?: Promise<void> };
  * the database state is all it looks at. Waits briefly for the operator's PDF, then sends without it.
  */
 export function sendDueTicketEmails(): Promise<void> {
-  if (!mailConfigured()) return Promise.resolve();
+  const sites = SITES.filter(mailConfigured);
+  if (sites.length === 0) return Promise.resolve();
   if (ticketJob.__ticketMailRun) return ticketJob.__ticketMailRun;
   const run = (async () => {
-    for (const tripRef of listTicketsToEmail(Object.keys(SITE_MAIL) as Site[])) {
+    for (const tripRef of listTicketsToEmail(sites)) {
       const rows = getTripRequests(tripRef);
       // A round trip is one email: wait until every leg that is still going ahead has its HHR reference.
       const live = rows.filter((r) => r.status !== "cancelled");

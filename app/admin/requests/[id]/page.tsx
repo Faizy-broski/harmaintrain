@@ -252,7 +252,7 @@ export default async function RequestPage({
         </div>
 
         <PaymentPanel r={r} />
-        {SITE_MAIL[r.site] && <EmailPanel r={r} />}
+        <EmailPanel r={r} />
         {SHOW_BOOKING_ROBOT && <RobotPanel r={r} />}
 
         <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end border-t pt-5">
@@ -298,10 +298,10 @@ function EmailPanel({ r }: { r: RequestRow }) {
   const ready = r.status === "ordered" && Boolean(r.hhr_booking_ref);
   return (
     <div className="border-t pt-5 space-y-3">
-      <h2 className="text-sm font-bold">Customer emails ({SITE_MAIL[r.site]?.address})</h2>
-      {!mailConfigured() && (
+      <h2 className="text-sm font-bold">Customer emails ({SITE_MAIL[r.site].address})</h2>
+      {!mailConfigured(r.site) && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-          Email is not configured on this server (MAIL_HOST / MAIL_USER / MAIL_PASSWORD), so nothing is being sent.
+          Email is not set up for this site on the server (MAIL_USER_{r.site.toUpperCase()} / MAIL_PASSWORD_{r.site.toUpperCase()}), so nothing is being sent.
         </p>
       )}
       <ul className="text-xs text-gray-700 space-y-0.5">
