@@ -48,15 +48,15 @@ function envFor(name: "STRIPE_SECRET_KEY" | "STRIPE_WEBHOOK_SECRET", account: st
   return process.env[account === DEFAULT_STRIPE_ACCOUNT ? name : `${name}_${account.toUpperCase()}`];
 }
 
-/** The Stripe account for a public host. Falls back to the default account (with a warning) when
- * that domain's own keys aren't configured yet, so its checkout keeps working in the meantime. */
-export function stripeAccountForHost(host: string): string {
-  const h = host.toLowerCase();
-  const account = Object.keys(ACCOUNT_HOSTS).find((a) => ACCOUNT_HOSTS[a].includes(h));
-  if (!account) return DEFAULT_STRIPE_ACCOUNT;
+/** Thrown when a website's own Stripe keys are missing. Charging that website's customers on another
+ * account would put their money in the wrong place, so checkout refuses instead of falling back. */
+export class StripeNotConfiguredError extends Error {}
+
+/** The Stripe account that takes a booking's payment, decided by the website the booking was made on. */
+export function stripeAccountForBooking(site: Site): string {
+  const account = stripeAccountForSite(site);
   if (!envFor("STRIPE_SECRET_KEY", account)) {
-    console.warn(`[stripe] STRIPE_SECRET_KEY_${account.toUpperCase()} is not configured; using the default account for ${h}`);
-    return DEFAULT_STRIPE_ACCOUNT;
+    throw new StripeNotConfiguredError(`STRIPE_SECRET_KEY_${account.toUpperCase()} is not configured, so ${site} payments cannot be taken`);
   }
   return account;
 }
@@ -123,7 +123,7 @@ export async function createCheckoutForTrip(
     };
   });
 
-  const account = stripeAccountForHost(new URL(origin).host);
+  const account = stripeAccountForBooking(rows[0].site);
   const stripe = stripeClient(account);
   const session = await stripe.checkout.sessions.create({
     mode: "payment",

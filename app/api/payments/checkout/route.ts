@@ -1,29 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createCheckoutForTrip } from "@/lib/stripe";
+import { createCheckoutForTrip, StripeNotConfiguredError } from "@/lib/stripe";
+import { getTripRequests } from "@/lib/db";
+import { SITE_LABEL, type Site } from "@/lib/site";
 import { clientIp, createLimiter } from "@/lib/rateLimit";
 
 const isLimited = createLimiter(10, 60_000);
 
-/** The site's own public base URL, for Stripe's redirect targets — not request.nextUrl.origin,
- * which behind nginx reflects the internal localhost:3000 address rather than the real domain.
- * SITE_URL may list several domains (comma-separated); the customer is sent back to whichever one
- * they booked on, falling back to the first. Only listed domains are ever used, so a spoofed Host
- * header can't redirect a payer elsewhere. */
-function siteOrigin(request: NextRequest): string {
+/** The public base URL of the website the booking was made on, for Stripe's redirect targets — not
+ * request.nextUrl.origin, which behind nginx is the internal localhost:3000 address. Taken from SITE_URL
+ * (comma-separated) when it lists that website, otherwise built from the website's own domain, so a
+ * customer is always sent back to the site they booked on. Never derived from the Host header. */
+function siteOrigin(site: Site): string {
+  const label = SITE_LABEL[site];
   const configured = (process.env.SITE_URL ?? "")
     .split(",")
     .map((s) => s.trim().replace(/\/$/, ""))
     .filter(Boolean);
-  if (configured.length === 0) return request.nextUrl.origin;
-  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
-  const match = configured.find((origin) => {
-    try {
-      return new URL(origin).host.toLowerCase() === host;
-    } catch {
-      return false;
-    }
-  });
-  return match ?? configured[0];
+  return configured.find((origin) => origin.toLowerCase().includes(label)) ?? `https://${label}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -44,14 +37,17 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await createCheckoutForTrip(reference, siteOrigin(request));
+    const first = getTripRequests(reference)[0];
+    if (!first) return NextResponse.json({ error: "notfound" }, { status: 404 });
+    const result = await createCheckoutForTrip(reference, siteOrigin(first.site));
     if (!result.ok) {
       const status = result.error === "notfound" ? 404 : 409;
       return NextResponse.json({ error: result.error }, { status });
     }
     return NextResponse.json({ url: result.url });
   } catch (err) {
-    console.error("[payments/checkout] failed:", err instanceof Error ? err.message : err);
+    if (err instanceof StripeNotConfiguredError) console.error("[payments/checkout] BLOCKED:", err.message);
+    else console.error("[payments/checkout] failed:", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "server" }, { status: 500 });
   }
 }
