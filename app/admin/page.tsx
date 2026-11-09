@@ -89,7 +89,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     page === requestedPage ? firstTry : searchRequests({ ...filters, page, pageSize: PAGE_SIZE });
 
   const counts = countByStatus(site);
-  const robotCounts = countByRobotStatus();
+  const robotCounts = countByRobotStatus(site);
   const today = saudiDateISO();
   const tomorrow = saudiDateISO(1);
   const receivedToday = countReceivedSince(new Date(`${today}T00:00:00+03:00`).toISOString(), site);

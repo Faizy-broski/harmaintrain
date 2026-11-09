@@ -10,6 +10,8 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DB_PATH = process.env.DATABASE_PATH ?? path.join(ROOT, "data", "requests.db");
+// Only these websites' bookings are ever booked by the robot (same setting the website reads).
+const ROBOT_SITES = (process.env.ROBOT_SITES ?? "sarhhr").split(",").map((s) => s.trim()).filter(Boolean);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const say = (m) => console.log(`${new Date().toISOString()} ${m}`);
 
@@ -48,10 +50,11 @@ for (;;) {
       .prepare(
         `UPDATE booking_requests SET robot_status = 'running', robot_note = 'Picked up by the robot.', robot_updated_at = ?
          WHERE id = (SELECT id FROM booking_requests WHERE robot_status = 'queued' AND status = 'new'
+                       AND site IN (${ROBOT_SITES.map(() => "?").join(",")})
                      ORDER BY robot_updated_at LIMIT 1)
          RETURNING id, reference`,
       )
-      .get(new Date().toISOString());
+      .get(new Date().toISOString(), ...ROBOT_SITES);
     d.close();
   } catch (e) {
     say(`Queue check failed: ${e.message}`);

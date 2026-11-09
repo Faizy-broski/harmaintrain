@@ -8,7 +8,7 @@ import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
-import { SITE_LABEL, SITE_MAIL } from "@/lib/site";
+import { SITE_LABEL, SITE_MAIL, robotEnabled } from "@/lib/site";
 import { mailConfigured } from "@/lib/mail";
 import { checkPaymentAction, clearPayStageAction, refundRequestAction, submitOtpAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
@@ -268,7 +268,7 @@ export default async function RequestPage({
 
       <PaymentPanel r={r} />
       <EmailPanel r={r} />
-      {SHOW_BOOKING_ROBOT && <RobotPanel r={r} />}
+      {SHOW_BOOKING_ROBOT && robotEnabled(r.site) && <RobotPanel r={r} />}
 
       <section className={CARD}>
         <h2 className="text-sm font-bold">Handle this request</h2>

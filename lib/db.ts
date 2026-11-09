@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { stationIndex, type StationCode } from "@/lib/hhr/stations";
 import type { TravelClass } from "@/lib/hhr/types";
-import type { Site } from "@/lib/site";
+import { robotSites, type Site } from "@/lib/site";
 import { HOLD_MINUTES } from "@/lib/hold";
 
 // SQLite file. Keep it outside any web-served folder; /data is git-ignored.
@@ -244,13 +244,15 @@ function migrate(db: DatabaseSync) {
 /** Puts a request in the robot's queue. Requires payment to have cleared — this is the one place
  * that enforces "never spend real money on HHR for an unpaid request," no matter what triggers it. */
 export function queueRobot(id: number): boolean {
+  const sites = robotSites();
+  if (sites.length === 0) return false;
   const result = getDb()
     .prepare(
       `UPDATE booking_requests SET robot_status = 'queued', robot_note = NULL, robot_updated_at = ?
-       WHERE id = ? AND status = 'new' AND robot_status IN ('idle','failed') AND payment_status = 'paid'
+       WHERE id = ? AND site IN (${sites.map(() => "?").join(",")}) AND status = 'new' AND robot_status IN ('idle','failed') AND payment_status = 'paid'
          AND coalesce(pay_stage, '') NOT IN ('pay_started', 'unknown', 'confirmed')`
     )
-    .run(new Date().toISOString(), id);
+    .run(new Date().toISOString(), id, ...sites);
   return Number(result.changes) > 0;
 }
 
@@ -668,10 +670,10 @@ export function countByStatus(site?: Site): Record<RequestStatus, number> {
 }
 
 /** Robot progress across all open requests, for the admin dashboard's "needs attention" badges. */
-export function countByRobotStatus(): Record<RobotStatus, number> {
+export function countByRobotStatus(site: Site): Record<RobotStatus, number> {
   const rows = getDb()
-    .prepare("SELECT robot_status, COUNT(*) AS n FROM booking_requests WHERE status = 'new' GROUP BY robot_status")
-    .all() as { robot_status: RobotStatus; n: number }[];
+    .prepare("SELECT robot_status, COUNT(*) AS n FROM booking_requests WHERE status = 'new' AND site = ? GROUP BY robot_status")
+    .all(site) as { robot_status: RobotStatus; n: number }[];
   const counts: Record<RobotStatus, number> = { idle: 0, queued: 0, running: 0, awaiting_payment: 0, awaiting_otp: 0, done: 0, failed: 0 };
   for (const r of rows) counts[r.robot_status] = r.n;
   return counts;
