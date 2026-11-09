@@ -17,7 +17,11 @@ export type RequestStatus = "new" | "ordered" | "cancelled";
 /** idle → queued → running → awaiting_payment → done, or failed (with a note saying why).
  * NOTE: this "awaiting_payment" is the OPERATOR waiting to pay HHR on the real booking site — a
  * different concern from PaymentStatus below, which is the CUSTOMER paying us via Stripe. */
-export type RobotStatus = "idle" | "queued" | "running" | "awaiting_payment" | "done" | "failed";
+export type RobotStatus = "idle" | "queued" | "running" | "awaiting_payment" | "awaiting_otp" | "done" | "failed";
+
+/** How far a payment on HHR got, so a crash or retry can never pay twice: pay_started/unknown block automatic
+ * retries until the operator has checked HHR; declined/confirmed are certain outcomes. */
+export type PayStage = "pay_started" | "unknown" | "declined" | "confirmed";
 
 /** The customer's own Stripe payment to us — separate from both status (ordered/cancelled on HHR's
  * side) and robot_status (the operator's HHR session) above. unpaid → paid (webhook confirms), or
@@ -83,6 +87,10 @@ export interface RequestRow {
   /** What was actually charged via Stripe (HHR fare × our markup), once paid. */
   amount_charged_sar: number | null;
   paid_at: string | null;
+  /** The robot's payment on HHR (see PayStage), when it started, and what HHR charged us. */
+  pay_stage: PayStage | null;
+  pay_started_at: string | null;
+  hhr_paid_sar: number | null;
   /** When each customer email went out (null = not yet); see lib/mail.ts. */
   email_received_at: string | null;
   email_paid_at: string | null;
@@ -166,9 +174,10 @@ function migrate(db: DatabaseSync) {
   if (!columns.includes("stripe_payment_intent_id")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_payment_intent_id TEXT");
   if (!columns.includes("amount_charged_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN amount_charged_sar REAL");
   if (!columns.includes("paid_at")) db.exec("ALTER TABLE booking_requests ADD COLUMN paid_at TEXT");
-  for (const col of ["email_received_at", "email_paid_at", "email_ticket_at", "ticket_file"]) {
+  for (const col of ["email_received_at", "email_paid_at", "email_ticket_at", "ticket_file", "pay_stage", "pay_started_at"]) {
     if (!columns.includes(col)) db.exec(`ALTER TABLE booking_requests ADD COLUMN ${col} TEXT`);
   }
+  if (!columns.includes("hhr_paid_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN hhr_paid_sar REAL");
   if (!columns.includes("email_ticket_at")) {
     // Bookings ticketed before customer emails existed must not get a surprise "ticket confirmed" email.
     db.exec("UPDATE booking_requests SET email_ticket_at = updated_at WHERE status = 'ordered'");
@@ -212,6 +221,21 @@ function migrate(db: DatabaseSync) {
       resolved_at TEXT
     );`);
   }
+  if (!tables.includes("otp_requests")) {
+    // A bank OTP the robot is waiting for at HHR's payment (or login) page. The code arrives from the
+    // admin's phone (Telegram reply, or the box on the booking page), is used once, then wiped.
+    db.exec(`CREATE TABLE otp_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      request_id INTEGER NOT NULL,
+      purpose TEXT NOT NULL,
+      state TEXT NOT NULL,
+      code TEXT,
+      created_at TEXT NOT NULL,
+      submitted_at TEXT,
+      expires_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_otp_request ON otp_requests (request_id, state);`);
+  }
   if (!tables.includes("app_state")) {
     db.exec("CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);");
   }
@@ -223,7 +247,8 @@ export function queueRobot(id: number): boolean {
   const result = getDb()
     .prepare(
       `UPDATE booking_requests SET robot_status = 'queued', robot_note = NULL, robot_updated_at = ?
-       WHERE id = ? AND status = 'new' AND robot_status IN ('idle','failed') AND payment_status = 'paid'`
+       WHERE id = ? AND status = 'new' AND robot_status IN ('idle','failed') AND payment_status = 'paid'
+         AND coalesce(pay_stage, '') NOT IN ('pay_started', 'unknown', 'confirmed')`
     )
     .run(new Date().toISOString(), id);
   return Number(result.changes) > 0;
@@ -647,7 +672,7 @@ export function countByRobotStatus(): Record<RobotStatus, number> {
   const rows = getDb()
     .prepare("SELECT robot_status, COUNT(*) AS n FROM booking_requests WHERE status = 'new' GROUP BY robot_status")
     .all() as { robot_status: RobotStatus; n: number }[];
-  const counts: Record<RobotStatus, number> = { idle: 0, queued: 0, running: 0, awaiting_payment: 0, done: 0, failed: 0 };
+  const counts: Record<RobotStatus, number> = { idle: 0, queued: 0, running: 0, awaiting_payment: 0, awaiting_otp: 0, done: 0, failed: 0 };
   for (const r of rows) counts[r.robot_status] = r.n;
   return counts;
 }
@@ -904,4 +929,36 @@ export function deleteTrip(tripRef: string): { references: string[]; ticketFiles
     ticketFiles: rows.map((r) => r.ticket_file).filter((f): f is string => Boolean(f)),
     sessions,
   };
+}
+
+/** The operator has checked HHR ("Manage my bookings") and confirmed nothing was bought: allow a retry. */
+export function clearPayStage(id: number): boolean {
+  const result = getDb()
+    .prepare("UPDATE booking_requests SET pay_stage = NULL, robot_status = 'idle', updated_at = ? WHERE id = ? AND pay_stage IN ('pay_started','unknown','declined')")
+    .run(new Date().toISOString(), id);
+  return Number(result.changes) > 0;
+}
+
+export interface OtpRequest {
+  id: number;
+  purpose: string;
+  created_at: string;
+  expires_at: string;
+}
+
+/** The OTP the robot is currently waiting for on this request, if any. */
+export function getWaitingOtp(requestId: number): OtpRequest | null {
+  return (
+    (getDb()
+      .prepare("SELECT id, purpose, created_at, expires_at FROM otp_requests WHERE request_id = ? AND state = 'waiting' AND expires_at > ? ORDER BY id DESC LIMIT 1")
+      .get(requestId, new Date().toISOString()) as unknown as OtpRequest | undefined) ?? null
+  );
+}
+
+/** Hands an OTP typed into the admin to the waiting robot. False when nothing is waiting. */
+export function submitOtp(requestId: number, code: string): boolean {
+  const result = getDb()
+    .prepare("UPDATE otp_requests SET code = ?, state = 'submitted', submitted_at = ? WHERE request_id = ? AND state = 'waiting' AND expires_at > ?")
+    .run(code, new Date().toISOString(), requestId, new Date().toISOString());
+  return Number(result.changes) > 0;
 }

@@ -22,11 +22,16 @@ function db() {
 // A request left 'running' by a crashed run must not silently hold the queue or be retried by itself.
 {
   const d = db();
+  // A crash while a payment was in flight means money may have moved: block automatic retries until checked.
+  d.prepare(
+    `UPDATE booking_requests SET pay_stage = 'unknown'
+     WHERE pay_stage = 'pay_started' AND robot_status IN ('running','awaiting_payment','awaiting_otp')`,
+  ).run();
   const n = d
     .prepare(
       `UPDATE booking_requests SET robot_status = 'failed', robot_updated_at = ?,
          robot_note = 'The robot stopped unexpectedly. Check HHR "Manage my bookings" before retrying so you do not book twice.'
-       WHERE robot_status IN ('running','awaiting_payment')`,
+       WHERE robot_status IN ('running','awaiting_payment','awaiting_otp')`,
     )
     .run(new Date().toISOString());
   if (Number(n.changes)) say(`Marked ${n.changes} interrupted request(s) as failed.`);
@@ -71,8 +76,11 @@ for (;;) {
   try {
     const d = db();
     d.prepare(
+      `UPDATE booking_requests SET pay_stage = 'unknown' WHERE id = ? AND pay_stage = 'pay_started' AND robot_status IN ('running','awaiting_payment','awaiting_otp')`,
+    ).run(job.id);
+    d.prepare(
       `UPDATE booking_requests SET robot_status = 'failed', robot_updated_at = ?, robot_note = 'The robot stopped unexpectedly. Check HHR "Manage my bookings" before retrying.'
-       WHERE id = ? AND robot_status IN ('running','awaiting_payment')`,
+       WHERE id = ? AND robot_status IN ('running','awaiting_payment','awaiting_otp')`,
     ).run(new Date().toISOString(), job.id);
     d.close();
   } catch {}

@@ -1,8 +1,12 @@
 // HHR booking robot: takes one stored request and drives sar.hhr.sa up to the PAYMENT page.
 //
-// It NEVER touches the card fields and NEVER clicks Pay. When it reaches the payment page it stops,
-// leaves the browser open, and waits for you to enter the card / OTP and press Pay yourself; then it
-// reads the confirmation page and writes the HHR reference back to the database.
+// What it does at the payment page depends on AUTOPAY (default "off"):
+//   off    - nothing is typed. It waits for a person to enter the card / OTP and press Pay in the browser
+//            window (Telegram alert sent), then reads the confirmation. This is the original behaviour.
+//   shadow - looks at the card form and reports which fields and Pay button it can find. Types nothing,
+//            pays nothing. Use it for the first run against the real site.
+//   on     - enters the card from HHR_CARD_FILE, presses Pay, and sees the bank OTP step through by asking
+//            the admin on Telegram (reply with the code) or on the booking's admin page. See scripts/hhr-pay.mjs.
 // If anything is unexpected (login expired, CAPTCHA, price changed, missing element) it STOPS and
 // tells you — it never tries to solve a CAPTCHA or work around a check.
 //
@@ -15,18 +19,23 @@
 //       normal use, since the whole point of the check is to not book at an unexpected price.
 //
 // Env: HHR_EMAIL / HHR_PASSWORD are only used to pre-fill the login form if the saved session expired.
+//      AUTOPAY, HHR_CARD_FILE, AUTOPAY_MAX_SAR, AUTOPAY_DAILY_MAX_SAR, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
+//      ADMIN_BASE_URL (see .env.example). HEADLESS=1 on a server with no screen.
 // Output: scripts/book-out/<ref>/ (screenshots + steps.log, gitignored).
 import puppeteer from "puppeteer-core";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { adminLink, inspectPaymentForm, loadCard, notify, payWithCard, readPaymentTotal, waitForOtp } from "./hhr-pay.mjs";
 
 const [, , idArg, ...flags] = process.argv;
 const DRY = flags.includes("--dry");
 const SKIP_PRICE_CHECK = flags.includes("--skip-price-check");
 // --auto: started by scripts/hhr-worker.mjs; reports progress to the database and exits instead of waiting.
 const AUTO = flags.includes("--auto");
-const HEADLESS = AUTO && process.env.HEADLESS === "1"; // set on a server with no screen (card step needs a visible window though)
+const HEADLESS = AUTO && process.env.HEADLESS === "1"; // a server with no screen (only AUTOPAY=on can pay without a visible window)
+const AUTOPAY = (process.env.AUTOPAY ?? "off").toLowerCase();
+if (!["off", "shadow", "on"].includes(AUTOPAY)) throw new Error(`AUTOPAY must be off, shadow or on (got "${AUTOPAY}")`);
 if (!idArg) throw new Error("Usage: node scripts/hhr-book.mjs <requestId> [--dry]");
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -38,6 +47,10 @@ const BROWSER = [
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
 ].find((p) => p && fs.existsSync(p));
 if (!BROWSER) throw new Error("No Edge/Chrome found; set BROWSER_PATH.");
 
@@ -78,23 +91,56 @@ function setRobot(status, note = null) {
 }
 setRobot("running", "Started.");
 
+// How far the payment on HHR got (see PayStage in lib/db.ts). Written before Pay is pressed so a crash can never lead to a second payment.
+let payStarted = false;
+function markStage(stage, extra = {}) {
+  if (stage === "pay_started") payStarted = true;
+  try {
+    const w = new DatabaseSync(DB_PATH);
+    w.exec("PRAGMA busy_timeout = 5000");
+    w.prepare("UPDATE booking_requests SET pay_stage = ?, pay_started_at = coalesce(?, pay_started_at), hhr_paid_sar = coalesce(?, hhr_paid_sar), updated_at = ? WHERE id = ?").run(
+      stage,
+      stage === "pay_started" ? new Date().toISOString() : null,
+      extra.paidSar ?? null,
+      new Date().toISOString(),
+      req.id,
+    );
+    w.close();
+  } catch (e) {
+    console.log("(could not record the payment stage:", e.message + ")");
+  }
+}
+// Once card digits or an OTP are on screen, no screenshots (they would capture them).
+let noShots = false;
+let expectMaxTotal = null; // what HHR may charge for this request (set at the seat step)
+
+const asRoot = process.platform === "linux" && process.getuid?.() === 0;
 const browser = await puppeteer.launch({
   executablePath: BROWSER,
   headless: HEADLESS,
-  defaultViewport: null,
-  args: ["--start-maximized"],
+  defaultViewport: HEADLESS ? { width: 1366, height: 900 } : null,
+  args: ["--start-maximized", ...(asRoot ? ["--no-sandbox"] : [])],
   userDataDir: path.join(ROOT, "scripts", "book-profile"), // keeps the HHR login between runs
 });
 const page = (await browser.pages())[0] ?? (await browser.newPage());
 let shotN = 0;
 const shot = async (label) => {
+  if (noShots) return;
   shotN += 1;
   await page.screenshot({ path: path.join(OUT, `${String(shotN).padStart(2, "0")}-${label}.png`), fullPage: true });
 };
 
 async function stop(reason) {
   log(`STOPPED: ${reason}`);
+  // Stopping after Pay was pressed (and not on a certain decline) means money may have moved.
+  if (payStarted) markStage("unknown");
   setRobot("failed", reason);
+  const link = adminLink(req.id);
+  await notify(
+    `⚠️ ${req.reference}: booking stopped.\n${reason.slice(0, 600)}` +
+      (payStarted ? "\n\n❗ Pay had been pressed — money may have been taken. Check HHR 'Manage my bookings' BEFORE retrying." : "") +
+      (link ? `\n${link}` : ""),
+  );
   await shot("stopped").catch(() => {});
   if (AUTO) {
     await browser.close().catch(() => {});
@@ -232,6 +278,19 @@ if (!(await loggedIn())) {
   if (process.env.HHR_EMAIL && process.env.HHR_PASSWORD) {
     await page.type('input[type="email"], input[name*="login" i]', process.env.HHR_EMAIL, { delay: 30 }).catch(() => {});
     await page.type('input[type="password"]', process.env.HHR_PASSWORD, { delay: 30 }).catch(() => {});
+  }
+  if (AUTO && process.env.HHR_EMAIL && process.env.HHR_PASSWORD) {
+    // Unattended login: submit the form, and pass HHR's email "Security Verification" code on through Telegram.
+    await clickByText(/^(log ?in|sign ?in|login)$/i).catch(() => {});
+    await sleep(2500);
+    if (await hasCaptcha()) await stop("a CAPTCHA appeared at login — not attempting to bypass it; log in once by hand (see the setup notes)");
+    if (/Security Verification|verification code|6-digit/i.test(await bodyText())) {
+      const r = await waitForOtp({ dbPath: DB_PATH, requestId: req.id, reference: req.reference, purpose: "login", log });
+      if (!r.code) await stop(`HHR login verification code ${r.timeout ? "timed out" : "was cancelled"}`);
+      await page.type('input[type="text"], input[type="tel"], input[type="number"]', r.code, { delay: 80 }).catch(() => {});
+      await clickByText(/^(verify|submit|confirm|continue|ok)$/i).catch(() => {});
+      await sleep(3000);
+    }
   }
   const end = Date.now() + 300000;
   while (Date.now() < end && !/web\/portal\/home/.test(page.url())) await sleep(1000);
@@ -474,6 +533,7 @@ if (totalMatch && quoted) {
   };
   const expectedTotal = travelers.reduce((sum, t) => sum + quoted * fareFraction({ kind: t.kind, prm: Boolean(t.prm) }), 0);
   const expectMax = expectedTotal * 1.005;
+  expectMaxTotal = expectMax;
   log(`Price check: HHR total SAR ${hhrTotal.toFixed(2)}, our estimate SAR ${expectedTotal.toFixed(2)} (per-adult fare SAR ${quoted.toFixed(2)}).`);
   if (hhrTotal > expectMax) {
     const msg = `price changed: HHR shows ${hhrTotal.toFixed(2)}, we estimated ${expectedTotal.toFixed(2)} (per-adult ${quoted.toFixed(2)})`;
@@ -696,30 +756,109 @@ const methodPicked = await page.evaluate(() => {
 if (methodPicked) {
   await sleep(500);
   await shot("payment-method-selected");
-  log("Selected the card payment method. Choose the card option, enter the card + OTP and press Pay yourself.");
+  log("Selected the card payment method.");
 } else {
-  log("Could not find a payment-method option to select — choose it yourself along with the card details.");
+  log("Could not find a payment-method option to select.");
 }
-setRobot("awaiting_payment", "Everything is filled in. Enter the card details (and OTP if asked) in the HHR window and press Pay.");
-console.log("\n>>> Your turn: complete the payment in the open window. The robot does not touch card fields. <<<\n");
 
-// ---- 6. wait for you to finish, then read the confirmation --------------------------------------
-const end = Date.now() + 15 * 60 * 1000;
+const CONFIRM_RE = /booking (has been )?(confirmed|completed)|thank you|ticket number|booking number|reservation number/i;
 let confirmation = null;
-while (Date.now() < end) {
-  const txt = await bodyText().catch(() => "");
-  if (/booking (has been )?(confirmed|completed)|thank you|ticket number|booking number|reservation number/i.test(txt) && !/Card number/i.test(txt)) {
-    confirmation = txt;
-    break;
+let paidSar = null;
+
+if (AUTOPAY === "off") {
+  // ---- a person pays in the open window --------------------------------------------------------
+  setRobot("awaiting_payment", "Everything is filled in. Enter the card details (and OTP if asked) in the HHR window and press Pay.");
+  console.log("\n>>> Your turn: complete the payment in the open window. The robot does not touch card fields. <<<\n");
+  await notify(`💳 ${req.reference}: ready at HHR's card page — enter the card + OTP in the HHR window and press Pay.`);
+  const end = Date.now() + 15 * 60 * 1000;
+  while (Date.now() < end) {
+    const txt = await bodyText().catch(() => "");
+    if (CONFIRM_RE.test(txt) && !/Card number/i.test(txt)) {
+      confirmation = txt;
+      break;
+    }
+    await sleep(2000);
   }
-  await sleep(2000);
+  if (!confirmation) await stop("no confirmation seen within 15 minutes (payment not completed?) — the seat hold will expire on HHR's side");
+} else {
+  // ---- the robot reads (shadow) or fills and pays (on) the card form ----------------------------
+  const form = await inspectPaymentForm(page);
+  log(`Card form check — ${form.summary}`);
+  if (AUTOPAY === "shadow") {
+    const note = form.ok
+      ? `Shadow run OK: the card form was recognised (${form.found.join(", ")}). Nothing was typed or paid.`
+      : `Shadow run: the card form was NOT fully recognised (${form.summary}). Nothing was typed or paid.`;
+    setRobot("idle", note);
+    await notify(`🔎 ${req.reference}: ${note}`);
+    await browser.close();
+    process.exit(0);
+  }
+
+  // AUTOPAY=on — every check below happens before any card digit is typed.
+  if (!form.ok) await stop(`not paying: the card form was not recognised (${form.summary})`);
+  let card;
+  try {
+    card = loadCard();
+  } catch (e) {
+    await stop(`not paying: ${e.message}`);
+  }
+  paidSar = await readPaymentTotal(page);
+  const perBookingMax = Number(process.env.AUTOPAY_MAX_SAR ?? 1500);
+  const dailyMax = Number(process.env.AUTOPAY_DAILY_MAX_SAR ?? 5000);
+  if (expectMaxTotal === null) await stop("not paying: the fare was never price-checked at the seat step");
+  if (paidSar !== null && paidSar > expectMaxTotal) await stop(`not paying: HHR's payment page shows SAR ${paidSar.toFixed(2)}, more than the expected SAR ${expectMaxTotal.toFixed(2)}`);
+  const limit = paidSar ?? expectMaxTotal;
+  if (limit > perBookingMax) await stop(`not paying: SAR ${limit.toFixed(2)} is above the per-booking limit (AUTOPAY_MAX_SAR=${perBookingMax})`);
+  const spent = (() => {
+    const d = new DatabaseSync(DB_PATH, { readOnly: true });
+    try {
+      return Number(d.prepare("SELECT COALESCE(SUM(hhr_paid_sar), 0) AS s FROM booking_requests WHERE pay_started_at > ?").get(new Date(Date.now() - 86_400_000).toISOString()).s);
+    } finally {
+      d.close();
+    }
+  })();
+  if (spent + limit > dailyMax) await stop(`not paying: SAR ${spent.toFixed(2)} already spent today plus SAR ${limit.toFixed(2)} would pass the daily limit (AUTOPAY_DAILY_MAX_SAR=${dailyMax})`);
+
+  setRobot("running", "Paying on HHR.");
+  log(`Paying SAR ${limit.toFixed(2)}${paidSar === null ? " (total not shown on the page; using the checked estimate)" : ""}.`);
+  const result = await payWithCard(
+    {
+      page,
+      dbPath: DB_PATH,
+      requestId: req.id,
+      reference: req.reference,
+      log,
+      setRobot,
+      markStage,
+      sensitive: () => {
+        noShots = true;
+      },
+    },
+    card,
+  );
+  card = null;
+  log(`Payment outcome: ${result.state}${result.note ? ` (${result.note})` : ""}`);
+  if (result.state === "confirmed") {
+    confirmation = result.text;
+  } else if (result.state === "form") {
+    await stop(`not paid — ${result.note}. Nothing was charged; retrying is safe.`);
+  } else if (result.state === "declined") {
+    markStage("declined");
+    payStarted = false;
+    await stop(`the card was declined ("${result.note}"). Nothing was booked. Sort out the card or its limit, then retry.`);
+  } else {
+    await stop(`after pressing Pay: ${result.note}.`);
+  }
 }
-if (!confirmation) await stop("no confirmation seen within 15 minutes (payment not completed?) — the seat hold will expire on HHR's side");
+
+noShots = false;
 await shot("confirmation");
 const ref = confirmation.match(/(?:booking|reservation|ticket)\s*(?:number|no\.?|id)?\s*[:#]?\s*([A-Z0-9-]{6,})/i)?.[1] ?? "";
 log(`CONFIRMED. HHR reference: ${ref || "(not parsed — see screenshot)"}`);
 
 // Write back (this script is the only writer besides the admin app; short single statement).
+markStage("confirmed", { paidSar });
+payStarted = false;
 if (ref) {
   const w = new DatabaseSync(DB_PATH);
   w.exec("PRAGMA busy_timeout = 5000");
@@ -727,8 +866,10 @@ if (ref) {
   w.close();
   log("Database updated: status=ordered.");
   setRobot("done", `Booked on HHR. Reference ${ref}.`);
+  await notify(`✅ ${req.reference}: booked on HHR. Reference ${ref}. The customer's ticket email goes out shortly.`);
 } else {
   setRobot("done", "Payment went through but the HHR reference could not be read — check the confirmation screenshot and enter it by hand.");
+  await notify(`❗ ${req.reference}: PAID on HHR but the booking reference could not be read. Open HHR 'Manage my bookings', copy the reference into the admin and mark the request ordered.${adminLink(req.id) ? `\n${adminLink(req.id)}` : ""}`);
 }
 await browser.close();
 process.exit(0);

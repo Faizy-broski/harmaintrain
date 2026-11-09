@@ -16,7 +16,7 @@ function statusOf(r: RequestRow, lang: "en" | "ar") {
     return { text: t("Booked — ticket sent by HHR", "تم الحجز — أُرسلت التذكرة من الخطوط الحديدية"), tone: "bg-emerald-100 text-emerald-800" };
   }
   // status === "new": still with us, possibly mid-booking. Keep the wording customer-facing, not internal.
-  if (r.robot_status === "awaiting_payment" || r.robot_status === "running") {
+  if (r.robot_status === "awaiting_payment" || r.robot_status === "awaiting_otp" || r.robot_status === "running") {
     return { text: t("Being booked right now", "قيد الحجز الآن"), tone: "bg-blue-100 text-blue-800" };
   }
   return { text: t("Received — not yet booked", "تم الاستلام — لم يُحجز بعد"), tone: "bg-amber-100 text-amber-800" };

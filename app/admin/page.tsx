@@ -62,7 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const dateTo = ISO_DATE.test(dateToRaw) ? dateToRaw : undefined;
   const requestedPage = Math.max(1, parseInt(first(sp.page) ?? "1", 10) || 1);
   const robotStatusParam = first(sp.robotStatus);
-  const ROBOT_STATUSES: RobotStatus[] = ["idle", "queued", "running", "awaiting_payment", "done", "failed"];
+  const ROBOT_STATUSES: RobotStatus[] = ["idle", "queued", "running", "awaiting_payment", "awaiting_otp", "done", "failed"];
   const robotStatus = ROBOT_STATUSES.includes(robotStatusParam as RobotStatus) ? (robotStatusParam as RobotStatus) : undefined;
 
   // Saudi local "YYYY-MM-DDTHH:mm" (UTC+3), to tell which trains have already left.
@@ -171,9 +171,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
 
       {/* Booking-robot queue: surfaced here so a failed/stuck booking is visible without opening it
-          one by one. No email/SMS alert yet (by choice) — this reuses robot_status/robot_note, which
-          already carry everything an alert would need if one is added later. */}
-      {(robotCounts.failed > 0 || robotCounts.awaiting_payment > 0 || robotCounts.queued > 0 || robotCounts.running > 0) && (
+          one by one. The robot also sends Telegram alerts (scripts/hhr-pay.mjs). */}
+      {(robotCounts.failed > 0 || robotCounts.awaiting_otp > 0 || robotCounts.awaiting_payment > 0 || robotCounts.queued > 0 || robotCounts.running > 0) && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {robotCounts.failed > 0 && (
             <Link
@@ -185,6 +184,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               }`}
             >
               {robotCounts.failed} need attention
+            </Link>
+          )}
+          {robotCounts.awaiting_otp > 0 && (
+            <Link
+              href={href({ robotStatus: "awaiting_otp" })}
+              className={`rounded-full px-3 py-1 font-semibold border animate-pulse ${
+                robotStatus === "awaiting_otp"
+                  ? "bg-amber-600 text-white border-amber-600"
+                  : "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"
+              }`}
+            >
+              {robotCounts.awaiting_otp} bank OTP needed
             </Link>
           )}
           {robotCounts.awaiting_payment > 0 && (

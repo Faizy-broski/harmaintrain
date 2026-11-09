@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { siteFromHeaders } from "@/lib/site";
-import { getRequest, getTripSibling, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
+import { getRequest, getTripSibling, getWaitingOtp, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
 import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, SITE_MAIL } from "@/lib/site";
 import { mailConfigured } from "@/lib/mail";
-import { checkPaymentAction, refundRequestAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
+import { checkPaymentAction, clearPayStageAction, refundRequestAction, submitOtpAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
@@ -91,8 +91,8 @@ export default async function RequestPage({
   // A booking belongs to the website it was made on; the other website's admin can't open it.
   if (!r || r.site !== siteFromHeaders(await headers())) notFound();
 
-  const { saved, refundError, paymentCheck, ticket, mail, deleteError } = await searchParams;
-  const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : ""];
+  const { saved, refundError, paymentCheck, ticket, mail, deleteError, otp } = await searchParams;
+  const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : typeof otp === "string" ? `otp-${otp}` : ""];
   const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
   const travelers = listTravelers([r.id]).get(r.id) ?? [];
   const now = nowMs();
@@ -325,6 +325,9 @@ const EMAIL_NOTICE: Record<string, { text: string; tone: string }> = {
   "ticket-invalid": { text: "That file wasn't accepted — upload a PDF under 8 MB.", tone: "border-red-200 bg-red-50 text-red-800" },
   "mail-sent": { text: "Ticket email sent to the customer (copy to the bookings mailbox).", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   "mail-failed": { text: "Couldn't send the email — check the MAIL_* settings and the server logs.", tone: "border-red-200 bg-red-50 text-red-800" },
+  "otp-sent": { text: "OTP passed to the robot — it is entering it at HHR now.", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+  "otp-none": { text: "The robot isn't waiting for an OTP any more (it may have timed out). Nothing was sent.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+  "otp-invalid": { text: "An OTP is 4 to 8 digits.", tone: "border-red-200 bg-red-50 text-red-800" },
   "mail-notready": { text: "Mark the request 'ordered' and enter the HHR booking reference first.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
 };
 
@@ -371,8 +374,8 @@ function EmailPanel({ r }: { r: RequestRow }) {
   );
 }
 
-/** The sar.hhr.sa booking robot panel is hidden for now; flip to true to bring it back. */
-const SHOW_BOOKING_ROBOT = false;
+/** The sar.hhr.sa booking robot panel (flip to false to hide it). */
+const SHOW_BOOKING_ROBOT = true;
 
 const PAYMENT_CHECK_MESSAGE: Record<string, { text: string; tone: string }> = {
   paid: { text: "Stripe confirms this payment — it's now recorded as paid.", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
@@ -429,16 +432,19 @@ const ROBOT_LABEL: Record<string, { text: string; tone: string }> = {
   queued: { text: "Waiting in the queue", tone: "bg-amber-100 text-amber-800" },
   running: { text: "Robot is booking on HHR", tone: "bg-blue-100 text-blue-800" },
   awaiting_payment: { text: "At HHR's card page — waiting for payment", tone: "bg-purple-100 text-purple-800" },
+  awaiting_otp: { text: "Bank OTP needed — enter it below or reply in Telegram", tone: "bg-amber-100 text-amber-900" },
   done: { text: "Booked on HHR", tone: "bg-emerald-100 text-emerald-800" },
   failed: { text: "Stopped — needs attention", tone: "bg-red-100 text-red-700" },
 };
 
 function RobotPanel({ r }: { r: RequestRow }) {
   const label = ROBOT_LABEL[r.robot_status] ?? ROBOT_LABEL.idle;
-  const active = r.robot_status === "queued" || r.robot_status === "running" || r.robot_status === "awaiting_payment";
+  const active = r.robot_status === "queued" || r.robot_status === "running" || r.robot_status === "awaiting_payment" || r.robot_status === "awaiting_otp";
+  const otp = r.robot_status === "awaiting_otp" ? getWaitingOtp(r.id) : null;
+  const payBlocked = r.pay_stage === "pay_started" || r.pay_stage === "unknown";
   // queueRobot() itself enforces payment_status = 'paid' — this is just so it's obvious *why* the
   // button won't do anything yet, rather than a silent no-op.
-  const canStart = r.status === "new" && r.payment_status === "paid" && (r.robot_status === "idle" || r.robot_status === "failed");
+  const canStart = r.status === "new" && r.payment_status === "paid" && (r.robot_status === "idle" || r.robot_status === "failed") && !payBlocked && r.pay_stage !== "confirmed";
   const blockedByPayment = r.status === "new" && r.payment_status !== "paid" && (r.robot_status === "idle" || r.robot_status === "failed");
   return (
     <div className={`${CARD} space-y-2`}>
@@ -469,6 +475,50 @@ function RobotPanel({ r }: { r: RequestRow }) {
       {blockedByPayment && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
           Unpaid — booking is blocked until the customer&apos;s Stripe payment clears.
+        </p>
+      )}
+      {otp && (
+        <form action={submitOtpAction} className="rounded-lg border-2 border-amber-300 bg-amber-50 p-4 space-y-2">
+          <input type="hidden" name="id" value={r.id} />
+          <p className="text-sm font-bold text-amber-900">Bank OTP needed ({otp.purpose === "login" ? "HHR login" : "card payment"})</p>
+          <p className="text-xs text-amber-900">
+            Type the code from the bank SMS. Waiting since {timeAgo(otp.created_at, nowMs())}; the code is used once and then erased.
+            You can also paste the SMS into the Telegram chat.
+          </p>
+          <div className="flex gap-2">
+            <input
+              name="otp"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]{4,9}"
+              maxLength={9}
+              required
+              autoFocus
+              placeholder="123456"
+              className="flex-1 min-w-0 border border-amber-400 rounded-lg px-3 py-3 text-2xl tracking-[0.3em] font-mono text-center bg-white"
+            />
+            <button className="px-6 py-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">Send</button>
+          </div>
+        </form>
+      )}
+      {payBlocked && (
+        <div className="rounded-lg border border-red-300 bg-red-50 p-3 space-y-2 text-xs text-red-900">
+          <p>
+            <strong>Do not retry yet.</strong> The robot stopped after pressing Pay on HHR, so money may have been taken. Open
+            HHR &quot;Manage my bookings&quot;: if a ticket for this customer exists, enter its reference below and mark the
+            request ordered; if nothing was bought, allow a retry.
+          </p>
+          <form action={clearPayStageAction}>
+            <input type="hidden" name="id" value={r.id} />
+            <button className="px-3 py-1.5 rounded-lg border border-red-400 bg-white font-bold hover:bg-red-100">
+              I checked HHR — nothing was bought, allow retry
+            </button>
+          </form>
+        </div>
+      )}
+      {r.pay_stage === "declined" && !payBlocked && (
+        <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+          The last card attempt was declined — nothing was bought. You can retry once the card or limit is sorted.
         </p>
       )}
       {r.robot_note && <p className="text-xs text-gray-700 bg-gray-50 border rounded px-3 py-2">{r.robot_note}</p>}
