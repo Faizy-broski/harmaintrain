@@ -101,8 +101,6 @@ export default async function RequestPage({
   const firstTravelers = travelersByLeg.get(first.id) ?? [];
   // Passengers are shown once when both tickets carry the same people, otherwise under each ticket.
   const sharedPassengers = legs.every((l) => sameTravelers(firstTravelers, travelersByLeg.get(l.id) ?? []));
-  // The customer's ticket email covers the whole booking, so it can only go once every ticket is booked.
-  const allReady = legs.filter((l) => l.status !== "cancelled").every((l) => l.status === "ordered" && Boolean(l.hhr_booking_ref));
   const banner = nextStep(
     legs.map((l) => ({
       label: ticketName(l),
@@ -141,6 +139,8 @@ export default async function RequestPage({
 
         <BookingSummary legs={legs} travelersByLeg={travelersByLeg} first={first} isTrip={isTrip} sharedPassengers={sharedPassengers} now={now} />
 
+        <TicketEmailCard legs={legs} isTrip={isTrip} />
+
         {legs.map((leg) => (
           <TicketPanel
             key={leg.id}
@@ -148,9 +148,10 @@ export default async function RequestPage({
             travelers={travelersByLeg.get(leg.id) ?? []}
             isTrip={isTrip}
             showPassengers={!sharedPassengers}
-            allReady={allReady}
           />
         ))}
+
+        <MoreOptions legs={legs} isTrip={isTrip} />
 
         <section className="rounded-xl border border-red-200 bg-red-50/40 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
@@ -404,13 +405,11 @@ function TicketPanel({
   travelers,
   isTrip,
   showPassengers,
-  allReady,
 }: {
   r: RequestRow;
   travelers: TravelerRow[];
   isTrip: boolean;
   showPassengers: boolean;
-  allReady: boolean;
 }) {
   const canCheckSeats = r.status === "new" && r.travel_date >= saudiDateISO();
   const title = isTrip ? (r.leg === "outbound" ? "Departure ticket" : "Return ticket") : "Ticket to buy on HHR";
@@ -461,122 +460,148 @@ function TicketPanel({
       )}
 
       <RobotBlock r={r} />
-      <TicketAndEmailBlock r={r} isTrip={isTrip} allReady={allReady} />
+      <TicketDetailsBlock r={r} />
 
-      <details className={`${SUB} group`}>
-        <summary className="cursor-pointer text-sm font-semibold text-gray-700 hover:text-gray-900">
-          More options: notes, final price, change status
-        </summary>
-        <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-3">
-          <input type="hidden" name="id" value={r.id} />
-          <label className="text-xs">
-            <span className="block mb-1 font-medium text-gray-600">Status</span>
-            <select name="status" defaultValue={r.status} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>{STATUS_LABEL[s]}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs">
-            <span className="block mb-1 font-medium text-gray-600">Final price paid on HHR (SAR)</span>
-            <input name="finalPrice" type="number" step="0.01" min="0" defaultValue={r.final_price ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
-          </label>
-          <label className="text-xs">
-            <span className="block mb-1 font-medium text-gray-600">HHR booking reference</span>
-            <input name="hhrBookingRef" maxLength={60} defaultValue={r.hhr_booking_ref ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
-          </label>
-          <button className="py-2 bg-[#8c6d2f] hover:bg-[#b8923e] text-white font-bold rounded-lg text-sm">Save</button>
-          <label className="text-xs sm:col-span-4">
-            <span className="block mb-1 font-medium text-gray-600">Notes</span>
-            <textarea name="notes" rows={3} maxLength={2000} defaultValue={r.notes ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
-          </label>
-        </form>
-        <p className="text-[11px] text-gray-500 pt-2">
-          Set the status to Booked and enter the HHR reference once the ticket is bought.
-        </p>
-      </details>
     </section>
   );
 }
 
-/** Three clear steps for one ticket: record the HHR reference, upload the ticket PDF, email the customer. */
-function TicketAndEmailBlock({ r, isTrip, allReady }: { r: RequestRow; isTrip: boolean; allReady: boolean }) {
-  const hasRef = r.status === "ordered" && Boolean(r.hhr_booking_ref);
+/** Rarely needed: notes, the price paid on HHR, or changing a ticket's status by hand. */
+function MoreOptions({ legs, isTrip }: { legs: RequestRow[]; isTrip: boolean }) {
+  return (
+    <details className={`${CARD} group`}>
+      <summary className="cursor-pointer text-sm font-semibold text-gray-700 hover:text-gray-900">
+        More options: notes, price paid on HHR, cancel or reopen a ticket
+      </summary>
+      <div className="space-y-6 pt-4">
+        {legs.map((r) => (
+          <form key={r.id} action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="hhrBookingRef" value={r.hhr_booking_ref ?? ""} />
+            <div className="sm:col-span-4 text-sm font-bold text-gray-900">
+              {isTrip ? (r.leg === "outbound" ? "Departure ticket" : "Return ticket") : "Ticket"} <span className="font-mono text-xs text-gray-500">{r.reference}</span>
+            </div>
+            <label className="text-xs">
+              <span className="block mb-1 font-medium text-gray-600">Status</span>
+              <select name="status" defaultValue={r.status} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
+                {STATUSES.map((st) => (
+                  <option key={st} value={st}>{STATUS_LABEL[st]}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs">
+              <span className="block mb-1 font-medium text-gray-600">Price paid on HHR (SAR)</span>
+              <input name="finalPrice" type="number" step="0.01" min="0" defaultValue={r.final_price ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
+            </label>
+            <span className="hidden sm:block" />
+            <button className="py-2 bg-[#8c6d2f] hover:bg-[#b8923e] text-white font-bold rounded-lg text-sm">Save</button>
+            <label className="text-xs sm:col-span-4">
+              <span className="block mb-1 font-medium text-gray-600">Notes</span>
+              <textarea name="notes" rows={2} maxLength={2000} defaultValue={r.notes ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
+            </label>
+          </form>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** What the operator does per ticket: type the HHR reference, drop in the ticket PDF. Nothing else. */
+function TicketDetailsBlock({ r }: { r: RequestRow }) {
+  const booked = r.status === "ordered" && Boolean(r.hhr_booking_ref);
   const hasPdf = Boolean(r.ticket_file);
-  const sent = Boolean(r.email_ticket_at);
-  const canSend = hasRef && allReady;
-  const whyNot = !hasRef
-    ? "Add the HHR booking reference first (step 1)."
-    : !allReady
-      ? "The other ticket isn't booked yet. The customer gets one email for the whole round trip once both are booked."
-      : "";
   return (
     <div className={SUB}>
-      <h3 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Finish this ticket</h3>
-
-      <Step n={1} done={hasRef} title="Record the HHR booking reference">
-        <form action={markTicketBookedAction} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="id" value={r.id} />
-          <input
-            name="hhrBookingRef"
-            defaultValue={r.hhr_booking_ref ?? ""}
-            maxLength={60}
-            required
-            placeholder="e.g. HHR12345"
-            aria-label="HHR booking reference"
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono w-56"
-          />
-          <button className="px-4 py-2 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-sm font-bold">
-            {hasRef ? "Update reference" : "Mark as booked"}
-          </button>
-        </form>
-        {!hasRef && <p className="text-xs text-gray-500">Once you have bought this ticket on sar.hhr.sa, type its reference here. This marks the ticket as Booked.</p>}
-      </Step>
-
-      <Step n={2} done={hasPdf} title="Upload the ticket PDF (optional, attached to the customer's email)">
-        <TicketUpload id={r.id} hasFile={hasPdf} />
-      </Step>
-
-      <Step n={3} done={sent} title="Email the ticket to the customer">
-        <div className="flex flex-wrap items-center gap-3">
-          <form action={resendTicketEmailAction}>
+      <h3 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">After you book it on HHR</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+            HHR booking reference
+            {booked && <span className="text-emerald-700 text-xs font-bold">✓ saved</span>}
+          </div>
+          <form action={markTicketBookedAction} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="id" value={r.id} />
-            <button
-              disabled={!canSend}
-              className="px-4 py-2 rounded-lg bg-[#006c35] hover:bg-[#059669] disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-bold"
-            >
-              {sent ? "Resend ticket email" : "Send ticket email now"}
-            </button>
+            <input
+              name="hhrBookingRef"
+              defaultValue={r.hhr_booking_ref ?? ""}
+              maxLength={60}
+              required
+              placeholder="e.g. HHR12345"
+              aria-label="HHR booking reference"
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono w-48"
+            />
+            <button className="px-4 py-2 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-sm font-bold">{booked ? "Update" : "Save"}</button>
           </form>
-          <span className="text-xs text-gray-600">
-            {sent ? <span className="text-emerald-700 font-semibold">Sent {sentAt(r.email_ticket_at)}</span> : whyNot || "Ready to send."}
-          </span>
+          {!booked && <p className="text-xs text-gray-500">Saving it marks this ticket as Booked.</p>}
         </div>
-        {!sent && canSend && (
-          <p className="text-xs text-gray-500">It also goes out by itself about 5 minutes after the last ticket is booked, or right away if a PDF has been uploaded.</p>
-        )}
-        {isTrip && !sent && <p className="text-xs text-gray-500">One email covers both tickets and attaches each ticket PDF that has been uploaded.</p>}
-      </Step>
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-gray-900">
+            Ticket PDF <span className="text-xs font-normal text-gray-500">(optional, attached to the customer&apos;s email)</span>
+          </div>
+          <TicketUpload id={r.id} hasFile={hasPdf} />
+        </div>
+      </div>
     </div>
   );
 }
 
-function Step({ n, done, title, children }: { n: number; done: boolean; title: string; children: React.ReactNode }) {
+/** One place, one button, for emailing the customer their ticket(s). */
+function TicketEmailCard({ legs, isTrip }: { legs: RequestRow[]; isTrip: boolean }) {
+  const live = legs.filter((l) => l.status !== "cancelled");
+  const allReady = live.length > 0 && live.every((l) => l.status === "ordered" && Boolean(l.hhr_booking_ref));
+  const first = legs[0];
+  const sent = first.email_ticket_at;
+  const missing = live.filter((l) => !(l.status === "ordered" && l.hhr_booking_ref));
+  const what = isTrip ? "tickets" : "ticket";
+  const legName = (l: RequestRow) => (isTrip ? (l.leg === "outbound" ? "Departure" : "Return") : "Ticket");
   return (
-    <div className="flex gap-3">
-      <span
-        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-          done ? "bg-emerald-600 text-white" : "bg-gray-200 text-gray-600"
-        }`}
-        aria-label={done ? "done" : "to do"}
-      >
-        {done ? "✓" : n}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="text-sm font-semibold text-gray-900">{title}</div>
-        {children}
+    <section className={`${CARD} space-y-3`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-gray-900">Email the {what} to the customer</h2>
+          <p className="text-xs text-gray-500">
+            {isTrip ? "One email with both tickets (and their PDFs, if uploaded)" : "One email with the ticket (and its PDF, if uploaded)"} to {first.contact_email}, with a copy to{" "}
+            {SITE_MAIL[first.site].address}.
+          </p>
+        </div>
+        <form action={resendTicketEmailAction}>
+          <input type="hidden" name="id" value={first.id} />
+          <button
+            disabled={!allReady}
+            className="px-5 py-2.5 rounded-lg bg-[#006c35] hover:bg-[#059669] disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-bold"
+          >
+            {sent ? `Resend the ${what}` : `Send the ${what} now`}
+          </button>
+        </form>
       </div>
-    </div>
+      <ul className="text-sm space-y-1">
+        {live.map((l) => {
+          const ok = l.status === "ordered" && Boolean(l.hhr_booking_ref);
+          return (
+            <li key={l.id} className="flex flex-wrap items-center gap-x-2">
+              <span className={ok ? "text-emerald-600 font-bold" : "text-gray-400 font-bold"}>{ok ? "✓" : "○"}</span>
+              <span className="font-semibold">{legName(l)}:</span>
+              {ok ? (
+                <span className="text-gray-700">
+                  booked, reference <span className="font-mono">{l.hhr_booking_ref}</span> · PDF {l.ticket_file ? "uploaded" : "not uploaded"}
+                </span>
+              ) : (
+                <span className="text-amber-800">not booked yet. Enter its HHR reference in the {legName(l).toLowerCase()} ticket below.</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {sent ? (
+        <p className="text-sm text-emerald-700 font-semibold">✓ Sent to the customer {sentAt(sent)}</p>
+      ) : (
+        <p className="text-xs text-gray-500">
+          {allReady
+            ? "Ready. It also goes out by itself about 5 minutes after the last ticket was booked (right away if a PDF is uploaded)."
+            : `The button turns on once ${missing.length > 1 ? "both tickets are" : "the ticket is"} booked.`}
+        </p>
+      )}
+    </section>
   );
 }
 
