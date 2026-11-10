@@ -8,11 +8,12 @@ import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, SITE_MAIL, robotEnabled } from "@/lib/site";
 import { mailConfigured } from "@/lib/mail";
-import { checkPaymentAction, clearPayStageAction, refundRequestAction, submitOtpAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
+import { checkPaymentAction, clearPayStageAction, markTicketBookedAction, refundRequestAction, submitOtpAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
 import LiveSeats from "./LiveSeats";
+import TicketUpload from "./TicketUpload";
 import AdminHeader from "../../AdminHeader";
 import DeleteBookingButton from "../../DeleteBookingButton";
 import {
@@ -86,8 +87,8 @@ export default async function RequestPage({
   // A booking belongs to the website it was made on; the other website's admin can't open it.
   if (!r || r.site !== siteFromHeaders(await headers())) notFound();
 
-  const { saved, refundError, paymentCheck, ticket, mail, deleteError, otp } = await searchParams;
-  const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : typeof otp === "string" ? `otp-${otp}` : ""];
+  const { saved, refundError, paymentCheck, ticket, mail, deleteError, otp, ref } = await searchParams;
+  const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : typeof otp === "string" ? `otp-${otp}` : typeof ref === "string" ? `ref-${ref}` : ""];
   const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
   const now = nowMs();
 
@@ -100,6 +101,8 @@ export default async function RequestPage({
   const firstTravelers = travelersByLeg.get(first.id) ?? [];
   // Passengers are shown once when both tickets carry the same people, otherwise under each ticket.
   const sharedPassengers = legs.every((l) => sameTravelers(firstTravelers, travelersByLeg.get(l.id) ?? []));
+  // The customer's ticket email covers the whole booking, so it can only go once every ticket is booked.
+  const allReady = legs.filter((l) => l.status !== "cancelled").every((l) => l.status === "ordered" && Boolean(l.hhr_booking_ref));
   const banner = nextStep(
     legs.map((l) => ({
       label: ticketName(l),
@@ -145,6 +148,7 @@ export default async function RequestPage({
             travelers={travelersByLeg.get(leg.id) ?? []}
             isTrip={isTrip}
             showPassengers={!sharedPassengers}
+            allReady={allReady}
           />
         ))}
 
@@ -400,11 +404,13 @@ function TicketPanel({
   travelers,
   isTrip,
   showPassengers,
+  allReady,
 }: {
   r: RequestRow;
   travelers: TravelerRow[];
   isTrip: boolean;
   showPassengers: boolean;
+  allReady: boolean;
 }) {
   const canCheckSeats = r.status === "new" && r.travel_date >= saudiDateISO();
   const title = isTrip ? (r.leg === "outbound" ? "Departure ticket" : "Return ticket") : "Ticket to buy on HHR";
@@ -455,11 +461,11 @@ function TicketPanel({
       )}
 
       <RobotBlock r={r} />
-      <TicketAndEmailBlock r={r} />
+      <TicketAndEmailBlock r={r} isTrip={isTrip} allReady={allReady} />
 
       <details className={`${SUB} group`}>
         <summary className="cursor-pointer text-sm font-semibold text-gray-700 hover:text-gray-900">
-          Booked it yourself, or need to add a note? Record this ticket manually
+          More options: notes, final price, change status
         </summary>
         <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-3">
           <input type="hidden" name="id" value={r.id} />
@@ -493,44 +499,83 @@ function TicketPanel({
   );
 }
 
-/** The HHR reference, the ticket PDF and the customer's ticket email for one ticket. */
-function TicketAndEmailBlock({ r }: { r: RequestRow }) {
-  const ready = r.status === "ordered" && Boolean(r.hhr_booking_ref);
+/** Three clear steps for one ticket: record the HHR reference, upload the ticket PDF, email the customer. */
+function TicketAndEmailBlock({ r, isTrip, allReady }: { r: RequestRow; isTrip: boolean; allReady: boolean }) {
+  const hasRef = r.status === "ordered" && Boolean(r.hhr_booking_ref);
+  const hasPdf = Boolean(r.ticket_file);
+  const sent = Boolean(r.email_ticket_at);
+  const canSend = hasRef && allReady;
+  const whyNot = !hasRef
+    ? "Add the HHR booking reference first (step 1)."
+    : !allReady
+      ? "The other ticket isn't booked yet. The customer gets one email for the whole round trip once both are booked."
+      : "";
   return (
     <div className={SUB}>
-      <h3 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">HHR reference, ticket and customer email</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-        <div>
-          <span className="text-gray-500 text-xs">HHR booking reference: </span>
-          {r.hhr_booking_ref ? <span className="font-mono font-semibold">{r.hhr_booking_ref}</span> : <span className="text-gray-400">not recorded yet</span>}
-        </div>
-        <div>
-          <span className="text-gray-500 text-xs">Ticket email to the customer: </span>
-          {r.email_ticket_at ? <span className="text-emerald-700 font-semibold">sent {sentAt(r.email_ticket_at)}</span> : <span className="text-gray-400">not sent yet</span>}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <form action={`/admin/requests/${r.id}/ticket`} method="post" encType="multipart/form-data" className="flex flex-wrap items-center gap-2 text-xs">
-          <label>
-            <span className="block mb-1 font-medium text-gray-600">Ticket PDF (attached to the customer&apos;s email)</span>
-            <input type="file" name="ticket" accept="application/pdf" required className="text-xs" />
-          </label>
-          <button className="px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 font-bold">Upload</button>
-          {r.ticket_file && (
-            <a href={`/admin/requests/${r.id}/ticket`} target="_blank" rel="noreferrer" className="underline text-[#006c35]">View uploaded ticket</a>
-          )}
-        </form>
-        <form action={resendTicketEmailAction}>
+      <h3 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Finish this ticket</h3>
+
+      <Step n={1} done={hasRef} title="Record the HHR booking reference">
+        <form action={markTicketBookedAction} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={r.id} />
-          <button disabled={!ready} className="px-3 py-2 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] disabled:opacity-40 text-white font-bold text-xs">
-            {r.email_ticket_at ? "Resend ticket email" : "Send ticket email now"}
+          <input
+            name="hhrBookingRef"
+            defaultValue={r.hhr_booking_ref ?? ""}
+            maxLength={60}
+            required
+            placeholder="e.g. HHR12345"
+            aria-label="HHR booking reference"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono w-56"
+          />
+          <button className="px-4 py-2 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-sm font-bold">
+            {hasRef ? "Update reference" : "Mark as booked"}
           </button>
         </form>
+        {!hasRef && <p className="text-xs text-gray-500">Once you have bought this ticket on sar.hhr.sa, type its reference here. This marks the ticket as Booked.</p>}
+      </Step>
+
+      <Step n={2} done={hasPdf} title="Upload the ticket PDF (optional, attached to the customer's email)">
+        <TicketUpload id={r.id} hasFile={hasPdf} />
+      </Step>
+
+      <Step n={3} done={sent} title="Email the ticket to the customer">
+        <div className="flex flex-wrap items-center gap-3">
+          <form action={resendTicketEmailAction}>
+            <input type="hidden" name="id" value={r.id} />
+            <button
+              disabled={!canSend}
+              className="px-4 py-2 rounded-lg bg-[#006c35] hover:bg-[#059669] disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-bold"
+            >
+              {sent ? "Resend ticket email" : "Send ticket email now"}
+            </button>
+          </form>
+          <span className="text-xs text-gray-600">
+            {sent ? <span className="text-emerald-700 font-semibold">Sent {sentAt(r.email_ticket_at)}</span> : whyNot || "Ready to send."}
+          </span>
+        </div>
+        {!sent && canSend && (
+          <p className="text-xs text-gray-500">It also goes out by itself about 5 minutes after the last ticket is booked, or right away if a PDF has been uploaded.</p>
+        )}
+        {isTrip && !sent && <p className="text-xs text-gray-500">One email covers both tickets and attaches each ticket PDF that has been uploaded.</p>}
+      </Step>
+    </div>
+  );
+}
+
+function Step({ n, done, title, children }: { n: number; done: boolean; title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <span
+        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+          done ? "bg-emerald-600 text-white" : "bg-gray-200 text-gray-600"
+        }`}
+        aria-label={done ? "done" : "to do"}
+      >
+        {done ? "✓" : n}
+      </span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="text-sm font-semibold text-gray-900">{title}</div>
+        {children}
       </div>
-      <p className="text-[11px] text-gray-500">
-        The ticket email goes out by itself about 5 minutes after this ticket is marked Booked with its HHR reference (right away if the PDF is
-        uploaded first).
-      </p>
     </div>
   );
 }
@@ -543,7 +588,8 @@ const EMAIL_NOTICE: Record<string, { text: string; tone: string }> = {
   "otp-sent": { text: "Code passed to the robot — it is entering it at HHR now.", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   "otp-none": { text: "The robot isn't waiting for a code any more (it may have timed out). Nothing was sent.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
   "otp-invalid": { text: "A code is 4 to 8 digits.", tone: "border-red-200 bg-red-50 text-red-800" },
-  "mail-notready": { text: "Mark the ticket Booked and enter the HHR booking reference first.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+  "mail-notready": { text: "Not yet: every ticket must be marked Booked with its HHR reference before the customer's ticket email can be sent.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+  "ref-missing": { text: "Enter the HHR booking reference first.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
 };
 
 /** The sar.hhr.sa booking robot panel (flip to false to hide it). */

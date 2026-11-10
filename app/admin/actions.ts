@@ -96,6 +96,21 @@ export async function updateRequestAction(formData: FormData) {
   redirect(`/admin/requests/${id}?saved=1`);
 }
 
+/** One-step "I booked this ticket on HHR": records its reference and marks it ordered, then stays on the
+ * page (the full status form sends you back to the list, which is awkward for a round trip's second ticket). */
+export async function markTicketBookedAction(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const row = getRequest(id);
+  if (!row || row.site !== siteFromHeaders(await headers())) redirect("/admin");
+  const ref = String(formData.get("hhrBookingRef") ?? "").trim().slice(0, 60);
+  if (!ref) redirect(`/admin/requests/${id}?ref=missing`);
+  updateRequest(id, { status: "ordered", finalPrice: row.final_price, hhrBookingRef: ref, notes: row.notes });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/requests/${id}?saved=1`);
+}
+
 /** Refunds a paid request via Stripe (and its round-trip sibling, since they were charged together). */
 export async function refundRequestAction(formData: FormData) {
   await requireAdmin();
@@ -137,6 +152,9 @@ export async function resendTicketEmailAction(formData: FormData) {
   if (!Number.isInteger(id) || id <= 0) return;
   const row = getRequest(id);
   if (!row || row.status !== "ordered" || !row.hhr_booking_ref) redirect(`/admin/requests/${id}?mail=notready`);
+  // One ticket email covers a whole round trip, so every ticket still going ahead must be booked first.
+  const live = getTripRequests(row.trip_group ?? row.reference).filter((r) => r.status !== "cancelled");
+  if (live.some((r) => r.status !== "ordered" || !r.hhr_booking_ref)) redirect(`/admin/requests/${id}?mail=notready`);
   const sent = await resendTicketEmail(row.trip_group ?? row.reference);
   revalidatePath("/admin", "layout");
   redirect(`/admin/requests/${id}?mail=${sent ? "sent" : "failed"}`);

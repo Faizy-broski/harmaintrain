@@ -23,7 +23,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (!(await isAdmin())) return new NextResponse("Unauthorized", { status: 401 });
   const id = Number((await ctx.params).id);
   const row = getRequest(id);
-  const back = (q: string) => NextResponse.redirect(new URL(`/admin/requests/${id}?${q}`, req.headers.get("x-forwarded-host") ? `https://${req.headers.get("x-forwarded-host")}` : req.url), 303);
+  const wantsJson = new URL(req.url).searchParams.get("json") === "1";
+  const back = (q: string) => wantsJson ? NextResponse.json({ result: q.replace(/^ticket=/, "") }) : NextResponse.redirect(new URL(`/admin/requests/${id}?${q}`, req.headers.get("x-forwarded-host") ? `https://${req.headers.get("x-forwarded-host")}` : req.url), 303);
   if (!row) return new NextResponse("Not found", { status: 404 });
 
   const file = (await req.formData()).get("ticket");
