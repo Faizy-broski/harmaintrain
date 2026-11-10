@@ -229,9 +229,38 @@ function locateInPage(kind, rules) {
   return null;
 }
 
+// HHR's card form is Mastercard's hosted fields: the number, CVV, expiry month and expiry year are each
+// their own iframe (".../role/number/inputField.do"), and every one of those pages carries stray copies
+// of the other inputs. So where a frame names its role in its URL, that role — not the field names —
+// decides what the frame is for.
+const GATEWAY_ROLES = { number: "number", cvv: "securityCode", month: "expiryMonth", year: "expiryYear" };
+const gatewayRoleOf = (frame) => /\/role\/(number|securityCode|expiryMonth|expiryYear)\/inputField/.exec(frame.url())?.[1] ?? null;
+
+async function findGatewayControl(page, kind) {
+  const role = GATEWAY_ROLES[kind];
+  if (!role) return null;
+  for (const frame of page.frames()) {
+    if (gatewayRoleOf(frame) !== role) continue;
+    const el = await frame.$(`input#${role}`).catch(() => null);
+    if (!el) continue;
+    const ok = await el.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && !e.disabled && !e.readOnly;
+    });
+    if (ok) return { frame, el, kind };
+    await el.dispose().catch(() => {});
+  }
+  return null;
+}
+
 async function findControl(page, kind) {
+  const viaGateway = await findGatewayControl(page, kind);
+  if (viaGateway) return viaGateway;
   const rules = Object.fromEntries(Object.entries(FIELD_RULES).map(([k, v]) => [k, { match: { source: v.match.source, flags: v.match.flags }, not: { source: v.not.source, flags: v.not.flags } }]));
   for (const frame of page.frames()) {
+    // A gateway frame is only ever used for its own role (handled above), never for a stray copy.
+    if (GATEWAY_ROLES[kind] && gatewayRoleOf(frame)) continue;
+    if (!GATEWAY_ROLES[kind] && gatewayRoleOf(frame)) continue;
     const handle = await frame.evaluateHandle(locateInPage, kind, rules).catch(() => null);
     const el = handle?.asElement();
     if (el) return { frame, el, kind };
@@ -245,7 +274,7 @@ async function allText(page) {
   return parts.join(" ").replace(/\s+/g, " ");
 }
 
-const PAY_BUTTON = /^(pay|pay now|confirm( and pay| payment)?|submit payment|complete (payment|purchase)|ادفع|دفع|تأكيد الدفع)$/i;
+const PAY_BUTTON = /^(pay(?: now)?(?:\s*\S{0,3}\s*[\d,]+(?:\.\d{2})?)?|confirm( and pay| payment)?|submit payment|complete (payment|purchase)|ادفع|دفع|تأكيد الدفع)$/i;
 const NOT_PAY = /cancel|back|resend|إلغاء|رجوع/i;
 
 async function findButton(page, textRe, notRe = NOT_PAY) {
@@ -360,6 +389,11 @@ async function setControl(page, kind, value, { digits = false } = {}) {
       return true;
     }, value);
     return ok ? null : `${kind} option not found`;
+  }
+  if (kind === "year") {
+    // The gateway's year box is "yy" (2 characters); other forms take all four digits.
+    const max = await c.el.evaluate((e) => e.maxLength);
+    if (max > 0 && max <= 2) value = String(value).slice(-2);
   }
   for (let attempt = 0; attempt < 2; attempt++) {
     await c.el.click({ clickCount: 3 }).catch(() => {});
