@@ -23,7 +23,7 @@ import {
   type RequestStatus,
 } from "@/lib/db";
 import { expireOpenSessions, refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
-import { deleteTicketPdf, resendTicketEmail } from "@/lib/mail";
+import { RESEND_COOLDOWN_MS, deleteTicketPdf, resendTicketEmail } from "@/lib/mail";
 import { siteFromHeaders } from "@/lib/site";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
@@ -155,9 +155,13 @@ export async function resendTicketEmailAction(formData: FormData) {
   // One ticket email covers a whole round trip, so every ticket still going ahead must be booked first.
   const live = getTripRequests(row.trip_group ?? row.reference).filter((r) => r.status !== "cancelled");
   if (live.some((r) => r.status !== "ordered" || !r.hhr_booking_ref)) redirect(`/admin/requests/${id}?mail=notready`);
+  const lastSent = row.email_ticket_at ? Date.parse(row.email_ticket_at) : null;
+  if (lastSent !== null && Date.now() - lastSent < RESEND_COOLDOWN_MS) redirect(`/admin/requests/${id}?mail=recent`);
   const sent = await resendTicketEmail(row.trip_group ?? row.reference);
   revalidatePath("/admin", "layout");
-  redirect(`/admin/requests/${id}?mail=${sent ? "sent" : "failed"}`);
+  // A second click that lost the race to the first finds the email already claimed: that is still "sent".
+  const delivered = sent || Boolean(getRequest(id)?.email_ticket_at);
+  redirect(`/admin/requests/${id}?mail=${delivered ? "sent" : "failed"}`);
 }
 
 /** Permanently deletes a request (both legs of a round trip) — for clearing out test bookings. A paid

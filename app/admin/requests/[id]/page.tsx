@@ -14,6 +14,7 @@ import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
 import LiveSeats from "./LiveSeats";
 import TicketUpload from "./TicketUpload";
+import SendTicketButton from "./SendTicketButton";
 import AdminHeader from "../../AdminHeader";
 import DeleteBookingButton from "../../DeleteBookingButton";
 import {
@@ -566,12 +567,11 @@ function TicketEmailCard({ legs, isTrip }: { legs: RequestRow[]; isTrip: boolean
         </div>
         <form action={resendTicketEmailAction}>
           <input type="hidden" name="id" value={first.id} />
-          <button
+          <SendTicketButton
             disabled={!allReady}
-            className="px-5 py-2.5 rounded-lg bg-[#006c35] hover:bg-[#059669] disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-bold"
-          >
-            {sent ? `Resend the ${what}` : `Send the ${what} now`}
-          </button>
+            label={sent ? `Resend the ${what}` : `Send the ${what} now`}
+            confirmText={sent ? `The customer already received this email (${sentAt(sent)}). Send it again?` : undefined}
+          />
         </form>
       </div>
       <ul className="text-sm space-y-1">
@@ -614,6 +614,7 @@ const EMAIL_NOTICE: Record<string, { text: string; tone: string }> = {
   "otp-none": { text: "The robot isn't waiting for a code any more (it may have timed out). Nothing was sent.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
   "otp-invalid": { text: "A code is 4 to 8 digits.", tone: "border-red-200 bg-red-50 text-red-800" },
   "mail-notready": { text: "Not yet: every ticket must be marked Booked with its HHR reference before the customer's ticket email can be sent.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+  "mail-recent": { text: "That email was only just sent. Wait a couple of minutes before sending it again.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
   "ref-missing": { text: "Enter the HHR booking reference first.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
 };
 

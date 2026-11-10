@@ -199,9 +199,20 @@ export function sendDueTicketEmails(): Promise<void> {
   return run;
 }
 
-/** Admin "Resend ticket email": sends again regardless of the sent flag and records it. */
+/**
+ * Admin "Send / Resend ticket email". The first send goes through the same one-time claim as the
+ * automatic job, so a double click (or the timer firing at the same moment) can never email the customer
+ * twice. A deliberate resend is allowed, but not within two minutes of the last one.
+ */
 export async function resendTicketEmail(tripRef: string): Promise<boolean> {
+  const rows = getTripRequests(tripRef);
+  const lastSent = rows.map((r) => r.email_ticket_at).filter((t): t is string => Boolean(t)).sort().pop();
+  if (!lastSent) return sendTripEmail(tripRef, "ticket");
+  if (Date.now() - Date.parse(lastSent) < RESEND_COOLDOWN_MS) return false;
   const ok = await sendTripEmail(tripRef, "ticket", { force: true });
   if (ok) claimEmail(tripRef, "ticket");
   return ok;
 }
+
+/** How soon after a ticket email another deliberate resend is allowed. */
+export const RESEND_COOLDOWN_MS = 2 * 60_000;
