@@ -739,7 +739,24 @@ log("PAYMENT PAGE REACHED.");
 
 // Select the card network (Mastercard/Visa/mada) only — this does not touch the card number, CVV,
 // expiry or OTP, and does not click Pay. Those stay entirely yours, same as always.
-const methodPicked = await page.evaluate(() => {
+// HHR's payment page keeps redirecting/re-rendering for a moment after it first shows; a page.evaluate
+// that lands in the middle of that fails with "Execution context was destroyed". Let the page settle
+// and try again instead of crashing the whole booking.
+async function retryAfterNavigation(fn, tries = 6) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tries || !/context was destroyed|navigation|detached|Target closed/i.test(String(e?.message ?? e))) throw e;
+      await sleep(1500);
+      await page.waitForNetworkIdle({ idleTime: 800, timeout: 10000 }).catch(() => {});
+    }
+  }
+}
+
+await sleep(2500);
+await page.waitForNetworkIdle({ idleTime: 800, timeout: 10000 }).catch(() => {});
+const methodPicked = await retryAfterNavigation(() => page.evaluate(() => {
   // At this point in the flow HHR shows exactly one radio: the card-network choice above the (still
   // empty) card number/CVV/expiry fields — no other radio exists on the payment page before it.
   const visible = (el) => {
@@ -752,7 +769,7 @@ const methodPicked = await page.evaluate(() => {
   const target = r.closest(".ui-radiobutton")?.querySelector(".ui-radiobutton-box") ?? r;
   target.click();
   return true;
-});
+}));
 if (methodPicked) {
   await sleep(500);
   await shot("payment-method-selected");
@@ -782,7 +799,7 @@ if (AUTOPAY === "off") {
   if (!confirmation) await stop("no confirmation seen within 15 minutes (payment not completed?) — the seat hold will expire on HHR's side");
 } else {
   // ---- the robot reads (shadow) or fills and pays (on) the card form ----------------------------
-  const form = await inspectPaymentForm(page);
+  const form = await retryAfterNavigation(() => inspectPaymentForm(page));
   log(`Card form check — ${form.summary}`);
   if (AUTOPAY === "shadow") {
     const note = form.ok
