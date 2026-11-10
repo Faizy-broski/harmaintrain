@@ -1,11 +1,10 @@
-import { Suspense, cache } from "react";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { siteFromHeaders } from "@/lib/site";
 import { getRequest, getTripRequests, getWaitingOtp, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
 import { legTotal } from "@/lib/hhr/pricing";
-import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, SITE_MAIL, robotEnabled } from "@/lib/site";
@@ -14,6 +13,7 @@ import { checkPaymentAction, clearPayStageAction, refundRequestAction, submitOtp
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
+import LiveSeats from "./LiveSeats";
 import AdminHeader from "../../AdminHeader";
 import DeleteBookingButton from "../../DeleteBookingButton";
 import { DOC_TYPES, PAYMENT_LABEL, STATION_NAMES, STATUSES, dmy, nowMs, timeAgo, urgencyOf } from "../../format";
@@ -23,30 +23,6 @@ export const metadata = { title: "Request" };
 const labelOf = (kind: string) => (kind === "adult" ? "Adult" : kind === "child" ? "Child" : "Infant");
 
 const genderOf = (g: string) => (g === "male" ? "Male" : g === "female" ? "Female" : g);
-
-/** Live (uncached) HHR seat count for this request's train and class. */
-async function LiveSeats({ r }: { r: RequestRow }) {
-  let seats: number | null | undefined;
-  try {
-    const { trains } = await fetchTimetable(r.from_station, r.to_station, r.travel_date);
-    seats = trains.find((t) => t.trainNumber === r.train_number)?.seats[r.travel_class];
-  } catch {
-    return <span className="text-amber-700">Could not check (HHR unreachable)</span>;
-  }
-  if (seats === undefined) {
-    return <span className="text-red-700 font-semibold">Train {r.train_number} is not listed by HHR for this date</span>;
-  }
-  if (seats === null) return <span className="text-amber-700">HHR shows no seat count</span>;
-  const short = seats < r.seats;
-  return (
-    <span
-      className={short ? "text-red-700 font-semibold" : "text-emerald-700 font-semibold"}
-      title="Total across all coaches of this class, not one coach"
-    >
-      {seats} left (all coaches) {short ? `— this request needs ${r.seats}` : `— enough for ${r.seats}`}
-    </span>
-  );
-}
 
 // Plain text for pasting into HHR's booking form.
 const travelerText = (r: RequestRow, travelers: TravelerRow[]) =>
@@ -291,14 +267,7 @@ function LegBlock({ r, travelers, now, isTrip }: { r: RequestRow; travelers: Tra
             </>
           )}
           {canCheckSeats && (
-            <Item
-              label="HHR seats right now (this class)"
-              value={
-                <Suspense fallback={<span className="text-gray-400">Checking HHR…</span>}>
-                  <LiveSeats r={r} />
-                </Suspense>
-              }
-            />
+            <Item label="HHR seats right now (this class)" value={<LiveSeats id={r.id} />} />
           )}
         </dl>
       </section>
