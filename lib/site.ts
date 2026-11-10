@@ -50,3 +50,15 @@ export const SITE_MAIL: Record<Site, SiteMail> = {
     theme: { header: "#1c1710", accent: "#8c6d2f", gold: "#d9b45a", tint: "#faf6ea" },
   },
 };
+
+/** Sites showing a "Coming soon" page instead of the booking pages (env COMING_SOON_SITES, comma-separated;
+ * default harmaintrains; set it empty to open every site). Only an exact match on the site's own
+ * domain counts, so localhost and the bare IP keep working for development. */
+export function comingSoonSites(): Site[] {
+  return (process.env.COMING_SOON_SITES ?? "harmaintrains").split(",").map((s) => s.trim()).filter(isSite);
+}
+
+export function isComingSoonHost(hostHeader: string | null | undefined): boolean {
+  const host = (hostHeader ?? "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+  return comingSoonSites().some((site) => SITE_HOSTS[site].includes(host));
+}
