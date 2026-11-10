@@ -524,10 +524,40 @@ export async function payWithCard(ctx, card) {
   if (problem) return { state: "form", note: `card form not filled: ${problem}` };
   log("Card details entered and read back OK.");
 
+  // The gateway's fields validate in the background after the last keystroke, and a click that lands
+  // before that finishes is ignored (a live run showed Pay doing nothing when pressed 0.05 s after the
+  // last digit). Leave the last field the way a person would, then give the form time to settle.
+  await page.keyboard.press("Tab").catch(() => {});
+  await sleep(2500);
+
   const pay = await findButton(page, PAY_BUTTON);
   if (pay.length !== 1) return { state: "form", note: `expected exactly one Pay button, found ${pay.length}` };
 
+  // What happens after the click, recorded without any page content: request addresses and status codes,
+  // any new window the page opens, and page errors with all digits masked.
+  const trace = { network: [], newWindows: [], pageErrors: [] };
+  const short = (u) => {
+    try {
+      const x = new URL(u);
+      return x.origin + x.pathname;
+    } catch {
+      return String(u).slice(0, 80);
+    }
+  };
+  page.on("response", (res) => {
+    const kind = res.request().resourceType();
+    if (["xhr", "fetch", "document"].includes(kind) && trace.network.length < 60) trace.network.push(`${res.request().method()} ${short(res.url())} -> ${res.status()}`);
+  });
+  page.browser().on("targetcreated", (t) => {
+    if (trace.newWindows.length < 10) trace.newWindows.push(`${t.type()} ${short(t.url())}`);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error" && trace.pageErrors.length < 15) trace.pageErrors.push(m.text().replace(/\d/g, "#").slice(0, 160));
+  });
+
   ctx.markStage("pay_started"); // BEFORE the click: from now on a crash must not lead to a second payment
+  await pay[0].el.hover().catch(() => {});
+  await sleep(400);
   await pay[0].el.click();
   log("Pay pressed.");
 
@@ -590,7 +620,7 @@ export async function payWithCard(ctx, card) {
     if (ctx.saveDiagnostic && dumps < 2 && Date.now() >= nextDump) {
       dumps += 1;
       nextDump = Date.now() + 120_000;
-      ctx.saveDiagnostic(await describeWaitingPage(page).catch((e) => [{ error: String(e?.message ?? e) }]), dumps);
+      ctx.saveDiagnostic({ ...trace, frames: await describeWaitingPage(page).catch((e) => [{ error: String(e?.message ?? e) }]) }, dumps);
     }
     await sleep(1000);
   }
