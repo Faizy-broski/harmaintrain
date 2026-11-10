@@ -299,6 +299,45 @@ export async function inspectPaymentForm(page) {
   return { ok: required.length === 0, found, missing, summary: `found: ${found.join(", ") || "nothing"}; missing: ${missing.join(", ") || "nothing"}` };
 }
 
+/**
+ * What the payment page is made of — frames, input fields (type/name/id/placeholder only, never what
+ * is typed in them) and button labels — so a card form that isn't recognised can be diagnosed.
+ * Contains no personal data and no card data.
+ */
+export async function describePaymentPage(page) {
+  const out = [];
+  for (const frame of page.frames()) {
+    let url = frame.url();
+    try {
+      const u = new URL(url);
+      url = u.origin + u.pathname;
+    } catch {}
+    const info = await frame
+      .evaluate(() => {
+        const visible = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        };
+        const attr = (el, ...names) => Object.fromEntries(names.map((n) => [n, el.getAttribute(n)]).filter(([, v]) => v));
+        return {
+          inputs: [...document.querySelectorAll("input,select,textarea")]
+            .filter((e) => e.type !== "hidden")
+            .map((e) => ({ tag: e.tagName.toLowerCase(), visible: visible(e), ...attr(e, "type", "name", "id", "placeholder", "autocomplete", "maxlength", "aria-label") }))
+            .slice(0, 40),
+          buttons: [...document.querySelectorAll("button,a.btn,input[type=submit],input[type=button],[role=button]")]
+            .filter(visible)
+            .map((e) => (e.innerText || e.value || e.getAttribute("aria-label") || "").trim().slice(0, 40))
+            .filter(Boolean)
+            .slice(0, 30),
+          iframes: [...document.querySelectorAll("iframe")].map((e) => e.getAttribute("src") ?? "").slice(0, 10),
+        };
+      })
+      .catch((e) => ({ error: String(e?.message ?? e).slice(0, 120) }));
+    out.push({ frame: url, ...info });
+  }
+  return out;
+}
+
 /** The total HHR shows on the payment page, if it can be read. */
 export async function readPaymentTotal(page) {
   const text = await allText(page);

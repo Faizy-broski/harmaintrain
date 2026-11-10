@@ -26,7 +26,7 @@ import puppeteer from "puppeteer-core";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-import { adminLink, inspectPaymentForm, loadCard, notify, payWithCard, readPaymentTotal, waitForOtp } from "./hhr-pay.mjs";
+import { adminLink, describePaymentPage, inspectPaymentForm, loadCard, notify, payWithCard, readPaymentTotal, waitForOtp } from "./hhr-pay.mjs";
 
 const [, , idArg, ...flags] = process.argv;
 const DRY = flags.includes("--dry");
@@ -799,7 +799,20 @@ if (AUTOPAY === "off") {
   if (!confirmation) await stop("no confirmation seen within 15 minutes (payment not completed?) — the seat hold will expire on HHR's side");
 } else {
   // ---- the robot reads (shadow) or fills and pays (on) the card form ----------------------------
-  const form = await retryAfterNavigation(() => inspectPaymentForm(page));
+  // The card fields can appear a moment after the method is chosen (or after the page re-renders), so
+  // look for up to ~25 s before deciding they are not there.
+  let form = await retryAfterNavigation(() => inspectPaymentForm(page));
+  for (let i = 0; !form.ok && i < 10; i++) {
+    await sleep(2500);
+    form = await retryAfterNavigation(() => inspectPaymentForm(page));
+  }
+  if (!form.ok) {
+    // Leave a description of the page (field names/types and button labels only — no personal or card data).
+    const description = await describePaymentPage(page).catch((e) => [{ error: String(e?.message ?? e) }]);
+    fs.writeFileSync(path.join(OUT, "payment-form-diagnostic.json"), JSON.stringify(description, null, 2));
+    log(`Payment page layout saved to ${path.join(OUT, "payment-form-diagnostic.json")}`);
+    await shot("payment-form-not-found");
+  }
   log(`Card form check — ${form.summary}`);
   if (AUTOPAY === "shadow") {
     const note = form.ok
