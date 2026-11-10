@@ -34,6 +34,8 @@ export const robotEnabled = (site: Site): boolean => robotSites().includes(site)
 export interface SiteMail {
   address: string;
   name: string;
+  /** Who is told by email when a booking lands on this site (NOTIFY_EMAIL_<SITE> in .env.local overrides it; set it empty to turn the alert off). */
+  notify: string[];
   /** Header background, accent (headings, buttons) and soft tint, as hex colours. */
   theme: { header: string; accent: string; gold: string; tint: string };
 }
@@ -42,11 +44,13 @@ export const SITE_MAIL: Record<Site, SiteMail> = {
   harmaintrains: {
     address: "bookings@harmaintrains.com",
     name: "Haramain Trains",
+    notify: [],
     theme: { header: "#0b3d2a", accent: "#0b6b43", gold: "#d9b45a", tint: "#eef6f1" },
   },
   sarhhr: {
     address: "bookings@sarhhr.com",
     name: "Haramain Trains",
+    notify: ["osamahashmi616@gmail.com"],
     theme: { header: "#1c1710", accent: "#8c6d2f", gold: "#d9b45a", tint: "#faf6ea" },
   },
 };

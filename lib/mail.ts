@@ -223,13 +223,17 @@ export const RESEND_COOLDOWN_MS = 2 * 60_000;
 // ---------------------------------------------------------------------------------------------
 // Internal "a booking landed" alert for the team (not the customer).
 
-/** Who is told when a booking lands on a site: NOTIFY_EMAIL_<SITE> (comma-separated). Nobody when unset. */
+/** Who is told when a booking lands on a site: the site's own list (lib/site.ts), unless NOTIFY_EMAIL_<SITE>
+ * in .env.local says otherwise (comma-separated; empty turns the alert off). */
 export function notifyRecipients(site: Site): string {
-  return (process.env[`NOTIFY_EMAIL_${site.toUpperCase()}`] ?? "").split(",").map((a) => a.trim()).filter(Boolean).join(", ");
+  const fromEnv = process.env[`NOTIFY_EMAIL_${site.toUpperCase()}`];
+  const list = fromEnv !== undefined ? fromEnv.split(",") : SITE_MAIL[site].notify;
+  return list.map((a) => a.trim()).filter(Boolean).join(", ");
 }
 
-/** Which moments trigger the alert: NOTIFY_ON, comma-separated from "paid" and "received" (default: paid). */
-const notifyEvents = (): string[] => (process.env.NOTIFY_ON ?? "paid").split(",").map((e) => e.trim());
+/** Which moments trigger the alert: both by default, "received" (the booking was made) and "paid" (the
+ * payment was confirmed). NOTIFY_ON can narrow it, e.g. NOTIFY_ON=paid. */
+const notifyEvents = (): string[] => (process.env.NOTIFY_ON ?? "received,paid").split(",").map((e) => e.trim());
 
 const placeName = (code: string) => (STATIONS.find((x) => x.code === code)?.nameEn ?? code).replace(/\s*\(.*\)\s*$/, "");
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
