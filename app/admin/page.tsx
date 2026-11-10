@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Eye, LogOut, Train } from "lucide-react";
@@ -119,20 +118,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const hasFilters = Boolean(q || from || to || dateFrom || dateTo);
 
-  // A round trip is two rows (one HHR ticket per leg) but one booking and one payment: show its legs
-  // together, under one header, outbound first.
+  // A round trip is two rows in the database (one HHR ticket per leg) but one booking and one
+  // payment: the list shows it as a single entry holding both legs, outbound first.
   type Row = (typeof rows)[number];
-  const ordered: { r: Row; head: boolean }[] = [];
+  const ordered: { r: Row; legs: Row[] }[] = [];
   const placed = new Set<string>();
   for (const r of rows) {
     if (!r.trip_group) {
-      ordered.push({ r, head: false });
+      ordered.push({ r, legs: [r] });
       continue;
     }
     if (placed.has(r.trip_group)) continue;
     placed.add(r.trip_group);
-    const legs = rows.filter((x) => x.trip_group === r.trip_group).sort((a) => (a.leg === "outbound" ? -1 : 1));
-    legs.forEach((leg, i) => ordered.push({ r: leg, head: i === 0 }));
+    const legs = rows.filter((x) => x.trip_group === r.trip_group).sort((a, b) => (a.leg === "outbound" ? -1 : b.leg === "outbound" ? 1 : 0));
+    ordered.push({ r: legs[0], legs });
   }
 
   return (
@@ -352,98 +351,103 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {ordered.map(({ r, head }) => {
-                  const urgency = urgencyOf(r, now);
-                  const departed = r.status === "new" && departureMs(r.travel_date, r.depart_time) < now;
-                  const rowTone =
-                    urgency?.tone === "red" ? "bg-red-50/60" : urgency?.tone === "amber" ? "bg-amber-50/60" : "";
+                {ordered.map(({ r, legs }) => {
+                  const isTrip = Boolean(r.trip_group);
+                  const urgencies = legs.map((l) => urgencyOf(l, now));
+                  const rowTone = urgencies.some((u) => u?.tone === "red")
+                    ? "bg-red-50/60"
+                    : urgencies.some((u) => u?.tone === "amber")
+                      ? "bg-amber-50/60"
+                      : "";
                   const extra = r.adults + r.children + r.infants - 1;
+                  const legTag = (l: Row) => (isTrip ? (l.leg === "outbound" ? "Out" : "Ret") : null);
                   return (
-                    <Fragment key={r.id}>
-                    {head && r.trip_group && (
-                      <tr className="bg-emerald-50/70 border-l-4 border-[#006c35]">
-                        <td colSpan={12} className="px-3 py-1.5 text-xs text-emerald-900">
-                          <span className="font-bold">↔ Round trip</span>{" "}
-                          <span className="font-mono font-semibold">{r.trip_group}</span>
-                          <span className="mx-2 text-emerald-700">·</span>
-                          {r.lead_name ?? "—"}
-                          <span className="mx-2 text-emerald-700">·</span>
-                          <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
-                            {PAYMENT_LABEL[r.payment_status].text}
-                          </span>
-                          {r.amount_charged_sar !== null && (
-                            <span className="ml-2 font-semibold">SAR {r.amount_charged_sar.toFixed(2)} (one payment, both legs)</span>
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                    <tr className={`${rowTone} ${r.trip_group ? "border-l-4 border-[#006c35]" : ""} hover:bg-gray-50 align-top`}>
+                    <tr key={r.id} className={`${rowTone} ${isTrip ? "border-l-4 border-[#006c35]" : ""} hover:bg-gray-50 align-top`}>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#8c6d2f] hover:underline">
-                          {r.reference}
+                          {r.trip_group ?? r.reference}
                         </Link>
-                        {r.trip_group && (
-                          <Link
-                            href={`/admin?status=all&q=${encodeURIComponent(r.trip_group)}`}
-                            title={`Round trip ${r.trip_group} — both legs`}
-                            className="block text-[10px] text-gray-500 hover:text-[#006c35] hover:underline mt-0.5"
-                          >
-                            ↔ {r.leg === "outbound" ? "Outbound leg" : "Return leg"}
-                          </Link>
+                        {isTrip && (
+                          <div className="text-[10px] text-[#006c35] font-semibold mt-0.5">↔ Round trip · {legs.length} legs</div>
                         )}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-gray-600" title={new Date(r.created_at).toLocaleString("en-GB")}>
                         {timeAgo(r.created_at, now)}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        {STATION_NAMES[r.from_station]} → {STATION_NAMES[r.to_station]}
+                        {legs.map((l) => (
+                          <div key={l.id}>
+                            {legTag(l) && <span className="text-[10px] font-bold text-gray-400 uppercase mr-1.5">{legTag(l)}</span>}
+                            {STATION_NAMES[l.from_station]} → {STATION_NAMES[l.to_station]}
+                          </div>
+                        ))}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        <div className={departed ? "text-red-700" : ""}>
-                          {dmy(r.travel_date)} <span className="font-semibold">{r.depart_time}</span>
-                        </div>
-                        {urgency && (
-                          <span
-                            className={`inline-block mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                              urgency.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {urgency.label}
-                          </span>
-                        )}
+                        {legs.map((l, i) => {
+                          const departed = l.status === "new" && departureMs(l.travel_date, l.depart_time) < now;
+                          const u = urgencies[i];
+                          return (
+                            <div key={l.id}>
+                              <span className={departed ? "text-red-700" : ""}>
+                                {dmy(l.travel_date)} <span className="font-semibold">{l.depart_time}</span>
+                              </span>
+                              {u && (
+                                <span
+                                  className={`ml-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                    u.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"
+                                  }`}
+                                >
+                                  {u.label}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        <span className="font-mono">{r.train_number}</span>
-                        <span
-                          className={`ml-1.5 text-xs capitalize ${
-                            r.travel_class === "business" ? "text-[#006c35] font-semibold" : "text-gray-500"
-                          }`}
-                        >
-                          {r.travel_class}
-                        </span>
+                        {legs.map((l) => (
+                          <div key={l.id}>
+                            <span className="font-mono">{l.train_number}</span>
+                            <span
+                              className={`ml-1.5 text-xs capitalize ${
+                                l.travel_class === "business" ? "text-[#006c35] font-semibold" : "text-gray-500"
+                              }`}
+                            >
+                              {l.travel_class}
+                            </span>
+                          </div>
+                        ))}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-gray-700">
                         {r.seats} seat{r.seats === 1 ? "" : "s"}
+                        {isTrip && <span className="text-xs text-gray-500"> per leg</span>}
                         {r.infants > 0 && <span className="text-xs text-gray-500"> +{r.infants} inf</span>}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        {r.final_price !== null ? (
-                          <span className="font-semibold">SAR {r.final_price.toFixed(2)}</span>
-                        ) : r.tariff_price !== null ? (
-                          <span>
-                            <span className="text-gray-500 text-xs">{r.tariff_name}</span>{" "}
-                            <span className="font-semibold">SAR {r.tariff_price.toFixed(2)}</span>
-                          </span>
-                        ) : (
-                          "—"
-                        )}
+                        {legs.map((l) => (
+                          <div key={l.id}>
+                            {l.final_price !== null ? (
+                              <span className="font-semibold">SAR {l.final_price.toFixed(2)}</span>
+                            ) : l.tariff_price !== null ? (
+                              <span>
+                                <span className="text-gray-500 text-xs">{l.tariff_name}</span>{" "}
+                                <span className="font-semibold">SAR {l.tariff_price.toFixed(2)}</span>
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </div>
+                        ))}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
                           {PAYMENT_LABEL[r.payment_status].text}
                         </span>
-                        {r.amount_charged_sar !== null && !r.trip_group && (
-                          <div className="text-[10px] text-gray-500 mt-0.5">SAR {r.amount_charged_sar.toFixed(2)}</div>
+                        {r.amount_charged_sar !== null && (
+                          <div className="text-[10px] text-gray-500 mt-0.5">
+                            SAR {r.amount_charged_sar.toFixed(2)}
+                            {isTrip && " total"}
+                          </div>
                         )}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
@@ -456,10 +460,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         </a>
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        <StatusPill status={r.status} />
-                        {r.hhr_booking_ref && (
-                          <div className="text-[10px] text-gray-500 mt-0.5 font-mono">{r.hhr_booking_ref}</div>
-                        )}
+                        {legs.map((l) => (
+                          <div key={l.id} className="mb-0.5 last:mb-0">
+                            <StatusPill status={l.status} />
+                            {l.hhr_booking_ref && (
+                              <span className="ml-1 text-[10px] text-gray-500 font-mono">{l.hhr_booking_ref}</span>
+                            )}
+                          </div>
+                        ))}
                       </td>
                       <td className="sticky right-0 z-10 bg-white px-3 py-2.5 whitespace-nowrap shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.12)]">
                         <Link
@@ -471,7 +479,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         </Link>
                       </td>
                     </tr>
-                    </Fragment>
                   );
                 })}
               </tbody>

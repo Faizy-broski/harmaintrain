@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { siteFromHeaders } from "@/lib/site";
-import { getRequest, getTripSibling, getWaitingOtp, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
+import { getRequest, getTripRequests, getWaitingOtp, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
 import { legTotal } from "@/lib/hhr/pricing";
 import { fetchTimetable } from "@/lib/hhr/client";
 import { saudiDateISO } from "@/lib/date";
@@ -94,18 +94,22 @@ export default async function RequestPage({
   const { saved, refundError, paymentCheck, ticket, mail, deleteError, otp } = await searchParams;
   const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : typeof otp === "string" ? `otp-${otp}` : ""];
   const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
-  const travelers = listTravelers([r.id]).get(r.id) ?? [];
   const now = nowMs();
-  const urgency = urgencyOf(r, now);
-  const phoneDigits = r.contact_phone.replace(/\D/g, "");
-  const canCheckSeats = r.status === "new" && r.travel_date >= saudiDateISO();
-  const sibling = r.trip_group ? getTripSibling(r.trip_group, r.id) : null;
+
+  // A round trip is one booking made of two legs (one HHR ticket each): open either leg and you get
+  // the whole trip — shared customer and payment once, then each leg's own details and robot.
+  const isTrip = Boolean(r.trip_group);
+  const legs = r.trip_group ? getTripRequests(r.trip_group) : [r];
+  const travelersByLeg = listTravelers(legs.map((l) => l.id));
+  const first = legs[0];
+  const lead = travelersByLeg.get(first.id)?.[0];
+  const phoneDigits = first.contact_phone.replace(/\D/g, "");
 
   return (
     <>
       <AdminHeader
-        title={`Request ${r.reference}`}
-        subtitle={`${SITE_LABEL[r.site]} · received ${timeAgo(r.created_at, now)}`}
+        title={isTrip ? `Round trip ${r.trip_group}` : `Request ${r.reference}`}
+        subtitle={`${SITE_LABEL[r.site]} · received ${timeAgo(first.created_at, now)}`}
         backHref={`/admin?status=${r.status}`}
         backLabel="Back to requests"
       />
@@ -140,29 +144,95 @@ export default async function RequestPage({
         </div>
       )}
 
-      {sibling && (
-        <div className="rounded-lg border border-[#006c35]/30 bg-emerald-50/60 px-4 py-3 text-sm text-gray-800 flex flex-wrap items-center justify-between gap-2">
-          <span>
-            ↔ This is the <strong className="uppercase">{r.leg}</strong> leg of round trip{" "}
-            <span className="font-mono font-semibold">{r.trip_group}</span>. The {sibling.leg} leg (
-            <span className="font-mono">{sibling.reference}</span>) is{" "}
-            <span className="font-semibold uppercase">{sibling.status}</span>, departing{" "}
-            {dmy(sibling.travel_date)} {sibling.depart_time}.
-          </span>
-          <Link
-            href={`/admin/requests/${sibling.id}`}
-            className="px-3 py-1.5 rounded-lg bg-[#006c35] text-white text-xs font-bold hover:bg-[#059669] shrink-0"
-          >
-            Open {sibling.leg} leg →
-          </Link>
-        </div>
+      <div className="space-y-5">
+      {isTrip && (
+        <>
+          <section className={CARD}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-3">
+                <h1 className="font-mono font-bold text-xl">{r.trip_group}</h1>
+                <span className="text-xs text-gray-500">round trip · {legs.length} legs</span>
+              </div>
+              <span className="text-xs text-gray-500" title={new Date(first.created_at).toLocaleString("en-GB")}>
+                received {timeAgo(first.created_at, now)}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4 text-sm">
+              <Item label="Customer" value={lead ? `${lead.first_name} ${lead.family_name}` : "—"} />
+              <Item
+                label="Phone"
+                value={<a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>{first.contact_phone}</a>}
+              />
+              <Item
+                label="Email"
+                value={<a className="text-emerald-700 hover:text-[#006c35] underline break-all" href={`mailto:${first.contact_email}`}>{first.contact_email}</a>}
+              />
+              <Item
+                label="Payment"
+                value={
+                  <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${PAYMENT_LABEL[first.payment_status].tone}`}>
+                    {PAYMENT_LABEL[first.payment_status].text}
+                  </span>
+                }
+              />
+              {first.amount_charged_sar !== null && (
+                <Item label="Amount charged (Stripe, both legs)" value={`SAR ${first.amount_charged_sar.toFixed(2)} — one payment`} />
+              )}
+              {legs.map((l) => (
+                <Item
+                  key={l.id}
+                  label={`${l.leg === "outbound" ? "Outbound" : "Return"} leg`}
+                  value={`${STATION_NAMES[l.from_station]} → ${STATION_NAMES[l.to_station]} · ${dmy(l.travel_date)} ${l.depart_time} · ${l.status}`}
+                />
+              ))}
+            </dl>
+          </section>
+          <PaymentPanel r={first} />
+        </>
       )}
 
-      <div className="space-y-5">
+      {legs.map((leg) => (
+        <LegBlock key={leg.id} r={leg} travelers={travelersByLeg.get(leg.id) ?? []} now={now} isTrip={isTrip} />
+      ))}
+
+      <section className="rounded-xl border border-red-200 bg-red-50/40 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm">
+          <h2 className="font-bold text-red-800">Delete booking</h2>
+          <p className="text-xs text-gray-600 mt-0.5 max-w-xl">
+            Permanently removes {r.trip_group ? "this round trip (both legs)" : "this request"}, its travelers and any open
+            payment page. For clearing out test bookings; a paid booking must be refunded first.
+          </p>
+        </div>
+        <DeleteBookingButton
+          id={r.id}
+          label={r.trip_group ? "Delete round trip" : "Delete booking"}
+          warning={`Permanently delete ${r.trip_group ? `round trip ${r.trip_group} (both legs)` : r.reference}? This cannot be undone.`}
+        />
+      </section>
+      </div>
+      </main>
+    </>
+  );
+}
+
+/** Everything about one ticket to buy on HHR: its journey, travelers, emails, robot and status form. */
+function LegBlock({ r, travelers, now, isTrip }: { r: RequestRow; travelers: TravelerRow[]; now: number; isTrip: boolean }) {
+  const urgency = urgencyOf(r, now);
+  const phoneDigits = r.contact_phone.replace(/\D/g, "");
+  const canCheckSeats = r.status === "new" && r.travel_date >= saudiDateISO();
+  const Heading = isTrip ? "h2" : "h1";
+
+  return (
+    <div className={isTrip ? "space-y-5 border-l-4 border-[#006c35] pl-3 sm:pl-4" : "space-y-5"}>
+      {isTrip && (
+        <h2 className="text-base font-bold text-[#006c35] uppercase tracking-wide">
+          ↔ {r.leg === "outbound" ? "Outbound leg" : "Return leg"}
+        </h2>
+      )}
       <section className={CARD}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-3">
-            <h1 className="font-mono font-bold text-xl">{r.reference}</h1>
+            <Heading className="font-mono font-bold text-xl">{r.reference}</Heading>
             <span className="text-xs text-gray-500" title={new Date(r.created_at).toLocaleString("en-GB")}>
               received {timeAgo(r.created_at, now)}
             </span>
@@ -199,28 +269,27 @@ export default async function RequestPage({
               ).toFixed(2)}`}
             />
           )}
-          <Item
-            label="Payment"
-            value={
-              <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
-                {PAYMENT_LABEL[r.payment_status].text}
-              </span>
-            }
-          />
-          {r.amount_charged_sar !== null && (
-            <Item
-              label={r.trip_group ? "Amount charged (Stripe, both legs)" : "Amount charged (Stripe)"}
-              value={`SAR ${r.amount_charged_sar.toFixed(2)}${r.trip_group ? " — one payment for the whole round trip" : ""}`}
-            />
+          {!isTrip && (
+            <>
+              <Item
+                label="Payment"
+                value={
+                  <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
+                    {PAYMENT_LABEL[r.payment_status].text}
+                  </span>
+                }
+              />
+              {r.amount_charged_sar !== null && <Item label="Amount charged (Stripe)" value={`SAR ${r.amount_charged_sar.toFixed(2)}`} />}
+              <Item
+                label="Phone"
+                value={<a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>{r.contact_phone}</a>}
+              />
+              <Item
+                label="Email"
+                value={<a className="text-emerald-700 hover:text-[#006c35] underline break-all" href={`mailto:${r.contact_email}`}>{r.contact_email}</a>}
+              />
+            </>
           )}
-          <Item
-            label="Phone"
-            value={<a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>{r.contact_phone}</a>}
-          />
-          <Item
-            label="Email"
-            value={<a className="text-emerald-700 hover:text-[#006c35] underline break-all" href={`mailto:${r.contact_email}`}>{r.contact_email}</a>}
-          />
           {canCheckSeats && (
             <Item
               label="HHR seats right now (this class)"
@@ -271,12 +340,12 @@ export default async function RequestPage({
         </div>
       </section>
 
-      <PaymentPanel r={r} />
+      {!isTrip && <PaymentPanel r={r} />}
       <EmailPanel r={r} />
       {SHOW_BOOKING_ROBOT && robotEnabled(r.site) && <RobotPanel r={r} />}
 
       <section className={CARD}>
-        <h2 className="text-sm font-bold">Handle this request</h2>
+        <h2 className="text-sm font-bold">Handle this {isTrip ? (r.leg === "outbound" ? "outbound leg" : "return leg") : "request"}</h2>
         <form action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <input type="hidden" name="id" value={r.id} />
           <label className="text-xs">
@@ -302,24 +371,7 @@ export default async function RequestPage({
           </label>
         </form>
       </section>
-
-      <section className="rounded-xl border border-red-200 bg-red-50/40 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm">
-          <h2 className="font-bold text-red-800">Delete booking</h2>
-          <p className="text-xs text-gray-600 mt-0.5 max-w-xl">
-            Permanently removes {r.trip_group ? "this round trip (both legs)" : "this request"}, its travelers and any open
-            payment page. For clearing out test bookings; a paid booking must be refunded first.
-          </p>
-        </div>
-        <DeleteBookingButton
-          id={r.id}
-          label={r.trip_group ? "Delete round trip" : "Delete booking"}
-          warning={`Permanently delete ${r.trip_group ? `round trip ${r.trip_group} (both legs)` : r.reference}? This cannot be undone.`}
-        />
-      </section>
-      </div>
-      </main>
-    </>
+    </div>
   );
 }
 
