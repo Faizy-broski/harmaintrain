@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { siteFromHeaders } from "@/lib/site";
 import { getRequest, getTripRequests, getWaitingOtp, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
-import { legTotal } from "@/lib/hhr/pricing";
+import { fareFraction, legTotal } from "@/lib/hhr/pricing";
 import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, SITE_MAIL, robotEnabled } from "@/lib/site";
@@ -428,7 +428,15 @@ function TicketPanel({
         <Item label="Train" value={`${r.train_number} · ${r.travel_class}`} />
         <Item label="Seats" value={`${r.seats} seat${r.seats === 1 ? "" : "s"}`} />
         <Item
-          label="Expected cost on HHR"
+          label="You pay HHR (expected)"
+          value={
+            r.tariff_price !== null
+              ? `SAR ${(travelers.reduce((acc, tv) => acc + (r.tariff_price ?? 0) * fareFraction({ kind: tv.kind, prm: Boolean(tv.prm) }, r.travel_class), 0)).toFixed(2)}`
+              : "—"
+          }
+        />
+        <Item
+          label="Customer price (with our markup)"
           value={
             r.tariff_price !== null
               ? `SAR ${legTotal({ tariffPrice: r.tariff_price, travelClass: r.travel_class }, travelers.map((tv) => ({ kind: tv.kind, prm: Boolean(tv.prm) }))).toFixed(2)}`
