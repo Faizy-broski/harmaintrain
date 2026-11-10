@@ -3,14 +3,17 @@ import path from "node:path";
 import nodemailer, { type Transporter } from "nodemailer";
 import {
   claimEmail,
+  claimState,
   getTripRequests,
   listTicketsToEmail,
   listTravelers,
   releaseEmail,
+  setState,
   type EmailKind,
   type RequestRow,
 } from "@/lib/db";
-import { renderEmail, type Lang, type TripEmailData } from "@/lib/emailTemplates";
+import { renderEmail, tripTotal, type Lang, type TripEmailData } from "@/lib/emailTemplates";
+import { STATIONS } from "@/lib/hhr/stationNames";
 import { SITES, SITE_MAIL, SITE_LABEL, type Site } from "@/lib/site";
 
 /**
@@ -216,3 +219,80 @@ export async function resendTicketEmail(tripRef: string): Promise<boolean> {
 
 /** How soon after a ticket email another deliberate resend is allowed. */
 export const RESEND_COOLDOWN_MS = 2 * 60_000;
+
+// ---------------------------------------------------------------------------------------------
+// Internal "a booking landed" alert for the team (not the customer).
+
+/** Who is told when a booking lands on a site: NOTIFY_EMAIL_<SITE> (comma-separated). Nobody when unset. */
+export function notifyRecipients(site: Site): string {
+  return (process.env[`NOTIFY_EMAIL_${site.toUpperCase()}`] ?? "").split(",").map((a) => a.trim()).filter(Boolean).join(", ");
+}
+
+/** Which moments trigger the alert: NOTIFY_ON, comma-separated from "paid" and "received" (default: paid). */
+const notifyEvents = (): string[] => (process.env.NOTIFY_ON ?? "paid").split(",").map((e) => e.trim());
+
+const placeName = (code: string) => (STATIONS.find((x) => x.code === code)?.nameEn ?? code).replace(/\s*\(.*\)\s*$/, "");
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+
+/**
+ * Tells the people in NOTIFY_EMAIL_<SITE> that a booking arrived, once per booking and moment (an atomic
+ * claim, independent of whether the customer's own email could be delivered). "received" = the booking
+ * request was made; "paid" = the customer's payment was confirmed. Sent from the site's mailbox.
+ */
+export async function sendTeamAlert(tripRef: string, kind: "received" | "paid"): Promise<boolean> {
+  const rows = getTripRequests(tripRef);
+  if (rows.length === 0 || !notifyEvents().includes(kind)) return false;
+  const site = rows[0].site;
+  const to = notifyRecipients(site);
+  const settings = mailSettings(site);
+  if (!to || !settings) return false;
+
+  const key = `alert:${kind}:${rows[0].trip_group ?? rows[0].reference}`;
+  if (!claimState(key)) return false;
+  try {
+    const reference = rows[0].trip_group ?? rows[0].reference;
+    const travelers = listTravelers(rows.map((r) => r.id));
+    const lead = travelers.get(rows[0].id)?.[0];
+    const customer = lead ? [lead.first_name, lead.family_name].filter(Boolean).join(" ") : "(no name)";
+    const first = rows[0];
+    const money = kind === "paid" ? first.amount_charged_sar ?? tripTotal(rows, travelers) : tripTotal(rows, travelers);
+    const label = (r: RequestRow) => (!r.trip_group ? "Journey" : r.leg === "outbound" ? "Departure" : "Return");
+    const lines = rows.map(
+      (r) => `${label(r)}: ${placeName(r.from_station)} -> ${placeName(r.to_station)}, ${dmy(r.travel_date)} ${r.depart_time}, train ${r.train_number}, ${r.travel_class}`
+    );
+    const party = `${first.adults} adult${first.adults === 1 ? "" : "s"}${first.children ? `, ${first.children} child` : ""}${first.infants ? `, ${first.infants} infant` : ""}`;
+    const link = `${originFor(first)}/admin/requests/${first.id}`;
+    const what = kind === "paid" ? "New PAID booking" : "New booking request (not paid yet)";
+    const body = [
+      `Booking: ${reference}${first.trip_group ? " (round trip)" : ""}`,
+      `Customer: ${customer}`,
+      `Phone: ${first.contact_phone}`,
+      `Email: ${first.contact_email}`,
+      ...lines,
+      `Passengers per ticket: ${party}`,
+      kind === "paid" ? `Customer paid: SAR ${money.toFixed(2)}` : `Total to pay: SAR ${money.toFixed(2)}`,
+    ];
+    const text = [`${what} on ${SITE_LABEL[site]}`, "", ...body, "", `Open in the admin: ${link}`].join("\n");
+    const escape = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const html = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222;line-height:1.5"><h2 style="margin:0 0 8px">${escape(what)} on ${escape(SITE_LABEL[site])}</h2>${body
+      .map((l) => `<div>${escape(l)}</div>`)
+      .join("")}<p><a href="${link}" style="background:#8c6d2f;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;display:inline-block">Open in the admin</a></p></div>`;
+    await transport(site, settings).sendMail({
+      from: { name: process.env.MAIL_FROM_NAME || SITE_MAIL[site].name, address: settings.user },
+      to,
+      subject: `[${SITE_LABEL[site]}] ${kind === "paid" ? "New paid booking" : "New booking request"} ${reference}: ${placeName(first.from_station)} to ${placeName(first.to_station)}, ${dmy(first.travel_date)} (SAR ${money.toFixed(2)})`,
+      text,
+      html,
+    });
+    return true;
+  } catch (err) {
+    console.error(`[mail] team alert (${kind}) for ${tripRef} failed:`, err instanceof Error ? err.message : err);
+    setState(key, null); // let the next attempt try again
+    return false;
+  }
+}
+
+/** Fire-and-forget wrapper for hooks: never throws, never delays the booking or payment. */
+export function sendTeamAlertSoon(tripRef: string, kind: "received" | "paid"): void {
+  sendTeamAlert(tripRef, kind).catch((err) => console.error("[mail] team alert failed:", err instanceof Error ? err.message : err));
+}

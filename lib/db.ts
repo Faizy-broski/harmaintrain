@@ -791,6 +791,12 @@ export function getState(key: string): string | null {
   return row?.value ?? null;
 }
 
+/** Takes a one-time claim on `key`: true for the first caller only (atomic), so an alert goes out once. */
+export function claimState(key: string): boolean {
+  const result = getDb().prepare("INSERT OR IGNORE INTO app_state (key, value) VALUES (?, ?)").run(key, new Date().toISOString());
+  return Number(result.changes) > 0;
+}
+
 export function setState(key: string, value: string | null): void {
   if (value === null) getDb().prepare("DELETE FROM app_state WHERE key = ?").run(key);
   else getDb().prepare("INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
