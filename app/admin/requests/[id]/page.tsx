@@ -527,7 +527,13 @@ function RobotPanel({ r }: { r: RequestRow }) {
           </div>
         </form>
       )}
-      {payBlocked && (
+      {payBlocked && active && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+          <strong>Payment in progress.</strong> The robot has pressed Pay at HHR and is waiting for the result (it may ask for
+          the bank OTP here). Don&apos;t retry or refund while this is running; this page updates by itself.
+        </div>
+      )}
+      {payBlocked && !active && (
         <div className="rounded-lg border border-red-300 bg-red-50 p-3 space-y-2 text-xs text-red-900">
           <p>
             <strong>Do not retry yet.</strong> The robot stopped after pressing Pay on HHR, so money may have been taken. Open

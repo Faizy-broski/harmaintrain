@@ -367,6 +367,44 @@ export async function describePaymentPage(page) {
   return out;
 }
 
+/**
+ * What the page looks like while the robot waits for the bank: for each frame its address, its
+ * visible text with EVERY digit masked as "#" (so no card, code or amount survives), and its input
+ * fields (type/name/id/placeholder only). For working out why an OTP or confirmation wasn't recognised.
+ */
+export async function describeWaitingPage(page) {
+  const out = [];
+  for (const frame of page.frames()) {
+    let url = frame.url();
+    try {
+      const u = new URL(url);
+      url = u.origin + u.pathname;
+    } catch {}
+    const info = await frame
+      .evaluate(() => {
+        const visible = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        };
+        return {
+          text: (document.body?.innerText ?? "").replace(/\d/g, "#").replace(/\s+/g, " ").trim().slice(0, 700),
+          inputs: [...document.querySelectorAll("input,select,textarea")]
+            .filter((e) => e.type !== "hidden" && visible(e))
+            .map((e) => ({ type: e.type, name: e.name || undefined, id: e.id || undefined, placeholder: e.placeholder || undefined, autocomplete: e.getAttribute("autocomplete") || undefined }))
+            .slice(0, 20),
+          buttons: [...document.querySelectorAll("button,input[type=submit],input[type=button],a[role=button]")]
+            .filter(visible)
+            .map((e) => (e.innerText || e.value || "").replace(/\d/g, "#").trim().slice(0, 40))
+            .filter(Boolean)
+            .slice(0, 20),
+        };
+      })
+      .catch((e) => ({ error: String(e?.message ?? e).slice(0, 120) }));
+    if (info.text || info.inputs?.length || info.buttons?.length || info.error) out.push({ frame: url, ...info });
+  }
+  return out;
+}
+
 /** The total HHR shows on the payment page, if it can be read. */
 export async function readPaymentTotal(page) {
   const text = await allText(page);
@@ -493,10 +531,15 @@ export async function payWithCard(ctx, card) {
   await pay[0].el.click();
   log("Pay pressed.");
 
-  const deadline = Date.now() + (ctx.payTimeoutMs ?? 10 * 60_000);
+  // How long to wait with nothing recognisable on screen (no OTP prompt, no result). Any time spent
+  // waiting for YOU to supply an OTP does not count: the clock restarts once the bank has been answered.
+  const QUIET_MS = ctx.payTimeoutMs ?? 3 * 60_000;
+  let deadline = Date.now() + QUIET_MS;
   let otps = 0;
   let resends = 0;
   let quietUntil = 0;
+  let dumps = 0;
+  let nextDump = Date.now() + 45_000;
   while (Date.now() < deadline) {
     const otp = await findOtpField(page);
     if (otp && Date.now() >= quietUntil) {
@@ -510,9 +553,11 @@ export async function payWithCard(ctx, card) {
         const link = await findButton(page, OTP_RESEND, /cancel|back|إلغاء|رجوع/i);
         if (link[0]) await link[0].el.click();
         await notify(`📨 ${ctx.reference}: asked the bank for a new code (${resends}/3).`);
+        deadline = Date.now() + QUIET_MS;
         continue;
       }
       ctx.setRobot("running", "Entering the bank OTP.");
+      deadline = Date.now() + QUIET_MS;
       otps += 1;
       await otp.el.click({ clickCount: 3 }).catch(() => {});
       await otp.el.type(r.code, { delay: 90 });
@@ -531,6 +576,7 @@ export async function payWithCard(ctx, card) {
         }
       }
       quietUntil = Date.now() + 3000;
+      deadline = Date.now() + QUIET_MS;
       continue;
     }
     const text = await allText(page);
@@ -538,6 +584,13 @@ export async function payWithCard(ctx, card) {
     if (FAIL_RE.test(text) && !FAIL_RE.test(baseline)) {
       const snippet = text.match(FAIL_RE)?.[0] ?? "payment failed";
       return { state: "declined", note: snippet };
+    }
+    // Nothing recognisable for a while: leave a (digit-masked, screenshot-free) description of the page
+    // so we can see what the bank / HHR actually showed.
+    if (ctx.saveDiagnostic && dumps < 2 && Date.now() >= nextDump) {
+      dumps += 1;
+      nextDump = Date.now() + 120_000;
+      ctx.saveDiagnostic(await describeWaitingPage(page).catch((e) => [{ error: String(e?.message ?? e) }]), dumps);
     }
     await sleep(1000);
   }

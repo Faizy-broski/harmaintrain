@@ -863,6 +863,11 @@ if (AUTOPAY === "off") {
       sensitive: () => {
         noShots = true;
       },
+      saveDiagnostic: (data, n) => {
+        const file = path.join(OUT, `payment-wait-${n}.json`);
+        fs.writeFileSync(file, JSON.stringify(data, null, 2));
+        log(`Waiting on HHR/bank with no result yet — page description (digits masked) saved to ${file}`);
+      },
     },
     card,
   );
