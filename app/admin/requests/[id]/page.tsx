@@ -207,7 +207,12 @@ export default async function RequestPage({
               </span>
             }
           />
-          {r.amount_charged_sar !== null && <Item label="Amount charged (Stripe)" value={`SAR ${r.amount_charged_sar.toFixed(2)}`} />}
+          {r.amount_charged_sar !== null && (
+            <Item
+              label={r.trip_group ? "Amount charged (Stripe, both legs)" : "Amount charged (Stripe)"}
+              value={`SAR ${r.amount_charged_sar.toFixed(2)}${r.trip_group ? " — one payment for the whole round trip" : ""}`}
+            />
+          )}
           <Item
             label="Phone"
             value={<a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>{r.contact_phone}</a>}

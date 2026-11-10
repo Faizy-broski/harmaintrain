@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Eye, LogOut, Train } from "lucide-react";
@@ -117,6 +118,22 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   };
 
   const hasFilters = Boolean(q || from || to || dateFrom || dateTo);
+
+  // A round trip is two rows (one HHR ticket per leg) but one booking and one payment: show its legs
+  // together, under one header, outbound first.
+  type Row = (typeof rows)[number];
+  const ordered: { r: Row; head: boolean }[] = [];
+  const placed = new Set<string>();
+  for (const r of rows) {
+    if (!r.trip_group) {
+      ordered.push({ r, head: false });
+      continue;
+    }
+    if (placed.has(r.trip_group)) continue;
+    placed.add(r.trip_group);
+    const legs = rows.filter((x) => x.trip_group === r.trip_group).sort((a) => (a.leg === "outbound" ? -1 : 1));
+    legs.forEach((leg, i) => ordered.push({ r: leg, head: i === 0 }));
+  }
 
   return (
     <main className="max-w-[1400px] mx-auto p-4 sm:p-6 space-y-5">
@@ -335,14 +352,32 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {rows.map((r) => {
+                {ordered.map(({ r, head }) => {
                   const urgency = urgencyOf(r, now);
                   const departed = r.status === "new" && departureMs(r.travel_date, r.depart_time) < now;
                   const rowTone =
                     urgency?.tone === "red" ? "bg-red-50/60" : urgency?.tone === "amber" ? "bg-amber-50/60" : "";
                   const extra = r.adults + r.children + r.infants - 1;
                   return (
-                    <tr key={r.id} className={`${rowTone} hover:bg-gray-50 align-top`}>
+                    <Fragment key={r.id}>
+                    {head && r.trip_group && (
+                      <tr className="bg-emerald-50/70 border-l-4 border-[#006c35]">
+                        <td colSpan={12} className="px-3 py-1.5 text-xs text-emerald-900">
+                          <span className="font-bold">↔ Round trip</span>{" "}
+                          <span className="font-mono font-semibold">{r.trip_group}</span>
+                          <span className="mx-2 text-emerald-700">·</span>
+                          {r.lead_name ?? "—"}
+                          <span className="mx-2 text-emerald-700">·</span>
+                          <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
+                            {PAYMENT_LABEL[r.payment_status].text}
+                          </span>
+                          {r.amount_charged_sar !== null && (
+                            <span className="ml-2 font-semibold">SAR {r.amount_charged_sar.toFixed(2)} (one payment, both legs)</span>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className={`${rowTone} ${r.trip_group ? "border-l-4 border-[#006c35]" : ""} hover:bg-gray-50 align-top`}>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <Link href={`/admin/requests/${r.id}`} className="font-mono font-bold text-[#8c6d2f] hover:underline">
                           {r.reference}
@@ -407,7 +442,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
                           {PAYMENT_LABEL[r.payment_status].text}
                         </span>
-                        {r.amount_charged_sar !== null && (
+                        {r.amount_charged_sar !== null && !r.trip_group && (
                           <div className="text-[10px] text-gray-500 mt-0.5">SAR {r.amount_charged_sar.toFixed(2)}</div>
                         )}
                       </td>
@@ -436,6 +471,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         </Link>
                       </td>
                     </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>
