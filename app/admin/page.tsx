@@ -19,7 +19,7 @@ import { SITE_LABEL, siteFromHeaders, type Site } from "@/lib/site";
 import { logout, resolveUnmatchedPaymentAction } from "./actions";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
-import { PAYMENT_LABEL, STATION_NAMES, STATUSES, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
+import { PAYMENT_LABEL, STATION_NAMES, STATUSES, STATUS_LABEL, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
 
 const PAGE_SIZE = 25;
 const SORTS: { value: RequestSort; label: string }[] = [
@@ -148,7 +148,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               Booking requests <span className="text-sm font-medium text-gray-500">· {SITE_LABEL[site]}</span>
             </h1>
             <p className="text-xs text-gray-500 mt-0.5">
-              {receivedToday} received today · {counts.new} waiting to be ordered
+              {receivedToday} received today · {counts.new} waiting to be booked
             </p>
           </div>
         </div>
@@ -260,7 +260,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
             }`}
           >
-            {s}
+            {s === "all" ? "all" : STATUS_LABEL[s]}
             <span className="opacity-80"> ({s === "all" ? counts.new + counts.ordered + counts.cancelled : counts[s]})</span>
           </Link>
         ))}
@@ -334,7 +334,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
         {rows.length === 0 ? (
           <p className="p-8 text-center text-sm text-gray-500">
-            No {status === "all" ? "" : status} requests{hasFilters ? " match these filters" : " yet"}.
+            No {status === "all" ? "" : STATUS_LABEL[status].toLowerCase()} bookings{hasFilters ? " match these filters" : " yet"}.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -525,7 +525,7 @@ function StatusPill({ status }: { status: RequestStatus }) {
         ? "bg-emerald-100 text-emerald-800"
         : "bg-gray-200 text-gray-600";
   return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${style}`}>{status}</span>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${style}`}>{STATUS_LABEL[status]}</span>
   );
 }
 

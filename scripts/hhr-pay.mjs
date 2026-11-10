@@ -387,6 +387,11 @@ export async function describeWaitingPage(page) {
           return r.width > 0 && r.height > 0;
         };
         return {
+          messages: [...document.querySelectorAll('.ui-messages, .ui-growl, .ui-message, [role=alert], [class*="error"], [class*="alert"], [class*="message"]')]
+            .filter(visible)
+            .map((e) => (e.innerText || "").replace(/\d/g, "#").replace(/\s+/g, " ").trim().slice(0, 200))
+            .filter(Boolean)
+            .slice(0, 8),
           text: (document.body?.innerText ?? "").replace(/\d/g, "#").replace(/\s+/g, " ").trim().slice(0, 700),
           inputs: [...document.querySelectorAll("input,select,textarea")]
             .filter((e) => e.type !== "hidden" && visible(e))
@@ -400,7 +405,7 @@ export async function describeWaitingPage(page) {
         };
       })
       .catch((e) => ({ error: String(e?.message ?? e).slice(0, 120) }));
-    if (info.text || info.inputs?.length || info.buttons?.length || info.error) out.push({ frame: url, ...info });
+    if (info.text || info.messages?.length || info.inputs?.length || info.buttons?.length || info.error) out.push({ frame: url, ...info });
   }
   return out;
 }
@@ -535,7 +540,7 @@ export async function payWithCard(ctx, card) {
 
   // What happens after the click, recorded without any page content: request addresses and status codes,
   // any new window the page opens, and page errors with all digits masked.
-  const trace = { network: [], newWindows: [], pageErrors: [] };
+  const trace = { network: [], newWindows: [], pageErrors: [], snapshots: [] };
   const short = (u) => {
     try {
       const x = new URL(u);
@@ -570,7 +575,14 @@ export async function payWithCard(ctx, card) {
   let quietUntil = 0;
   let dumps = 0;
   let nextDump = Date.now() + 45_000;
+  // Quick looks right after the click: an error message ("declined", "try again") can vanish in seconds.
+  const clickedAt = Date.now();
+  const snapAt = [3000, 10000];
   while (Date.now() < deadline) {
+    if (snapAt.length && Date.now() - clickedAt >= snapAt[0]) {
+      const afterMs = snapAt.shift();
+      trace.snapshots.push({ afterMs, frames: await describeWaitingPage(page).catch((e) => [{ error: String(e?.message ?? e) }]) });
+    }
     const otp = await findOtpField(page);
     if (otp && Date.now() >= quietUntil) {
       if (otps >= 3) return { state: "otp_failed", note: "the bank rejected the OTP three times" };
