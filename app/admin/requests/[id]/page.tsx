@@ -107,8 +107,9 @@ export default async function RequestPage({
       label: ticketName(l),
       status: l.status,
       payment_status: l.payment_status,
-      robot_status: l.robot_status,
-      pay_stage: l.pay_stage,
+      // With the robot panel hidden, its old state must not drive the banner.
+      robot_status: SHOW_BOOKING_ROBOT ? l.robot_status : "idle",
+      pay_stage: SHOW_BOOKING_ROBOT ? l.pay_stage : null,
       email_ticket_at: l.email_ticket_at,
     }))
   );
@@ -204,7 +205,7 @@ function NextStepBanner({ step }: { step: NextStep }) {
 }
 
 function StatusChip({ r }: { r: RequestRow }) {
-  const working = r.status === "new" && isActive(r);
+  const working = SHOW_BOOKING_ROBOT && r.status === "new" && isActive(r);
   const text = working ? "Robot working" : STATUS_LABEL[r.status];
   const tone = working
     ? "bg-blue-100 text-blue-800"
@@ -330,7 +331,7 @@ function BookingSummary({
           </div>
           <div className="text-xs text-gray-600">{partyText(first)} {isTrip ? "on each ticket" : ""}</div>
         </div>
-        <PaymentBlock r={first} isTrip={isTrip} />
+        <PaymentBlock r={first} isTrip={isTrip} ticketSent={legs.some((l) => Boolean(l.email_ticket_at))} />
       </dl>
 
       {sharedPassengers && (
@@ -361,7 +362,7 @@ const PAYMENT_CHECK_MESSAGE: Record<string, { text: string; tone: string }> = {
   notfound: { text: "Booking not found.", tone: "border-red-200 bg-red-50 text-red-800" },
 };
 
-function PaymentBlock({ r, isTrip }: { r: RequestRow; isTrip: boolean }) {
+function PaymentBlock({ r, isTrip, ticketSent }: { r: RequestRow; isTrip: boolean; ticketSent: boolean }) {
   const label = PAYMENT_LABEL[r.payment_status];
   return (
     <div className="space-y-2">
@@ -387,7 +388,7 @@ function PaymentBlock({ r, isTrip }: { r: RequestRow; isTrip: boolean }) {
             <button className="px-3 py-1.5 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-xs font-bold">Check payment with Stripe</button>
           </form>
         )}
-        {r.payment_status === "paid" && (
+        {r.payment_status === "paid" && !ticketSent && (
           <form action={refundRequestAction}>
             <input type="hidden" name="id" value={r.id} />
             <button className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold">
@@ -619,7 +620,7 @@ const EMAIL_NOTICE: Record<string, { text: string; tone: string }> = {
 };
 
 /** The sar.hhr.sa booking robot panel (flip to false to hide it). */
-const SHOW_BOOKING_ROBOT = true;
+const SHOW_BOOKING_ROBOT = false;
 
 const ROBOT_LABEL: Record<string, { text: string; tone: string }> = {
   idle: { text: "Not started", tone: "bg-gray-100 text-gray-700" },

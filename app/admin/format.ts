@@ -130,7 +130,7 @@ export function nextStep(tickets: TicketState[]): NextStep {
   const toBook = tickets.filter((t) => t.status === "new");
   if (toBook.length > 0) {
     const what = toBook.length === 1 ? `the ${toBook[0].label}` : `${toBook.length} tickets (${toBook.map((t) => t.label.replace(" ticket", "")).join(" and ")})`;
-    return { tone: "action", text: `The customer has paid. Book ${what} on HHR: press Start booking, or book it by hand and record the HHR reference.` };
+    return { tone: "action", text: `The customer has paid. Book ${what} on HHR: buy it on sar.hhr.sa, then record its HHR reference below.` };
   }
   const notEmailed = tickets.filter((t) => t.status === "ordered" && !t.email_ticket_at);
   if (notEmailed.length > 0) {
