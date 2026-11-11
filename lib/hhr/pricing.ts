@@ -39,13 +39,15 @@ const PRM_DISCOUNT = 0.5;
  * never against what we charge the customer. Do not "simplify" by making the robot share this
  * function — that would make its safety check compare the wrong two numbers.
  */
-const CUSTOMER_MARKUP = 0.24;
+/** Our markup per travel class: Economy 21%, Business 22%. */
+export const MARKUP_BY_CLASS: Record<TravelClass, number> = { economy: 0.21, business: 0.22 };
+const markupFor = (travelClass: TravelClass): number => MARKUP_BY_CLASS[travelClass];
 
 /** A single HHR price (e.g. one "per adult" fare line) with our markup applied — for display spots
  * that show one plain price rather than a full traveler-list total (that's legTotal() instead).
  * NOT for admin-facing "what do I actually pay HHR" displays — those must stay the raw HHR price. */
-export function customerPrice(hhrPrice: number): number {
-  return Math.round(hhrPrice * (1 + CUSTOMER_MARKUP) * 100) / 100;
+export function customerPrice(hhrPrice: number, travelClass: TravelClass): number {
+  return Math.round(hhrPrice * (1 + markupFor(travelClass)) * 100) / 100;
 }
 
 export type TravelerKind = "adult" | "child" | "infant";
@@ -75,7 +77,7 @@ export interface LegFare {
  */
 export function legTotal(leg: LegFare, travelers: FareTraveler[]): number {
   const sum = travelers.reduce((acc, tr) => acc + leg.tariffPrice * fareFraction(tr, leg.travelClass), 0);
-  return Math.round(sum * (1 + CUSTOMER_MARKUP) * 100) / 100;
+  return Math.round(sum * (1 + markupFor(leg.travelClass)) * 100) / 100;
 }
 
 /** Per-traveler fare breakdown for one leg (markup included, same as legTotal), for an itemised display. */
@@ -86,6 +88,6 @@ export function legBreakdown(
   return travelers.map((tr) => ({
     kind: tr.kind,
     prm: tr.prm,
-    price: Math.round(leg.tariffPrice * fareFraction(tr, leg.travelClass) * (1 + CUSTOMER_MARKUP) * 100) / 100,
+    price: Math.round(leg.tariffPrice * fareFraction(tr, leg.travelClass) * (1 + markupFor(leg.travelClass)) * 100) / 100,
   }));
 }

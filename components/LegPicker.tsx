@@ -426,11 +426,15 @@ function FarePanel({
               )}
             </p>
           ) : (
-            state.fares[travelClass].map((option) => {
+            // Same name + price is one choice (guards against a repeated fare in old/cached answers); the key
+            // includes the price so two different fares with one name never share a React key.
+            state.fares[travelClass]
+              .filter((o, i, all) => all.findIndex((x) => x.name === o.name && x.price === o.price) === i)
+              .map((option) => {
               const isPicked = picked?.name === option.name && picked.price === option.price;
               return (
                 <button
-                  key={option.name}
+                  key={`${travelClass}|${option.name}|${option.price}`}
                   type="button"
                   onClick={() => onPick(option)}
                   aria-pressed={isPicked}
@@ -449,7 +453,7 @@ function FarePanel({
                   <span className="font-extrabold text-gray-900">
                     {/* Display only — selection/comparison above and everything submitted to the
                         server still uses option.price (HHR's real fare), never this marked-up one. */}
-                    <bdi>SAR {customerPrice(option.price).toFixed(2)}</bdi>
+                    <bdi>SAR {customerPrice(option.price, travelClass).toFixed(2)}</bdi>
                   </span>
                 </button>
               );

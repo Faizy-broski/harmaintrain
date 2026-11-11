@@ -494,7 +494,7 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
                     </div>
                     <div className="flex justify-between gap-2">
                       <span>{clsLabel(leg.travelClass)} · {leg.tariffName}</span>
-                      <bdi className="font-bold">SAR {customerPrice(leg.tariffPrice).toFixed(2)}</bdi>
+                      <bdi className="font-bold">SAR {customerPrice(leg.tariffPrice, leg.travelClass).toFixed(2)}</bdi>
                     </div>
                   </div>
                 </div>

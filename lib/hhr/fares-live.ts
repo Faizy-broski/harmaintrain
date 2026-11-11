@@ -90,6 +90,9 @@ export function parseTariffs(html: string, trainNumber: string): Pick<TrainFares
         // A class with no bookable fare (e.g. sold out) can show a row without a name or price;
         // it simply has no fare to offer.
         if (!name || !Number.isFinite(price)) return;
+        // HHR can list the very same fare more than once (e.g. one row per coach or segment); the customer
+        // only needs to see it once, and a repeated name + price must not appear as separate choices.
+        if (tariffs.some((t) => t.name === name && t.price === price)) return;
         tariffs.push({ name, price });
       });
     result[cls] = tariffs.sort((a, b) => a.price - b.price);

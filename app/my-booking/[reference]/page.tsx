@@ -83,7 +83,7 @@ export default async function MyBookingDetail({
             <Item label={t("Train / class", "القطار / الدرجة")} value={`${r.train_number} · ${t(r.travel_class === "business" ? "Business" : "Economy", r.travel_class === "business" ? "الأعمال" : "الاقتصادية")}`} />
             <Item label={t("Passengers", "المسافرون")} value={String(r.seats)} />
             {r.tariff_name && r.tariff_price !== null && (
-              <Item label={t("Fare (per adult)", "السعر (للبالغ)")} value={`${r.tariff_name} · SAR ${customerPrice(r.tariff_price).toFixed(2)}`} />
+              <Item label={t("Fare (per adult)", "السعر (للبالغ)")} value={`${r.tariff_name} · SAR ${customerPrice(r.tariff_price, r.travel_class).toFixed(2)}`} />
             )}
             {r.final_price !== null ? (
               <Item label={t("Amount", "المبلغ")} value={`SAR ${r.final_price.toFixed(2)}`} />

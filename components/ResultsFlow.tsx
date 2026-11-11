@@ -376,7 +376,7 @@ function SummaryLeg({
           </div>
           <div className="flex justify-between gap-2">
             <span className="capitalize">{sel.travelClass === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية")} · {sel.tariff.name}</span>
-            <bdi className="font-bold">SAR {customerPrice(sel.tariff.price).toFixed(2)}</bdi>
+            <bdi className="font-bold">SAR {customerPrice(sel.tariff.price, sel.travelClass).toFixed(2)}</bdi>
           </div>
         </div>
       ) : (
