@@ -267,6 +267,16 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX idx_drafts_site ON checkout_drafts (site, updated_at);`);
   }
+  const draftCols = (db.prepare("PRAGMA table_info(checkout_drafts)").all() as { name: string }[]).map((c) => c.name);
+  if (!draftCols.includes("details")) {
+    // Everything typed into the form so far (travelers, chosen trains), as JSON, for the admin to see.
+    db.exec("ALTER TABLE checkout_drafts ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
+  }
+}
+
+export interface DraftDetails {
+  legs?: { from: string; to: string; date: string; trainNumber: string; travelClass: string; tariffName: string; tariffPrice: number }[];
+  travelers?: Record<string, string | boolean>[];
 }
 
 export interface CheckoutDraft {
@@ -288,24 +298,27 @@ export interface CheckoutDraft {
   created_at: string;
   updated_at: string;
   reminder_at: string | null;
+  /** JSON of DraftDetails */
+  details: string;
 }
 
 /** Creates or refreshes a draft (keyed by the id the customer's browser made up). */
 export function saveDraft(d: Omit<CheckoutDraft, "created_at" | "updated_at" | "reminder_at">): void {
+  // (details is the JSON string of DraftDetails)
   const now = new Date().toISOString();
   getDb()
     .prepare(
       `INSERT INTO checkout_drafts (id, site, email, phone, name, from_station, to_station, travel_date, return_date,
-         travel_class, adults, children, infants, total, lang, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET email = excluded.email, phone = excluded.phone, name = excluded.name,
+         travel_class, adults, children, infants, total, lang, details, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET email = excluded.email, phone = excluded.phone, name = excluded.name, details = excluded.details,
          travel_class = excluded.travel_class, adults = excluded.adults, children = excluded.children,
          infants = excluded.infants, total = excluded.total, updated_at = excluded.updated_at
        WHERE checkout_drafts.site = excluded.site`
     )
     .run(
       d.id, d.site, d.email, d.phone, d.name, d.from_station, d.to_station, d.travel_date, d.return_date,
-      d.travel_class, d.adults, d.children, d.infants, d.total, d.lang, now, now
+      d.travel_class, d.adults, d.children, d.infants, d.total, d.lang, d.details, now, now
     );
   pruneDrafts();
 }
@@ -348,9 +361,9 @@ export function releaseDraftReminder(id: string): void {
   getDb().prepare("UPDATE checkout_drafts SET reminder_at = NULL WHERE id = ?").run(id);
 }
 
-/** Drops drafts older than 60 days. */
+/** Drops drafts older than 30 days (they can hold passport details). */
 export function pruneDrafts(): void {
-  getDb().prepare("DELETE FROM checkout_drafts WHERE updated_at < ?").run(new Date(Date.now() - 60 * 86_400_000).toISOString());
+  getDb().prepare("DELETE FROM checkout_drafts WHERE updated_at < ?").run(new Date(Date.now() - 30 * 86_400_000).toISOString());
 }
 
 /** Puts a request in the robot's queue. Requires payment to have cleared — this is the one place

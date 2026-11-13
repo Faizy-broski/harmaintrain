@@ -19,7 +19,7 @@ const int = (v: unknown, min: number, max: number) => {
 export async function POST(request: NextRequest) {
   if (isLimited(clientIp(request))) return NextResponse.json({ error: "rateLimited" }, { status: 429 });
   const raw = await request.text();
-  if (raw.length > 4000) return NextResponse.json({ error: "tooLarge" }, { status: 413 });
+  if (raw.length > 20000) return NextResponse.json({ error: "tooLarge" }, { status: 413 });
   let b: Record<string, unknown>;
   try {
     b = JSON.parse(raw);
@@ -52,8 +52,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
 
+  // Everything typed so far, cleaned: only known fields, bounded lengths, at most 9 travelers / 2 legs.
+  const TRAVELER_FIELDS = ["kind", "firstName", "middleName", "familyName", "dob", "gender", "docType", "docId", "docExpiry", "nationality"];
+  const travelers = (Array.isArray(b.travelers) ? b.travelers : []).slice(0, 9).map((t) => {
+    const o: Record<string, string | boolean> = {};
+    for (const k of TRAVELER_FIELDS) o[k] = str((t as Record<string, unknown>)?.[k], 80);
+    o.prm = Boolean((t as Record<string, unknown>)?.prm);
+    return o;
+  });
+  const legs = (Array.isArray(b.legs) ? b.legs : []).slice(0, 2).map((l) => {
+    const o = (l ?? {}) as Record<string, unknown>;
+    return {
+      from: str(o.from, 10), to: str(o.to, 10), date: str(o.date, 10), trainNumber: str(o.trainNumber, 10),
+      travelClass: str(o.travelClass, 10), tariffName: str(o.tariffName, 60), tariffPrice: Number(o.tariffPrice) || 0,
+    };
+  });
+
   saveDraft({
     id,
+    details: JSON.stringify({ legs, travelers }),
     site: siteFromHeaders(request.headers),
     email: validEmail ? email : "",
     phone: validPhone ? phone : "",

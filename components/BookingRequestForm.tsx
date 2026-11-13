@@ -248,12 +248,17 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
           from: first.from, to: first.to, date: first.date,
           returnDate: legs.length === 2 ? legs[1].date : "",
           travelClass: first.travelClass, adults, children: childCount, infants, total, lang, website,
+          legs: legs.map((l) => ({
+            from: l.from, to: l.to, date: l.date, trainNumber: l.trainNumber,
+            travelClass: l.travelClass, tariffName: l.tariffName, tariffPrice: l.tariffPrice,
+          })),
+          travelers,
         }),
       }).catch(() => {});
     }, 1500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [email, phone, phonePrefix, lead?.firstName, lead?.familyName]);
+  }, [email, phone, phonePrefix, travelers]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
