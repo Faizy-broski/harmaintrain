@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Eye, LogOut, Train } from "lucide-react";
 import {
+  countAbandoned,
   countByRobotStatus,
   countByStatus,
   countReceivedSince,
@@ -16,10 +17,10 @@ import { STATION_CODES, isStationCode } from "@/lib/hhr/stations";
 import { saudiDateISO } from "@/lib/date";
 import { paymentHealth, reconcilePaymentsIfStale, stripeAccountForSite, stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, siteFromHeaders, type Site } from "@/lib/site";
-import { logout, resolveUnmatchedPaymentAction } from "./actions";
+import { logout, resolveUnmatchedPaymentAction, sendReminderAction } from "./actions";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
-import { PAYMENT_LABEL, STATION_NAMES, STATUSES, STATUS_LABEL, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
+import { PAYMENT_LABEL, STATION_NAMES, abandonStage, STATUSES, STATUS_LABEL, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
 
 const PAGE_SIZE = 25;
 const SORTS: { value: RequestSort; label: string }[] = [
@@ -46,6 +47,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const status: RequestStatus | "all" = STATUSES.includes(statusParam as RequestStatus)
     ? (statusParam as RequestStatus)
     : "all";
+  // "Abandoned" view: customers who made a booking but never paid, to follow up with.
+  const abandoned = first(sp.view) === "abandoned";
   const sortParam = first(sp.sort);
   const defaultSort: RequestSort = "newest";
   const sort = SORTS.some((s) => s.value === sortParam) ? (sortParam as RequestSort) : defaultSort;
@@ -70,7 +73,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const filters = {
     nowLocal,
-    status: status === "all" ? undefined : status,
+    status: abandoned || status === "all" ? undefined : status,
+    abandoned,
     site,
     robotStatus,
     q: q || undefined,
@@ -89,6 +93,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     page === requestedPage ? firstTry : searchRequests({ ...filters, page, pageSize: PAGE_SIZE });
 
   const counts = countByStatus(site);
+  const abandonedCount = countAbandoned(site);
   const robotCounts = countByRobotStatus(site);
   const today = saudiDateISO();
   const tomorrow = saudiDateISO(1);
@@ -100,7 +105,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // A link to this page with some parameters changed; empty values and defaults are dropped.
   const href = (changes: Record<string, string | undefined>) => {
     const next: Record<string, string | undefined> = {
-      status: status === "all" ? undefined : status,
+      status: abandoned || status === "all" ? undefined : status,
+      view: abandoned ? "abandoned" : undefined,
       robotStatus,
       q: q || undefined,
       from,
@@ -253,9 +259,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {(["all", ...STATUSES] as const).map((s) => (
           <Link
             key={s}
-            href={href({ status: s === "all" ? undefined : s, sort: undefined, page: undefined })}
+            href={href({ status: s === "all" ? undefined : s, view: undefined, sort: undefined, page: undefined })}
             className={`px-4 py-1.5 rounded-full text-sm font-medium capitalize border ${
-              s === status
+              !abandoned && s === status
                 ? "bg-[#8c6d2f] border-[#8c6d2f] text-white"
                 : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
             }`}
@@ -264,11 +270,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <span className="opacity-80"> ({s === "all" ? counts.new + counts.ordered + counts.cancelled : counts[s]})</span>
           </Link>
         ))}
+        <Link
+          href={href({ status: undefined, view: "abandoned", sort: undefined, page: undefined })}
+          className={`px-4 py-1.5 rounded-full text-sm font-medium border ${
+            abandoned ? "bg-red-700 border-red-700 text-white" : "bg-white border-red-200 text-red-700 hover:bg-red-50"
+          }`}
+        >
+          Abandoned
+          <span className="opacity-80"> ({abandonedCount})</span>
+        </Link>
       </nav>
+      {abandoned && (
+        <p className="text-sm text-gray-600 -mt-2">
+          Customers who made a booking but didn&apos;t pay within the seat hold. Contact them on WhatsApp, or email a link to book the same
+          trip again (one reminder per booking). &ldquo;Booked since&rdquo; means the same email paid for a booking on the same date.
+        </p>
+      )}
 
       {/* Search and filters */}
       <form method="get" action="/admin" className="bg-white border border-gray-200 rounded-xl p-3 sm:p-4 space-y-3">
         {status !== "all" && <input type="hidden" name="status" value={status} />}
+        {abandoned && <input type="hidden" name="view" value="abandoned" />}
         <div className="flex flex-wrap gap-3 items-end">
           <label className="text-xs flex-1 min-w-[220px]">
             <span className="block mb-1 font-medium text-gray-600">Search</span>
@@ -341,7 +363,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <table className="w-full text-sm text-left">
               <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
                 <tr>
-                  {["Reference", "Received", "Journey", "Departs", "Train", "Party", "Fare", "Payment", "Traveler", "Phone", "Status"].map((h) => (
+                  {["Reference", "Received", "Journey", "Departs", "Train", "Party", "Fare", "Payment", "Traveler", "Phone", abandoned ? "Dropped out" : "Status"].map((h) => (
                     <th key={h} className="px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
                   ))}
                   {/* Sticky to the right edge so View stays on screen even when the table scrolls sideways. */}
@@ -460,7 +482,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         </a>
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        {legs.map((l) => (
+                        {abandoned ? (
+                          <div className="space-y-1">
+                            <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-bold ${abandonStage(r).tone}`}>{abandonStage(r).label}</span>
+                            <div className="text-[10px] text-gray-500">Booked {timeAgo(r.created_at, now)}</div>
+                            {r.recovered ? <span className="inline-block rounded px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800">Booked since</span> : null}
+                            {legs.some((l) => l.email_reminder_at) ? (
+                              <div className="text-[10px] text-gray-500">Reminder sent</div>
+                            ) : (
+                              !r.recovered && (
+                                <form action={sendReminderAction}>
+                                  <input type="hidden" name="id" value={r.id} />
+                                  <button className="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-[#8c6d2f] text-[#8c6d2f] hover:bg-[#8c6d2f]/10">
+                                    Email a reminder
+                                  </button>
+                                </form>
+                              )
+                            )}
+                          </div>
+                        ) : legs.map((l) => (
                           <div key={l.id} className="mb-0.5 last:mb-0">
                             <StatusPill status={l.status} />
                             {l.hhr_booking_ref && (

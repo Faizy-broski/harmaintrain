@@ -122,6 +122,28 @@ export function renderEmail(kind: EmailKind, d: TripEmailData, mailAddress: stri
     summaryHtml = row(ar ? "الإجمالي المستحق" : "Total to pay", sar(total), theme, true);
     summaryText = `${ar ? "الإجمالي المستحق" : "Total to pay"}: ${sar(total)}\n${ar ? "إكمال الدفع" : "Complete payment"}: ${payLink}`;
     ctaHtml = `<tr><td align="center" style="padding:6px 0 22px"><a href="${esc(payLink)}" style="display:inline-block;background:${theme.accent};color:#ffffff;text-decoration:none;padding:14px 38px;border-radius:10px;font-weight:700;font-size:15px">${ar ? "إكمال الدفع الآن" : "Complete payment"}</a></td></tr>`;
+  } else if (kind === "reminder") {
+    const first = d.rows[0];
+    const last = d.rows[d.rows.length - 1];
+    const qs = new URLSearchParams({
+      from: first.from_station, to: first.to_station, date: first.travel_date,
+      adults: String(first.adults), children: String(first.children), infants: String(first.infants), lang: d.lang,
+    });
+    if (d.rows.length === 2) {
+      qs.set("tripType", "round-trip");
+      qs.set("returnDate", last.travel_date);
+    }
+    const resumeLink = `${d.origin}/results?${qs.toString()}`;
+    subject = ar ? `لم يكتمل حجزك ${d.reference}` : `Your booking ${d.reference} isn't finished yet`;
+    badge = ar ? "الحجز غير مكتمل" : "Booking not completed";
+    badgeColor = "#b45309";
+    heading = ar ? "لم يكتمل حجزك بعد" : "You didn't finish your booking";
+    intro = ar
+      ? "لاحظنا أنك لم تكمل الدفع، لذلك أُفرج عن المقاعد المحجوزة. إن كنت ما زلت ترغب بالسفر فيمكنك البدء من جديد بنقرة واحدة، علماً أن الأسعار والمقاعد المتاحة قد تكون تغيّرت."
+      : "We noticed you didn't complete your payment, so the seats we held for you were released. If you still want to travel you can start again in one click — fares and seat availability may have changed since.";
+    summaryHtml = row(ar ? "الإجمالي عند الحجز" : "Total when you booked", sar(total), theme, true);
+    summaryText = `${ar ? "الإجمالي عند الحجز" : "Total when you booked"}: ${sar(total)}\n${ar ? "ابدأ الحجز من جديد" : "Book again"}: ${resumeLink}`;
+    ctaHtml = `<tr><td align="center" style="padding:6px 0 22px"><a href="${esc(resumeLink)}" style="display:inline-block;background:${theme.accent};color:#ffffff;text-decoration:none;padding:14px 38px;border-radius:10px;font-weight:700;font-size:15px">${ar ? "إكمال الحجز" : "Book again"}</a></td></tr>`;
   } else if (kind === "paid") {
     subject = ar ? `تم استلام دفعتك ${d.reference}` : `Payment received for ${d.reference}`;
     badge = ar ? "تم الدفع" : "Payment received";

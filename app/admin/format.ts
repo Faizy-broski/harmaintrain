@@ -139,3 +139,10 @@ export function nextStep(tickets: TicketState[]): NextStep {
   if (tickets.every((t) => t.status === "cancelled")) return { tone: "warn", text: "This booking is cancelled." };
   return { tone: "ok", text: "All done: every ticket is booked and the customer has been emailed." };
 }
+
+/** Where an abandoned customer dropped out. */
+export function abandonStage(r: { stripe_checkout_session_id: string | null }): { label: string; tone: string } {
+  return r.stripe_checkout_session_id
+    ? { label: "Opened payment, didn't pay", tone: "bg-amber-100 text-amber-800" }
+    : { label: "Filled the form, never opened payment", tone: "bg-gray-200 text-gray-700" };
+}

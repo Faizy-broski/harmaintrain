@@ -9,7 +9,6 @@ import {
   CalendarCheck,
   Compass,
   PhoneCall,
-  Search,
   Menu,
   X,
   ChevronDown,
@@ -36,7 +35,6 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [travelDropdownOpen, setTravelDropdownOpen] = useState(false);
   const [mobileTravelOpen, setMobileTravelOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const handleNavClick = (sectionId: string, e?: React.MouseEvent) => {
     if (e) e.preventDefault();
@@ -213,39 +211,6 @@ export default function Navbar({
               <span className="absolute bottom-0 w-0 h-0.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#b8923e] group-hover:w-full transition-all duration-200" />
             </a>
           </nav>
-
-          {/* Right Section: Search */}
-          <div className="hidden sm:flex items-center space-x-6">
-            {/* Search Input */}
-            <div className="relative">
-              <div className="flex items-center border border-gray-200 rounded-full px-3 py-1.5 focus-within:border-[#006c35] focus-within:ring-1 focus-within:ring-[#006c35] transition-all bg-gray-50/80">
-                <input
-                  type="text"
-                  placeholder={lang === "en" ? "Search..." : "بحث..."}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && searchQuery.trim()) {
-                      handleNavClick("booking");
-                    }
-                  }}
-                  className="bg-transparent text-xs text-gray-700 outline-none w-24 sm:w-32 focus:w-44 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (searchQuery.trim()) {
-                      handleNavClick("booking");
-                    }
-                  }}
-                  aria-label="Search"
-                  className="text-gray-400 hover:text-[#8c6d2f] transition-colors ml-1"
-                >
-                  <Search className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
 
           {/* Mobile Menu Button */}
           <div className="lg:hidden flex items-center space-x-2">

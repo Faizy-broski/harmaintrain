@@ -23,7 +23,7 @@ import {
   type RequestStatus,
 } from "@/lib/db";
 import { expireOpenSessions, refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
-import { RESEND_COOLDOWN_MS, deleteTicketPdf, resendTicketEmail } from "@/lib/mail";
+import { RESEND_COOLDOWN_MS, deleteTicketPdf, resendTicketEmail, sendTripEmail } from "@/lib/mail";
 import { siteFromHeaders } from "@/lib/site";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
@@ -162,6 +162,23 @@ export async function resendTicketEmailAction(formData: FormData) {
   // A second click that lost the race to the first finds the email already claimed: that is still "sent".
   const delivered = sent || Boolean(getRequest(id)?.email_ticket_at);
   redirect(`/admin/requests/${id}?mail=${delivered ? "sent" : "failed"}`);
+}
+
+/** Emails an abandoned customer a link to start the same trip again. Once per booking, never for a paid one. */
+export async function sendReminderAction(formData: FormData) {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const row = getRequest(id);
+  const back = (msg: string) => redirect(`/admin?view=abandoned&updated=${encodeURIComponent(msg)}`);
+  if (!row || row.site !== siteFromHeaders(await headers())) redirect("/admin?view=abandoned");
+  const tripRef = row.trip_group ?? row.reference;
+  const rows = getTripRequests(tripRef);
+  if (rows.some((r) => r.payment_status === "paid" || r.payment_status === "refunded")) back("That booking was paid, so no reminder was sent.");
+  if (rows.some((r) => r.email_reminder_at)) back("A reminder was already sent for that booking.");
+  const sent = await sendTripEmail(tripRef, "reminder");
+  revalidatePath("/admin", "layout");
+  back(sent ? `Reminder sent to ${row.contact_email}.` : "Couldn't send the reminder. Check the email settings and server logs.");
 }
 
 /** Permanently deletes a request (both legs of a round trip) — for clearing out test bookings. A paid

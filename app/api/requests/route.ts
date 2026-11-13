@@ -23,6 +23,8 @@ interface LegCheck {
 interface LegCheckFailure {
   ok: false;
   error: LegError;
+  /** For priceChanged: the fares HHR offers now for this leg's class, so the page can update the price itself. */
+  fares?: { name: string; price: number }[];
 }
 
 /** Fresh, uncached reads of HHR for one leg: seats and the fare must not rely on numbers minutes old. */
@@ -54,7 +56,7 @@ async function checkLeg(leg: LegInput): Promise<LegCheck | LegCheckFailure> {
     console.error(
       `[requests] priceChanged ${leg.from}->${leg.to} ${leg.date} train ${leg.trainNumber} ${leg.travelClass}: asked "${leg.tariffName}" ${leg.tariffPrice}, HHR offers ${JSON.stringify(fares[leg.travelClass])}`
     );
-    return { ok: false, error: "priceChanged" };
+    return { ok: false, error: "priceChanged", fares: fares[leg.travelClass] };
   }
 
   const hhrSeatsLeft = train.seats[leg.travelClass];
@@ -101,7 +103,7 @@ export async function POST(request: NextRequest) {
   if (failedIndex !== -1) {
     const failure = checks[failedIndex] as LegCheckFailure;
     const status = failure.error === "hhrUnavailable" ? 502 : failure.error === "pastDate" ? 400 : 409;
-    return NextResponse.json({ error: failure.error, legIndex: failedIndex }, { status });
+    return NextResponse.json({ error: failure.error, legIndex: failedIndex, ...(failure.fares ? { fares: failure.fares } : {}) }, { status });
   }
   const okChecks = checks as LegCheck[];
 

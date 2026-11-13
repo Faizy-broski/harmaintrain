@@ -95,6 +95,8 @@ export interface RequestRow {
   email_received_at: string | null;
   email_paid_at: string | null;
   email_ticket_at: string | null;
+  /** When the "finish your booking" reminder was sent to an abandoned booking (null = never). */
+  email_reminder_at: string | null;
   /** Ticket PDF uploaded by the operator, stored outside the web root (file name only). */
   ticket_file: string | null;
   /** Shared by both legs of a round trip; null for a one-way request. */
@@ -174,7 +176,7 @@ function migrate(db: DatabaseSync) {
   if (!columns.includes("stripe_payment_intent_id")) db.exec("ALTER TABLE booking_requests ADD COLUMN stripe_payment_intent_id TEXT");
   if (!columns.includes("amount_charged_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN amount_charged_sar REAL");
   if (!columns.includes("paid_at")) db.exec("ALTER TABLE booking_requests ADD COLUMN paid_at TEXT");
-  for (const col of ["email_received_at", "email_paid_at", "email_ticket_at", "ticket_file", "pay_stage", "pay_started_at"]) {
+  for (const col of ["email_received_at", "email_paid_at", "email_ticket_at", "email_reminder_at", "ticket_file", "pay_stage", "pay_started_at"]) {
     if (!columns.includes(col)) db.exec(`ALTER TABLE booking_requests ADD COLUMN ${col} TEXT`);
   }
   if (!columns.includes("hhr_paid_sar")) db.exec("ALTER TABLE booking_requests ADD COLUMN hhr_paid_sar REAL");
@@ -519,6 +521,8 @@ export interface RequestFilters {
   site?: Site;
   /** Booking-robot progress, for the admin "needs attention" badges */
   robotStatus?: RobotStatus;
+  /** Only abandoned bookings: never paid and past the seat hold (or cancelled for non-payment). */
+  abandoned?: boolean;
   /** Free text: reference, traveler name, document number, phone, email or HHR reference */
   q?: string;
   from?: StationCode;
@@ -536,6 +540,8 @@ export interface RequestFilters {
 export interface RequestListRow extends RequestRow {
   /** First traveler's name, for the list */
   lead_name: string | null;
+  /** Abandoned view: 1 when the same email later paid for a booking on the same travel date (no need to chase). */
+  recovered: number;
 }
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -564,6 +570,10 @@ export function searchRequests(f: RequestFilters): { rows: RequestListRow[]; tot
   if (f.robotStatus) {
     where.push("r.robot_status = ?");
     params.push(f.robotStatus);
+  }
+  if (f.abandoned) {
+    where.push("r.payment_status NOT IN ('paid', 'refunded') AND r.created_at <= ?");
+    params.push(holdCutoff());
   }
   if (f.from) {
     where.push("r.from_station = ?");
@@ -605,7 +615,9 @@ export function searchRequests(f: RequestFilters): { rows: RequestListRow[]; tot
   const rows = db
     .prepare(
       `SELECT r.*, (SELECT t.first_name || ' ' || t.family_name FROM travelers t
-                    WHERE t.request_id = r.id ORDER BY t.id LIMIT 1) AS lead_name
+                    WHERE t.request_id = r.id ORDER BY t.id LIMIT 1) AS lead_name,
+              EXISTS (SELECT 1 FROM booking_requests p WHERE p.payment_status = 'paid' AND p.site = r.site
+                      AND p.travel_date = r.travel_date AND LOWER(p.contact_email) = LOWER(r.contact_email)) AS recovered
        FROM booking_requests r ${whereSql}
        ORDER BY ${ORDER_BY[f.sort]}
        LIMIT ? OFFSET ?`
@@ -647,6 +659,18 @@ export function getTripSibling(tripGroup: string, excludeId: number): RequestRow
       .prepare("SELECT * FROM booking_requests WHERE trip_group = ? AND id != ? LIMIT 1")
       .get(tripGroup, excludeId) as unknown as RequestRow) ?? null
   );
+}
+
+/** How many abandoned bookings (never paid, past the seat hold) a site has, one per round trip. */
+export function countAbandoned(site: Site): number {
+  return (
+    getDb()
+      .prepare(
+        `SELECT COUNT(DISTINCT coalesce(trip_group, reference)) AS n FROM booking_requests
+         WHERE site = ? AND payment_status NOT IN ('paid', 'refunded') AND created_at <= ?`
+      )
+      .get(site, holdCutoff()) as { n: number }
+  ).n;
 }
 
 /** Requests received at or after the given ISO timestamp. */
@@ -876,11 +900,12 @@ export function markRefundedByPaymentIntent(paymentIntentId: string): number {
   return Number(result.changes);
 }
 
-export type EmailKind = "received" | "paid" | "ticket";
+export type EmailKind = "received" | "paid" | "ticket" | "reminder";
 const EMAIL_COLUMN: Record<EmailKind, string> = {
   received: "email_received_at",
   paid: "email_paid_at",
   ticket: "email_ticket_at",
+  reminder: "email_reminder_at",
 };
 
 /** Atomically claims the right to send one kind of email for a whole trip (both legs). True for exactly

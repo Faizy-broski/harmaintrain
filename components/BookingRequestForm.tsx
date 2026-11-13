@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, CheckCircle, Copy, Loader2, AlertTriangle } from "lucide-react";
+import { ArrowRight, CheckCircle, Copy, Loader2, AlertTriangle, Info } from "lucide-react";
 import BookingProgress from "./BookingProgress";
 import { bookingRequestSchema } from "@/lib/requestSchema";
 import { STATIONS } from "./BookingWidget";
@@ -165,13 +165,17 @@ function blankTraveler(kind: Kind): TravelerForm {
   };
 }
 
-export default function BookingRequestForm({ legs, adults, childCount, infants, lang, onBack, onClose }: Props) {
+export default function BookingRequestForm({ legs: legsProp, adults, childCount, infants, lang, onBack, onClose }: Props) {
   const t = (en: string, ar: string) => (lang === "en" ? en : ar);
   const msg = (code: string) => {
     const pair = MESSAGES[code];
     return pair ? pair[lang === "en" ? 0 : 1] : t("Please check this field", "يرجى التحقق من هذا الحقل");
   };
+  // The legs as currently priced: HHR's price can move while the customer fills the form, and when it does
+  // the price here is updated in place (see the priceChanged handling in submit) instead of sending them back.
+  const [legs, setLegs] = useState(legsProp);
   const isRoundTrip = legs.length === 2;
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
 
   const [travelers, setTravelers] = useState<TravelerForm[]>(() => [
     ...Array.from({ length: adults }, () => blankTraveler("adult")),
@@ -219,6 +223,7 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
+    setPriceNotice(null);
 
     const payload = {
       legs: legs.map((l) => ({
@@ -290,6 +295,25 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
         }
         setErrors(next);
         return;
+      }
+      if (body.error === "priceChanged" && Array.isArray(body.fares)) {
+        const i = typeof body.legIndex === "number" ? body.legIndex : 0;
+        const leg = legs[i];
+        const offered = body.fares as { name: string; price: number }[];
+        // The same fare under its new price; or, when HHR now offers just one fare in this class, that one.
+        const next = offered.find((f) => f.name === leg?.tariffName) ?? (offered.length === 1 ? offered[0] : null);
+        if (leg && next) {
+          const oldPrice = customerPrice(leg.tariffPrice, leg.travelClass);
+          const newPrice = customerPrice(next.price, leg.travelClass);
+          setLegs((all) => all.map((l, idx) => (idx === i ? { ...l, tariffName: next.name, tariffPrice: next.price } : l)));
+          setPriceNotice(
+            t(
+              `HHR updated its price${legLabel}: SAR ${oldPrice.toFixed(2)} is now SAR ${newPrice.toFixed(2)}. We've updated your booking. Please check the new total and press Submit again.`,
+              `حدّث القطار السعر${legLabel}: من ${oldPrice.toFixed(2)} إلى ${newPrice.toFixed(2)} ريال. تم تحديث حجزك. يرجى مراجعة الإجمالي الجديد والضغط على إرسال مرة أخرى.`
+            )
+          );
+          return;
+        }
       }
       const pair = SERVER_ERRORS[body.error] ?? SERVER_ERRORS.server;
       setServerError({
@@ -730,6 +754,13 @@ export default function BookingRequestForm({ legs, adults, childCount, infants, 
                 <p className="text-sm text-red-600">
                   {errors.travelers ? t("The number of travelers does not match. Please go back and try again.", "عدد المسافرين غير متطابق. يرجى الرجوع والمحاولة مرة أخرى.") : t("Please fix the highlighted fields.", "يرجى تصحيح الحقول المظللة.")}
                 </p>
+              )}
+
+              {priceNotice && (
+                <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 flex items-start gap-2">
+                  <Info className="w-4 h-4 mt-0.5 shrink-0" />
+                  <p className="font-semibold">{priceNotice}</p>
+                </div>
               )}
 
               {serverError && (
