@@ -13,6 +13,7 @@ import {
 import {
   clearPayStage,
   deleteTrip,
+  getDraft,
   getRequest,
   getTripRequests,
   listTripSessions,
@@ -23,7 +24,7 @@ import {
   type RequestStatus,
 } from "@/lib/db";
 import { expireOpenSessions, refundRequest, syncPaymentFromStripe } from "@/lib/stripe";
-import { RESEND_COOLDOWN_MS, deleteTicketPdf, resendTicketEmail, sendTripEmail } from "@/lib/mail";
+import { RESEND_COOLDOWN_MS, deleteTicketPdf, resendTicketEmail, sendDraftReminder, sendTripEmail } from "@/lib/mail";
 import { siteFromHeaders } from "@/lib/site";
 import { createFailureLimiter, ipFromHeaders } from "@/lib/rateLimit";
 import { requireAdmin } from "./guard";
@@ -165,6 +166,18 @@ export async function resendTicketEmailAction(formData: FormData) {
 }
 
 /** Emails an abandoned customer a link to start the same trip again. Once per booking, never for a paid one. */
+export async function sendDraftReminderAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const back = (msg: string) => redirect(`/admin?view=abandoned&updated=${encodeURIComponent(msg)}`);
+  const d = getDraft(id);
+  if (!d || d.site !== siteFromHeaders(await headers())) redirect("/admin?view=abandoned");
+  if (d.reminder_at) back("A reminder was already sent to that customer.");
+  const sent = await sendDraftReminder(id);
+  revalidatePath("/admin", "layout");
+  back(sent ? `Reminder sent to ${d.email}.` : "Couldn't send the reminder. Check the email settings and server logs.");
+}
+
 export async function sendReminderAction(formData: FormData) {
   await requireAdmin();
   const id = Number(formData.get("id"));

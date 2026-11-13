@@ -220,6 +220,41 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
   );
   const hasDiscount = travelers.some((tr) => tr.kind !== "adult" || tr.prm);
 
+  // Saves who they are and what trip they wanted as soon as an email or phone is typed (and again when it or
+  // the name changes), so staff can follow up if they leave without submitting. Failures are ignored.
+  const draftId = useRef<string>("");
+  const draftSubmitted = useRef(false);
+  useEffect(() => {
+    if (result) draftSubmitted.current = true;
+  }, [result]);
+  const lead = travelers[0];
+  useEffect(() => {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+    const phoneOk = (phonePrefix + phone).replace(/\D/g, "").length >= 9;
+    if (!emailOk && !phoneOk) return;
+    const timer = setTimeout(() => {
+      if (draftSubmitted.current) return;
+      if (!draftId.current) draftId.current = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9-]/g, "");
+      const first = legs[0];
+      fetch("/api/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          id: draftId.current,
+          email: emailOk ? email.trim() : "",
+          phonePrefix, phone: phoneOk ? phone : "",
+          name: `${lead?.firstName ?? ""} ${lead?.familyName ?? ""}`.trim(),
+          from: first.from, to: first.to, date: first.date,
+          returnDate: legs.length === 2 ? legs[1].date : "",
+          travelClass: first.travelClass, adults, children: childCount, infants, total, lang, website,
+        }),
+      }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email, phone, phonePrefix, lead?.firstName, lead?.familyName]);
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);

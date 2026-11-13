@@ -3,10 +3,13 @@ import path from "node:path";
 import nodemailer, { type Transporter } from "nodemailer";
 import {
   claimEmail,
+  claimDraftReminder,
   claimState,
+  getDraft,
   getTripRequests,
   listTicketsToEmail,
   listTravelers,
+  releaseDraftReminder,
   releaseEmail,
   setState,
   type EmailKind,
@@ -164,6 +167,54 @@ export async function sendTripEmail(tripRef: string, kind: EmailKind, opts: { fo
   } catch (err) {
     console.error(`[mail] ${kind} email for ${tripRef} failed:`, err instanceof Error ? err.message : err);
     if (claimed) releaseEmail(tripRef, kind);
+    return false;
+  }
+}
+
+/** Emails someone who started the booking form but never submitted it, with a link to pick the trip up again. Once per draft. */
+export async function sendDraftReminder(id: string): Promise<boolean> {
+  const d = getDraft(id);
+  if (!d || !d.email) return false;
+  const settings = mailSettings(d.site);
+  if (!settings) return false;
+  if (!claimDraftReminder(id)) return false;
+  try {
+    const ar = d.lang === "ar";
+    const label = SITE_LABEL[d.site];
+    const origin =
+      (process.env.SITE_URL ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean).find((o) => o.includes(label)) ?? `https://${label}`;
+    const qs = new URLSearchParams({
+      from: d.from_station, to: d.to_station, date: d.travel_date,
+      adults: String(d.adults), children: String(d.children), infants: String(d.infants), lang: d.lang,
+    });
+    if (d.return_date) {
+      qs.set("tripType", "round-trip");
+      qs.set("returnDate", d.return_date);
+    }
+    const link = `${origin}/results?${qs.toString()}`;
+    const name = SITE_MAIL[d.site].name;
+    const accent = SITE_MAIL[d.site].theme.accent;
+    const subject = ar ? "لم تكمل حجزك بعد" : "You didn't finish your booking";
+    const hello = d.name ? (ar ? `مرحباً ${d.name}،` : `Hi ${d.name},`) : ar ? "مرحباً،" : "Hello,";
+    const body = ar
+      ? "بدأتَ حجز رحلة قطار ولم تكمله. إن كنت ما زلت ترغب بالسفر فيمكنك المتابعة بنقرة واحدة، علماً أن الأسعار والمقاعد المتاحة قد تتغيّر."
+      : "You started booking a train trip but didn't finish. If you still want to travel you can pick it up again in one click — fares and seat availability may have changed since.";
+    const button = ar ? "إكمال الحجز" : "Continue booking";
+    const dir = ar ? "rtl" : "ltr";
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    await transport(d.site, settings).sendMail({
+      from: { name: process.env.MAIL_FROM_NAME || name, address: settings.user },
+      to: d.email,
+      bcc: settings.bcc,
+      replyTo: settings.user,
+      subject,
+      text: `${hello}\n\n${body}\n\n${button}: ${link}\n\n${name}`,
+      html: `<div dir="${dir}" style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#222;line-height:1.55"><p>${esc(hello)}</p><p>${esc(body)}</p><p style="margin:28px 0"><a href="${esc(link)}" style="background:${accent};color:#fff;text-decoration:none;padding:13px 32px;border-radius:10px;font-weight:700">${button}</a></p><p style="color:#777;font-size:13px">${esc(name)}</p></div>`,
+    });
+    return true;
+  } catch (err) {
+    console.error("[mail] draft reminder failed:", err instanceof Error ? err.message : err);
+    releaseDraftReminder(id);
     return false;
   }
 }

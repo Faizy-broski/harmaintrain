@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Eye, LogOut, Train } from "lucide-react";
 import {
   countAbandoned,
+  listAbandonedDrafts,
   countByRobotStatus,
   countByStatus,
   countReceivedSince,
@@ -17,7 +18,7 @@ import { STATION_CODES, isStationCode } from "@/lib/hhr/stations";
 import { saudiDateISO } from "@/lib/date";
 import { paymentHealth, reconcilePaymentsIfStale, stripeAccountForSite, stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, siteFromHeaders, type Site } from "@/lib/site";
-import { logout, resolveUnmatchedPaymentAction, sendReminderAction } from "./actions";
+import { logout, resolveUnmatchedPaymentAction, sendDraftReminderAction, sendReminderAction } from "./actions";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
 import { PAYMENT_LABEL, STATION_NAMES, abandonStage, STATUSES, STATUS_LABEL, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
@@ -93,7 +94,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     page === requestedPage ? firstTry : searchRequests({ ...filters, page, pageSize: PAGE_SIZE });
 
   const counts = countByStatus(site);
-  const abandonedCount = countAbandoned(site);
+  const drafts = abandoned ? listAbandonedDrafts(site) : [];
+  const abandonedCount = countAbandoned(site) + (abandoned ? drafts.length : listAbandonedDrafts(site).length);
   const robotCounts = countByRobotStatus(site);
   const today = saudiDateISO();
   const tomorrow = saudiDateISO(1);
@@ -351,6 +353,73 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           )}
         </div>
       </form>
+
+      {abandoned && (
+        <section className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
+            <h2 className="text-sm font-bold text-gray-800">Left before submitting ({drafts.length})</h2>
+            <p className="text-xs text-gray-500">
+              Started the booking form and typed an email or phone, then left without pressing Submit. Idle for at least 15 minutes.
+            </p>
+          </div>
+          {drafts.length === 0 ? (
+            <p className="p-6 text-center text-sm text-gray-500">Nobody has left the form half-filled.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
+                  <tr>
+                    {["Customer", "Contact", "Trip", "Party", "Estimate", "Last active", ""].map((h) => (
+                      <th key={h} className="px-3 py-2 font-semibold whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {drafts.map((d) => (
+                    <tr key={d.id} className="align-top">
+                      <td className="px-3 py-2.5 font-medium">{d.name || <span className="text-gray-400">No name yet</span>}</td>
+                      <td className="px-3 py-2.5 text-xs space-y-0.5">
+                        {d.email && <div>{d.email}</div>}
+                        {d.phone && (
+                          <a className="text-blue-700 hover:underline" href={`https://wa.me/${d.phone}`}>
+                            +{d.phone} (WhatsApp)
+                          </a>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <div className="font-medium">{STATION_NAMES[d.from_station] ?? d.from_station} → {STATION_NAMES[d.to_station] ?? d.to_station}</div>
+                        <div className="text-xs text-gray-500">
+                          {d.return_date ? `Round trip · ${dmy(d.travel_date)} / ${dmy(d.return_date)}` : `One way · ${dmy(d.travel_date)}`}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-xs">
+                        {d.adults + d.children + d.infants} passenger{d.adults + d.children + d.infants === 1 ? "" : "s"}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap font-semibold">SAR {d.total.toFixed(2)}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-xs text-gray-600">{timeAgo(d.updated_at, now)}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {d.reminder_at ? (
+                          <span className="text-[11px] text-gray-500">Reminder sent</span>
+                        ) : d.email ? (
+                          <form action={sendDraftReminderAction}>
+                            <input type="hidden" name="id" value={d.id} />
+                            <button className="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-[#8c6d2f] text-[#8c6d2f] hover:bg-[#8c6d2f]/10">
+                              Email a reminder
+                            </button>
+                          </form>
+                        ) : (
+                          <span className="text-[11px] text-gray-400">No email</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+      {abandoned && <h2 className="text-sm font-bold text-gray-800 -mb-3">Submitted but didn&apos;t pay</h2>}
 
       {/* Results */}
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">

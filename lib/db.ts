@@ -241,6 +241,116 @@ function migrate(db: DatabaseSync) {
   if (!tables.includes("app_state")) {
     db.exec("CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);");
   }
+  if (!tables.includes("checkout_drafts")) {
+    // A booking form someone has started filling in but not submitted (saved once an email or phone is
+    // typed), so staff can follow up like a Shopify "abandoned checkout". Contact + trip only: no
+    // passport/ID details are ever stored here.
+    db.exec(`CREATE TABLE checkout_drafts (
+      id TEXT PRIMARY KEY,
+      site TEXT NOT NULL,
+      email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      name TEXT NOT NULL DEFAULT '',
+      from_station TEXT NOT NULL,
+      to_station TEXT NOT NULL,
+      travel_date TEXT NOT NULL,
+      return_date TEXT,
+      travel_class TEXT NOT NULL,
+      adults INTEGER NOT NULL,
+      children INTEGER NOT NULL,
+      infants INTEGER NOT NULL,
+      total REAL NOT NULL DEFAULT 0,
+      lang TEXT NOT NULL DEFAULT 'en',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      reminder_at TEXT
+    );
+    CREATE INDEX idx_drafts_site ON checkout_drafts (site, updated_at);`);
+  }
+}
+
+export interface CheckoutDraft {
+  id: string;
+  site: Site;
+  email: string;
+  phone: string;
+  name: string;
+  from_station: string;
+  to_station: string;
+  travel_date: string;
+  return_date: string | null;
+  travel_class: string;
+  adults: number;
+  children: number;
+  infants: number;
+  total: number;
+  lang: string;
+  created_at: string;
+  updated_at: string;
+  reminder_at: string | null;
+}
+
+/** Creates or refreshes a draft (keyed by the id the customer's browser made up). */
+export function saveDraft(d: Omit<CheckoutDraft, "created_at" | "updated_at" | "reminder_at">): void {
+  const now = new Date().toISOString();
+  getDb()
+    .prepare(
+      `INSERT INTO checkout_drafts (id, site, email, phone, name, from_station, to_station, travel_date, return_date,
+         travel_class, adults, children, infants, total, lang, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET email = excluded.email, phone = excluded.phone, name = excluded.name,
+         travel_class = excluded.travel_class, adults = excluded.adults, children = excluded.children,
+         infants = excluded.infants, total = excluded.total, updated_at = excluded.updated_at
+       WHERE checkout_drafts.site = excluded.site`
+    )
+    .run(
+      d.id, d.site, d.email, d.phone, d.name, d.from_station, d.to_station, d.travel_date, d.return_date,
+      d.travel_class, d.adults, d.children, d.infants, d.total, d.lang, now, now
+    );
+  pruneDrafts();
+}
+
+// A draft is abandoned once it has been idle for the seat-hold time, unless that customer went on to submit
+// a booking afterwards (same site and email, or same phone digits) — that booking shows in the list instead.
+const DRAFT_ABANDONED_SQL = `d.site = ? AND d.updated_at <= ? AND NOT EXISTS (
+  SELECT 1 FROM booking_requests b WHERE b.site = d.site AND b.created_at >= d.created_at
+    AND ((d.email <> '' AND LOWER(b.contact_email) = d.email)
+      OR (d.phone <> '' AND REPLACE(REPLACE(b.contact_phone, '+', ''), ' ', '') = d.phone)))`;
+
+export function listAbandonedDrafts(site: Site): CheckoutDraft[] {
+  const all = getDb()
+    .prepare(`SELECT d.* FROM checkout_drafts d WHERE ${DRAFT_ABANDONED_SQL} ORDER BY d.updated_at DESC LIMIT 300`)
+    .all(site, holdCutoff()) as unknown as CheckoutDraft[];
+  // The same person coming back to the form makes a second draft: show only their latest one per trip date.
+  const seen = new Set<string>();
+  return all.filter((d) => {
+    const key = `${d.email || d.phone}|${d.travel_date}|${d.from_station}${d.to_station}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function countAbandonedDrafts(site: Site): number {
+  return listAbandonedDrafts(site).length;
+}
+
+export function getDraft(id: string): CheckoutDraft | undefined {
+  return getDb().prepare("SELECT * FROM checkout_drafts WHERE id = ?").get(id) as unknown as CheckoutDraft | undefined;
+}
+
+/** Marks the reminder as sent; false if one had already gone out (so it is never sent twice). */
+export function claimDraftReminder(id: string): boolean {
+  return Number(getDb().prepare("UPDATE checkout_drafts SET reminder_at = ? WHERE id = ? AND reminder_at IS NULL").run(new Date().toISOString(), id).changes) > 0;
+}
+
+export function releaseDraftReminder(id: string): void {
+  getDb().prepare("UPDATE checkout_drafts SET reminder_at = NULL WHERE id = ?").run(id);
+}
+
+/** Drops drafts older than 60 days. */
+export function pruneDrafts(): void {
+  getDb().prepare("DELETE FROM checkout_drafts WHERE updated_at < ?").run(new Date(Date.now() - 60 * 86_400_000).toISOString());
 }
 
 /** Puts a request in the robot's queue. Requires payment to have cleared — this is the one place
