@@ -220,13 +220,19 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
   );
   const hasDiscount = travelers.some((tr) => tr.kind !== "adult" || tr.prm);
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
     setPriceNotice(null);
+    return send(legs, 0);
+  };
 
+  /** Validates and sends the booking. `legsNow` are the legs as priced right now; when HHR has moved a price
+   * the legs are updated and this runs again straight away (at most twice), so the customer carries on to
+   * payment without clicking again. Stripe's page then shows the exact total they pay. */
+  const send = async (legsNow: typeof legs, attempt: number): Promise<void> => {
     const payload = {
-      legs: legs.map((l) => ({
+      legs: legsNow.map((l) => ({
         from: l.from, to: l.to, date: l.date, trainNumber: l.trainNumber,
         travelClass: l.travelClass, tariffName: l.tariffName, tariffPrice: l.tariffPrice,
       })),
@@ -271,7 +277,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
 
       if (res.status === 409 && body.error === "seats") {
         const left = Number(body.available ?? 0);
-        const cls = legs[body.legIndex ?? 0]?.travelClass === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية");
+        const cls = legsNow[body.legIndex ?? 0]?.travelClass === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية");
         setServerError({
           refresh: true,
           message:
@@ -298,20 +304,23 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
       }
       if (body.error === "priceChanged" && Array.isArray(body.fares)) {
         const i = typeof body.legIndex === "number" ? body.legIndex : 0;
-        const leg = legs[i];
+        const leg = legsNow[i];
         const offered = body.fares as { name: string; price: number }[];
         // The same fare under its new price; or, when HHR now offers just one fare in this class, that one.
         const next = offered.find((f) => f.name === leg?.tariffName) ?? (offered.length === 1 ? offered[0] : null);
         if (leg && next) {
           const oldPrice = customerPrice(leg.tariffPrice, leg.travelClass);
           const newPrice = customerPrice(next.price, leg.travelClass);
-          setLegs((all) => all.map((l, idx) => (idx === i ? { ...l, tariffName: next.name, tariffPrice: next.price } : l)));
+          const updated = legsNow.map((l, idx) => (idx === i ? { ...l, tariffName: next.name, tariffPrice: next.price } : l));
+          setLegs(updated);
           setPriceNotice(
             t(
-              `HHR updated its price${legLabel}: SAR ${oldPrice.toFixed(2)} is now SAR ${newPrice.toFixed(2)}. We've updated your booking. Please check the new total and press Submit again.`,
-              `حدّث القطار السعر${legLabel}: من ${oldPrice.toFixed(2)} إلى ${newPrice.toFixed(2)} ريال. تم تحديث حجزك. يرجى مراجعة الإجمالي الجديد والضغط على إرسال مرة أخرى.`
+              `HHR updated its price${legLabel}: SAR ${oldPrice.toFixed(2)} is now SAR ${newPrice.toFixed(2)}. Your booking has been updated with the new price.`,
+              `حدّث القطار السعر${legLabel}: من ${oldPrice.toFixed(2)} إلى ${newPrice.toFixed(2)} ريال. تم تحديث حجزك بالسعر الجديد.`
             )
           );
+          if (attempt < 2) return send(updated, attempt + 1);
+          setServerError({ refresh: false, message: t("HHR's price keeps changing. Please press Submit again.", "سعر القطار يتغير باستمرار. يرجى الضغط على إرسال مرة أخرى.") });
           return;
         }
       }
