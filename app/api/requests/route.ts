@@ -49,7 +49,13 @@ async function checkLeg(leg: LegInput): Promise<LegCheck | LegCheckFailure> {
   const stillOffered = fares[leg.travelClass].some(
     (t) => t.name === leg.tariffName && Math.abs(t.price - leg.tariffPrice) < 0.005
   );
-  if (!stillOffered) return { ok: false, error: "priceChanged" };
+  if (!stillOffered) {
+    // Fares and train details only (no personal data), so a refusal can be explained afterwards.
+    console.error(
+      `[requests] priceChanged ${leg.from}->${leg.to} ${leg.date} train ${leg.trainNumber} ${leg.travelClass}: asked "${leg.tariffName}" ${leg.tariffPrice}, HHR offers ${JSON.stringify(fares[leg.travelClass])}`
+    );
+    return { ok: false, error: "priceChanged" };
+  }
 
   const hhrSeatsLeft = train.seats[leg.travelClass];
   if (hhrSeatsLeft === null) return { ok: false, error: "hhrUnavailable" };
