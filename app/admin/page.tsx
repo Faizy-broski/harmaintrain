@@ -9,7 +9,6 @@ import {
   countReceivedSince,
   listUnmatchedPayments,
   searchRequests,
-  type DraftDetails,
   type RequestSort,
   type RequestStatus,
   type RobotStatus,
@@ -376,13 +375,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {drafts.flatMap((d) => {
-                    let det: DraftDetails = {};
-                    try { det = JSON.parse(d.details || "{}"); } catch { /* ignore */ }
-                    const filled = (det.travelers ?? []).filter((t) => Object.entries(t).some(([k, v]) => k !== "kind" && k !== "prm" && v));
-                    return [
+                  {drafts.map((d) => (
                     <tr key={d.id} className="align-top">
-                      <td className="px-3 py-2.5 font-medium">{d.name || <span className="text-gray-400">No name yet</span>}</td>
+                      <td className="px-3 py-2.5 font-medium">
+                        <Link href={`/admin/drafts/${d.id}`} className="text-[#8c6d2f] hover:underline font-bold">
+                          {d.name || "No name yet"}
+                        </Link>
+                        <div className="text-[10px] font-normal text-gray-500">Click to see everything they filled in</div>
+                      </td>
                       <td className="px-3 py-2.5 text-xs space-y-0.5">
                         {d.email && <div>{d.email}</div>}
                         {d.phone && (
@@ -416,50 +416,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                           <span className="text-[11px] text-gray-400">No email</span>
                         )}
                       </td>
-                    </tr>,
-                    <tr key={`${d.id}-details`} className="bg-gray-50/60">
-                      <td colSpan={7} className="px-3 pb-3 pt-0">
-                        <details>
-                          <summary className="cursor-pointer text-xs font-semibold text-[#8c6d2f] py-1.5">
-                            Show everything they filled in ({filled.length} of {det.travelers?.length ?? 0} traveler{(det.travelers?.length ?? 0) === 1 ? "" : "s"} started)
-                          </summary>
-                          <div className="space-y-3 text-xs">
-                            {(det.legs ?? []).map((l, i) => (
-                              <div key={i} className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                                <span className="font-bold">{(det.legs?.length ?? 0) === 2 ? (i === 0 ? "DEPARTURE" : "RETURN") : "ONE WAY"}</span>{" "}
-                                {STATION_NAMES[l.from] ?? l.from} → {STATION_NAMES[l.to] ?? l.to} · {dmy(l.date)} · Train {l.trainNumber} ·{" "}
-                                {l.travelClass} · {l.tariffName} · SAR {l.tariffPrice} (HHR fare per adult)
-                              </div>
-                            ))}
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              {(det.travelers ?? []).map((t, i) => {
-                                const rows: [string, string | boolean | undefined][] = [
-                                  ["First name", t.firstName], ["Middle name", t.middleName], ["Family name", t.familyName],
-                                  ["Date of birth", t.dob], ["Gender", t.gender], ["Nationality", t.nationality],
-                                  ["Document", t.docType], ["Document number", t.docId], ["Document expiry", t.docExpiry],
-                                  ["Reduced mobility", t.prm ? "Yes" : ""],
-                                ];
-                                return (
-                                  <div key={i} className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                                    <div className="font-bold mb-1">Traveler {i + 1} <span className="font-normal text-gray-500">({String(t.kind)})</span></div>
-                                    <dl className="grid grid-cols-[110px_1fr] gap-x-2 gap-y-0.5">
-                                      {rows.map(([label, v]) => (
-                                        <div key={label} className="contents">
-                                          <dt className="text-gray-500">{label}</dt>
-                                          <dd className={v ? "font-medium" : "text-gray-300"}>{v ? String(v) : "not filled"}</dd>
-                                        </div>
-                                      ))}
-                                    </dl>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </details>
-                      </td>
-                    </tr>,
-                    ];
-                  })}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
