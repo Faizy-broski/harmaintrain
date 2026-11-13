@@ -361,6 +361,10 @@ export function releaseDraftReminder(id: string): void {
   getDb().prepare("UPDATE checkout_drafts SET reminder_at = NULL WHERE id = ?").run(id);
 }
 
+export function deleteDraft(id: string): void {
+  getDb().prepare("DELETE FROM checkout_drafts WHERE id = ?").run(id);
+}
+
 /** Drops drafts older than 30 days (they can hold passport details). */
 export function pruneDrafts(): void {
   getDb().prepare("DELETE FROM checkout_drafts WHERE updated_at < ?").run(new Date(Date.now() - 30 * 86_400_000).toISOString());

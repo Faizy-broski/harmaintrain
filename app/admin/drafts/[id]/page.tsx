@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { getDraft, type DraftDetails } from "@/lib/db";
 import { SITE_LABEL, siteFromHeaders } from "@/lib/site";
-import { sendDraftReminderAction } from "../../actions";
+import { deleteDraftAction, sendDraftReminderAction } from "../../actions";
 import { requireAdmin } from "../../guard";
 import AdminHeader from "../../AdminHeader";
 import { STATION_NAMES, dateLong, nowMs, partyText, timeAgo } from "../../format";
@@ -136,6 +136,10 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
             ) : (
               <span className="text-gray-500">No email address, contact them on WhatsApp.</span>
             )}
+            <form action={deleteDraftAction} className="ml-auto">
+              <input type="hidden" name="id" value={d.id} />
+              <button className="px-4 py-2 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-semibold text-sm">Delete this entry</button>
+            </form>
           </div>
         </Card>
       </main>

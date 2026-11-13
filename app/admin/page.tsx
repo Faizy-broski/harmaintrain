@@ -18,7 +18,7 @@ import { STATION_CODES, isStationCode } from "@/lib/hhr/stations";
 import { saudiDateISO } from "@/lib/date";
 import { paymentHealth, reconcilePaymentsIfStale, stripeAccountForSite, stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, siteFromHeaders, type Site } from "@/lib/site";
-import { logout, resolveUnmatchedPaymentAction, sendDraftReminderAction, sendReminderAction } from "./actions";
+import { logout, resolveUnmatchedPaymentAction, deleteDraftAction, sendDraftReminderAction, sendReminderAction } from "./actions";
 import { requireAdmin } from "./guard";
 import AutoRefresh from "./AutoRefresh";
 import { PAYMENT_LABEL, STATION_NAMES, abandonStage, STATUSES, STATUS_LABEL, departureMs, dmy, nowMs, timeAgo, urgencyOf } from "./format";
@@ -415,6 +415,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         ) : (
                           <span className="text-[11px] text-gray-400">No email</span>
                         )}
+                        <form action={deleteDraftAction} className="mt-1">
+                          <input type="hidden" name="id" value={d.id} />
+                          <button className="text-[11px] font-semibold text-red-700 hover:underline">Delete</button>
+                        </form>
                       </td>
                     </tr>
                   ))}

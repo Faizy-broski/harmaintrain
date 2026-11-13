@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth";
 import {
   clearPayStage,
+  deleteDraft,
   deleteTrip,
   getDraft,
   getRequest,
@@ -166,6 +167,15 @@ export async function resendTicketEmailAction(formData: FormData) {
 }
 
 /** Emails an abandoned customer a link to start the same trip again. Once per booking, never for a paid one. */
+export async function deleteDraftAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const d = getDraft(id);
+  if (d && d.site === siteFromHeaders(await headers())) deleteDraft(id);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin?view=abandoned&updated=${encodeURIComponent("Deleted.")}`);
+}
+
 export async function sendDraftReminderAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
