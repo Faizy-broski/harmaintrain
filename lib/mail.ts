@@ -14,6 +14,7 @@ import {
   setState,
   type EmailKind,
   type RequestRow,
+  type TravelerRow,
 } from "@/lib/db";
 import { renderEmail, tripTotal, type Lang, type TripEmailData } from "@/lib/emailTemplates";
 import { STATIONS } from "@/lib/hhr/stationNames";
@@ -318,24 +319,43 @@ export async function sendTeamAlert(tripRef: string, kind: "received" | "paid"):
     const party = `${first.adults} adult${first.adults === 1 ? "" : "s"}${first.children ? `, ${first.children} child` : ""}${first.infants ? `, ${first.infants} infant` : ""}`;
     const link = `${originFor(first)}/admin/requests/${first.id}`;
     const what = kind === "paid" ? "New PAID booking" : "New booking request (not paid yet)";
+    // Every traveler's details. A round trip lists them once when both tickets carry the same people.
+    const personLines = (list: TravelerRow[]) =>
+      list.flatMap((t, i) => [
+        `  Traveler ${i + 1} (${t.kind}): ${[t.first_name, t.middle_name, t.family_name].filter(Boolean).join(" ")}`,
+        `    Date of birth: ${dmy(t.dob)} | Gender: ${t.gender} | Nationality: ${t.nationality}`,
+        `    ${t.doc_type}: ${t.doc_id} (expires ${dmy(t.doc_expiry)})${t.prm ? " | Reduced mobility" : ""}`,
+      ]);
+    const people = rows.map((r) => travelers.get(r.id) ?? []);
+    const same = people.length < 2 || JSON.stringify(people[0].map((t) => t.doc_id)) === JSON.stringify(people[1].map((t) => t.doc_id));
+    const travelerBlock = same
+      ? ["TRAVELERS", ...personLines(people[0])]
+      : rows.flatMap((r, i) => [`TRAVELERS (${label(r)})`, ...personLines(people[i])]);
     const body = [
       `Booking: ${reference}${first.trip_group ? " (round trip)" : ""}`,
-      `Customer: ${customer}`,
-      `Phone: ${first.contact_phone}`,
-      `Email: ${first.contact_email}`,
-      ...lines,
-      `Passengers per ticket: ${party}`,
+      "",
+      "CUSTOMER",
+      `  Name: ${customer}`,
+      `  Phone: ${first.contact_phone}`,
+      `  Email: ${first.contact_email}`,
+      "",
+      "JOURNEY",
+      ...lines.map((l) => `  ${l}`),
+      `  Passengers per ticket: ${party}`,
+      "",
+      ...travelerBlock,
+      "",
       kind === "paid" ? `Customer paid: SAR ${money.toFixed(2)}` : `Total to pay: SAR ${money.toFixed(2)}`,
     ];
     const text = [`${what} on ${SITE_LABEL[site]}`, "", ...body, "", `Open in the admin: ${link}`].join("\n");
     const escape = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const html = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222;line-height:1.5"><h2 style="margin:0 0 8px">${escape(what)} on ${escape(SITE_LABEL[site])}</h2>${body
-      .map((l) => `<div>${escape(l)}</div>`)
+      .map((l) => (l === "" ? "<br>" : `<div style="white-space:pre${/^[A-Z ()a-z]+$/.test(l.trim()) && l === l.toUpperCase() ? ";font-weight:700;margin-top:6px" : ""}">${escape(l)}</div>`))
       .join("")}<p><a href="${link}" style="background:#8c6d2f;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;display:inline-block">Open in the admin</a></p></div>`;
     await transport(site, settings).sendMail({
       from: { name: process.env.MAIL_FROM_NAME || SITE_MAIL[site].name, address: settings.user },
       to,
-      subject: `[${SITE_LABEL[site]}] ${kind === "paid" ? "New paid booking" : "New booking request"} ${reference}: ${placeName(first.from_station)} to ${placeName(first.to_station)}, ${dmy(first.travel_date)} (SAR ${money.toFixed(2)})`,
+      subject: `${kind === "paid" ? "New paid booking" : "New booking"} (${customer})`,
       text,
       html,
     });
