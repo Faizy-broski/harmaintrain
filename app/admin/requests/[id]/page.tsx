@@ -8,7 +8,7 @@ import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
 import { SITE_LABEL, SITE_MAIL, robotEnabled } from "@/lib/site";
 import { mailConfigured } from "@/lib/mail";
-import { checkPaymentAction, clearPayStageAction, markTicketBookedAction, refundRequestAction, submitOtpAction, resendTicketEmailAction, startBookingAction, updateRequestAction } from "../../actions";
+import { checkPaymentAction, clearPayStageAction, markTicketBookedAction, refundRequestAction, submitOtpAction, resendTicketEmailAction, startBookingAction } from "../../actions";
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
@@ -21,7 +21,6 @@ import {
   DOC_TYPES,
   PAYMENT_LABEL,
   STATION_NAMES,
-  STATUSES,
   STATUS_LABEL,
   dateLong,
   dmy,
@@ -121,8 +120,9 @@ export default async function RequestPage({
         subtitle={`${SITE_LABEL[r.site]} · received ${timeAgo(first.created_at, now)}`}
         backHref={`/admin?status=${r.status}`}
         backLabel="Back to bookings"
+        wide
       />
-      <main className="max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
+      <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
         {saved && <Notice tone="border-emerald-200 bg-emerald-50 text-emerald-800">Saved.</Notice>}
         {paymentCheckMessage && <Notice tone={paymentCheckMessage.tone}>{paymentCheckMessage.text}</Notice>}
         {noticeText && <Notice tone={noticeText.tone}>{noticeText.text}</Notice>}
@@ -139,21 +139,36 @@ export default async function RequestPage({
 
         <NextStepBanner step={banner} />
 
-        <BookingSummary legs={legs} travelersByLeg={travelersByLeg} first={first} isTrip={isTrip} sharedPassengers={sharedPassengers} now={now} />
+        <Hero legs={legs} first={first} isTrip={isTrip} now={now} />
 
-        <TicketEmailCard legs={legs} isTrip={isTrip} />
+        <div className="grid gap-5 lg:grid-cols-3 items-start">
+          <div className="space-y-5">
+            <CustomerCard travelersByLeg={travelersByLeg} first={first} isTrip={isTrip} />
+            <section className={CARD}>
+              <PaymentBlock r={first} isTrip={isTrip} ticketSent={legs.some((l) => Boolean(l.email_ticket_at))} />
+            </section>
+            {sharedPassengers && (
+              <section className={`${CARD} space-y-3`}>
+                <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">
+                  Passengers{isTrip ? " (same on both tickets)" : ""}
+                </h2>
+                <PassengerCards travelers={firstTravelers} />
+              </section>
+            )}
+          </div>
+          {legs.map((leg) => (
+            <TicketPanel
+              key={leg.id}
+              r={leg}
+              travelers={travelersByLeg.get(leg.id) ?? []}
+              isTrip={isTrip}
+              showPassengers={!sharedPassengers}
+            />
+          ))}
+          {!isTrip && <TicketEmailCard legs={legs} isTrip={isTrip} />}
+        </div>
 
-        {legs.map((leg) => (
-          <TicketPanel
-            key={leg.id}
-            r={leg}
-            travelers={travelersByLeg.get(leg.id) ?? []}
-            isTrip={isTrip}
-            showPassengers={!sharedPassengers}
-          />
-        ))}
-
-        <MoreOptions legs={legs} isTrip={isTrip} />
+        {isTrip && <TicketEmailCard legs={legs} isTrip={isTrip} />}
 
         <section className="rounded-xl border border-red-200 bg-red-50/40 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
@@ -220,134 +235,109 @@ function StatusChip({ r }: { r: RequestRow }) {
 function JourneyRow({ r }: { r: RequestRow }) {
   const urgency = urgencyOf(r, nowMs());
   return (
-    <div className="grid grid-cols-[84px_1fr] sm:grid-cols-[96px_1fr_auto] gap-x-3 gap-y-1 items-start py-3 first:pt-0 last:pb-0">
-      <span className="text-[11px] font-bold uppercase tracking-wide text-[#006c35] pt-0.5">{journeyLabel(r)}</span>
-      <div className="min-w-0">
-        <div className="font-bold text-base text-gray-900">
-          {STATION_NAMES[r.from_station]} → {STATION_NAMES[r.to_station]}
-        </div>
-        <div className="text-sm text-gray-700">
-          {dateLong(r.travel_date)} · <span className="font-semibold">{r.depart_time}</span> → {r.arrive_time} · Train {r.train_number} ·{" "}
-          <span className="capitalize">{r.travel_class}</span>
+    <div className="rounded-xl bg-gray-50 border border-gray-100 px-4 py-3.5 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#006c35]">{journeyLabel(r)}</span>
+        <div className="flex items-center gap-2">
+          {urgency && (
+            <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${urgency.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>
+              Departs {urgency.label}
+            </span>
+          )}
+          <StatusChip r={r} />
         </div>
       </div>
-      <div className="col-start-2 sm:col-start-3 flex items-center gap-2">
-        {urgency && (
-          <span
-            className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${urgency.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}
-          >
-            Departs {urgency.label}
-          </span>
-        )}
-        <StatusChip r={r} />
+      <div className="text-lg font-bold text-gray-900 leading-snug">
+        {STATION_NAMES[r.from_station]} <span className="text-gray-400">→</span> {STATION_NAMES[r.to_station]}
+      </div>
+      <div className="text-sm text-gray-600">
+        {dateLong(r.travel_date)} · <span className="font-semibold text-gray-900">{r.depart_time}</span> → {r.arrive_time} · Train {r.train_number} ·{" "}
+        <span className="capitalize">{r.travel_class}</span>
       </div>
     </div>
   );
 }
 
-function PassengerTable({ travelers }: { travelers: TravelerRow[] }) {
+function PassengerCards({ travelers }: { travelers: TravelerRow[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs text-left">
-        <thead className="text-gray-500 border-b">
-          <tr>
-            {["Passenger", "Type", "Date of birth", "Gender", "Document", "Number", "Expires", "Nationality", "PRM"].map((h) => (
-              <th key={h} className="py-1 pr-3 font-medium whitespace-nowrap">{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {travelers.map((t) => (
-            <tr key={t.id} className="border-b last:border-0 align-top">
-              <td className="py-1.5 pr-3 font-semibold text-gray-900 whitespace-nowrap">{fullName(t)}</td>
-              <td className="py-1.5 pr-3">{labelOf(t.kind)}</td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">{dmy(t.dob)}</td>
-              <td className="py-1.5 pr-3">{genderOf(t.gender)}</td>
-              <td className="py-1.5 pr-3">{DOC_TYPES[t.doc_type] ?? t.doc_type}</td>
-              <td className="py-1.5 pr-3 font-mono">{t.doc_id}</td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">{dmy(t.doc_expiry)}</td>
-              <td className="py-1.5 pr-3">{t.nationality}</td>
-              <td className="py-1.5 pr-3">{t.prm ? "Yes" : ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-2.5">
+      {travelers.map((t) => (
+        <div key={t.id} className="rounded-xl border border-gray-100 bg-gray-50/70 px-3.5 py-2.5 text-sm">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-bold text-gray-900">{fullName(t)}</span>
+            <span className="text-[11px] text-gray-500">{labelOf(t.kind)}{t.prm ? " · PRM" : ""}</span>
+          </div>
+          <div className="text-xs text-gray-600 mt-0.5">
+            {genderOf(t.gender)} · born {dmy(t.dob)} · {t.nationality}
+          </div>
+          <div className="text-xs text-gray-600">
+            {DOC_TYPES[t.doc_type] ?? t.doc_type} <span className="font-mono text-gray-900">{t.doc_id}</span> · expires {dmy(t.doc_expiry)}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
 const sentAt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB") : null);
 
-/** Everything about the customer and what they paid, in one place at the top. */
-function BookingSummary({
-  legs,
-  travelersByLeg,
-  first,
-  isTrip,
-  sharedPassengers,
-  now,
-}: {
-  legs: RequestRow[];
-  travelersByLeg: Map<number, TravelerRow[]>;
-  first: RequestRow;
-  isTrip: boolean;
-  sharedPassengers: boolean;
-  now: number;
-}) {
-  const lead = (travelersByLeg.get(first.id) ?? [])[0];
-  const phoneDigits = first.contact_phone.replace(/\D/g, "");
+/** Reference, when it arrived, and the journey(s): the headline of the page. */
+function Hero({ legs, first, isTrip, now }: { legs: RequestRow[]; first: RequestRow; isTrip: boolean; now: number }) {
   return (
-    <section className={`${CARD} space-y-5`}>
+    <section className={`${CARD} space-y-4`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-3">
           <h1 className="font-mono font-bold text-xl">{isTrip ? first.trip_group : first.reference}</h1>
-          <span className="text-xs text-gray-500">{isTrip ? "Round trip · 2 tickets to buy on HHR" : "One-way booking"}</span>
+          <span className="text-sm text-gray-500">{isTrip ? "Round trip · 2 tickets" : "One way"}</span>
         </div>
         <span className="text-xs text-gray-500" title={new Date(first.created_at).toLocaleString("en-GB")}>
           Received {timeAgo(first.created_at, now)}
         </span>
       </div>
-
-      <div className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-gray-50/60 px-4 py-3">
+      <div className={`grid gap-3 ${legs.length > 1 ? "md:grid-cols-2" : ""}`}>
         {legs.map((l) => (
           <JourneyRow key={l.id} r={l} />
         ))}
       </div>
+    </section>
+  );
+}
 
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
-        <div className="space-y-2">
-          <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Customer</h2>
-          <div className="font-semibold text-base text-gray-900">{lead ? fullName(lead) : "—"}</div>
-          <div>
-            <a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>
-              {first.contact_phone}
-            </a>
-            <span className="text-xs text-gray-500"> · WhatsApp</span>
-          </div>
-          <div>
-            <a className="text-emerald-700 hover:text-[#006c35] underline break-all" href={`mailto:${first.contact_email}`}>
-              {first.contact_email}
-            </a>
-          </div>
-          <div className="text-xs text-gray-600">{partyText(first)} {isTrip ? "on each ticket" : ""}</div>
+function CustomerCard({
+  travelersByLeg,
+  first,
+  isTrip,
+}: {
+  travelersByLeg: Map<number, TravelerRow[]>;
+  first: RequestRow;
+  isTrip: boolean;
+}) {
+  const lead = (travelersByLeg.get(first.id) ?? [])[0];
+  const name = lead ? fullName(lead) : "—";
+  const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const phoneDigits = first.contact_phone.replace(/\D/g, "");
+  return (
+    <section className={`${CARD} space-y-3`}>
+      <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Customer</h2>
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 shrink-0 rounded-full bg-[#8c6d2f]/10 text-[#8c6d2f] font-bold flex items-center justify-center">{initials || "?"}</div>
+        <div className="min-w-0">
+          <div className="font-bold text-lg text-gray-900 leading-tight">{name}</div>
+          <div className="text-xs text-gray-500">{partyText(first)}{isTrip ? " on each ticket" : ""}</div>
         </div>
-        <PaymentBlock r={first} isTrip={isTrip} ticketSent={legs.some((l) => Boolean(l.email_ticket_at))} />
-      </dl>
-
-      {sharedPassengers && (
-        <div className="space-y-2">
-          <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">
-            Passengers{isTrip ? " (same on both tickets)" : ""}
-          </h2>
-          <PassengerTable travelers={travelersByLeg.get(first.id) ?? []} />
-        </div>
-      )}
-
-      <p className="text-xs text-gray-500">
-        Emails to the customer: request received {sentAt(first.email_received_at) ? `✓ ${sentAt(first.email_received_at)}` : "— not sent"} · payment
-        received {sentAt(first.email_paid_at) ? `✓ ${sentAt(first.email_paid_at)}` : "— not sent"} · from {SITE_MAIL[first.site].address}
+      </div>
+      <div className="grid gap-1.5 text-sm">
+        <a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>
+          {first.contact_phone} <span className="text-xs text-gray-500 no-underline">· WhatsApp</span>
+        </a>
+        <a className="text-emerald-700 hover:text-[#006c35] underline break-all" href={`mailto:${first.contact_email}`}>
+          {first.contact_email}
+        </a>
+      </div>
+      <p className="text-[11px] text-gray-500 border-t border-gray-100 pt-2.5">
+        Emails sent: request received {sentAt(first.email_received_at) ? "✓" : "— not sent"} · payment received {sentAt(first.email_paid_at) ? "✓" : "— not sent"}
         {!mailConfigured(first.site) && (
-          <span className="text-amber-800"> (email is not set up for this site on the server, so nothing is being sent)</span>
+          <span className="text-amber-800"> (email isn&apos;t set up for this site, so nothing is sent)</span>
         )}
       </p>
     </section>
@@ -416,7 +406,7 @@ function TicketPanel({
   const canCheckSeats = r.status === "new" && r.travel_date >= saudiDateISO();
   const title = isTrip ? (r.leg === "outbound" ? "Departure ticket" : "Return ticket") : "Ticket to buy on HHR";
   return (
-    <section className={`${CARD} space-y-4 ${isTrip ? "border-l-4 border-l-[#006c35]" : ""}`}>
+    <section className={`${CARD} space-y-4 border-t-4 ${isTrip && r.leg === "return" ? "border-t-[#8c6d2f]" : "border-t-[#006c35]"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-gray-900">{title}</h2>
@@ -431,7 +421,7 @@ function TicketPanel({
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 text-sm">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <Item label="Train" value={`${r.train_number} · ${r.travel_class}`} />
         <Item label="Seats" value={`${r.seats} seat${r.seats === 1 ? "" : "s"}`} />
         <Item
@@ -457,7 +447,7 @@ function TicketPanel({
       {showPassengers && (
         <div className={SUB}>
           <h3 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Passengers on this ticket</h3>
-          <PassengerTable travelers={travelers} />
+          <PassengerCards travelers={travelers} />
         </div>
       )}
 
@@ -468,46 +458,6 @@ function TicketPanel({
   );
 }
 
-/** Rarely needed: notes, the price paid on HHR, or changing a ticket's status by hand. */
-function MoreOptions({ legs, isTrip }: { legs: RequestRow[]; isTrip: boolean }) {
-  return (
-    <details className={`${CARD} group`}>
-      <summary className="cursor-pointer text-sm font-semibold text-gray-700 hover:text-gray-900">
-        More options: notes, price paid on HHR, cancel or reopen a ticket
-      </summary>
-      <div className="space-y-6 pt-4">
-        {legs.map((r) => (
-          <form key={r.id} action={updateRequestAction} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-            <input type="hidden" name="id" value={r.id} />
-            <input type="hidden" name="hhrBookingRef" value={r.hhr_booking_ref ?? ""} />
-            <div className="sm:col-span-4 text-sm font-bold text-gray-900">
-              {isTrip ? (r.leg === "outbound" ? "Departure ticket" : "Return ticket") : "Ticket"} <span className="font-mono text-xs text-gray-500">{r.reference}</span>
-            </div>
-            <label className="text-xs">
-              <span className="block mb-1 font-medium text-gray-600">Status</span>
-              <select name="status" defaultValue={r.status} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
-                {STATUSES.map((st) => (
-                  <option key={st} value={st}>{STATUS_LABEL[st]}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs">
-              <span className="block mb-1 font-medium text-gray-600">Price paid on HHR (SAR)</span>
-              <input name="finalPrice" type="number" step="0.01" min="0" defaultValue={r.final_price ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
-            </label>
-            <span className="hidden sm:block" />
-            <button className="py-2 bg-[#8c6d2f] hover:bg-[#b8923e] text-white font-bold rounded-lg text-sm">Save</button>
-            <label className="text-xs sm:col-span-4">
-              <span className="block mb-1 font-medium text-gray-600">Notes</span>
-              <textarea name="notes" rows={2} maxLength={2000} defaultValue={r.notes ?? ""} className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" />
-            </label>
-          </form>
-        ))}
-      </div>
-    </details>
-  );
-}
-
 /** What the operator does per ticket: type the HHR reference, drop in the ticket PDF. Nothing else. */
 function TicketDetailsBlock({ r }: { r: RequestRow }) {
   const booked = r.status === "ordered" && Boolean(r.hhr_booking_ref);
@@ -515,7 +465,7 @@ function TicketDetailsBlock({ r }: { r: RequestRow }) {
   return (
     <div className={SUB}>
       <h3 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">After you book it on HHR</h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+      <div className="grid grid-cols-1 gap-y-4">
         <div className="space-y-2">
           <div className="text-sm font-semibold text-gray-900 flex items-center gap-2">
             HHR booking reference
