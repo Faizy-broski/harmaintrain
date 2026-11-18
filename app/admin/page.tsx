@@ -438,14 +438,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             No {status === "all" ? "" : STATUS_LABEL[status].toLowerCase()} bookings{hasFilters ? " match these filters" : " yet"}.
           </p>
         ) : (
-          <div>
+          <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500">
                 <tr>
-                  {["Customer", "Ticket", "Route", "Departs", "Train", "Pax", "Total", "Payment", "Email", "Ticket mail", abandoned ? "Dropped out" : "Status"].map((h) => (
-                    <th key={h} className="px-3 py-2.5 font-semibold whitespace-nowrap border-b border-gray-200">{h}</th>
+                  {["Customer", "Route", "Departs", "Train", "Pax", "Total", "Payment", "Email", "Ticket", abandoned ? "Dropped out" : "Status"].map((h) => (
+                    <th key={h} className="px-2 py-2 font-semibold whitespace-nowrap border-b border-gray-200">{h}</th>
                   ))}
-                  <th className="px-3 py-2.5 border-b border-gray-200">
+                  <th className="px-2 py-2 border-b border-gray-200">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -485,7 +485,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       return (
                         <tr key={l.id}>
                           {first && (
-                            <td rowSpan={n} className={`px-3 py-2.5 max-w-[230px] ${isTrip ? "border-l-4 border-[#006c35]" : ""}`}>
+                            <td rowSpan={n} className={`px-2 py-2 max-w-[200px] ${isTrip ? "border-l-4 border-[#006c35]" : ""}`}>
                               <Link href={`/admin/requests/${r.id}`} className="font-bold text-sm text-gray-900 hover:text-[#8c6d2f] hover:underline">
                                 {r.lead_name ?? "No name"}
                               </Link>
@@ -501,15 +501,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                               </div>
                             </td>
                           )}
-                          <td className={`px-3 py-2.5 whitespace-nowrap ${sub}`}>
-                            <span className="inline-block rounded bg-[#006c35]/10 text-[#006c35] text-[10px] font-bold px-1.5 py-0.5">
-                              {isTrip ? (l.leg === "outbound" ? "DEPARTURE" : "RETURN") : "ONE WAY"}
+                                                    <td className={`px-2 py-2 whitespace-nowrap ${sub}`}>
+                            <span className="inline-block rounded bg-[#006c35]/10 text-[#006c35] text-[9px] font-bold px-1.5 py-0.5 mr-1.5 align-middle">
+                              {isTrip ? (l.leg === "outbound" ? "DEP" : "RET") : "ONE WAY"}
                             </span>
+                            <span className="font-semibold">{STATION_NAMES[l.from_station]} → {STATION_NAMES[l.to_station]}</span>
                           </td>
-                          <td className={`px-3 py-2.5 font-semibold whitespace-nowrap ${sub}`}>
-                            {STATION_NAMES[l.from_station]} → {STATION_NAMES[l.to_station]}
-                          </td>
-                          <td className={`px-3 py-2.5 whitespace-nowrap ${departed ? "text-red-700" : "text-gray-700"} ${sub}`}>
+                          <td className={`px-2 py-2 whitespace-nowrap ${departed ? "text-red-700" : "text-gray-700"} ${sub}`}>
                             {dateLong(l.travel_date)} · <b>{l.depart_time}</b>
                             {u && (
                               <span className={`ml-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${u.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>
@@ -517,31 +515,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                               </span>
                             )}
                           </td>
-                          <td className={`px-3 py-2.5 whitespace-nowrap text-gray-700 ${sub}`}>
+                          <td className={`px-2 py-2 whitespace-nowrap text-gray-700 ${sub}`}>
                             {l.train_number} ·{" "}
                             <span className={`capitalize ${l.travel_class === "business" ? "text-[#006c35] font-semibold" : ""}`}>{l.travel_class}</span>
                           </td>
                           {first && (
                             <>
-                              <td rowSpan={n} className="px-3 py-2.5 whitespace-nowrap text-gray-700">{r.adults + r.children + r.infants}</td>
-                              <td rowSpan={n} className="px-3 py-2.5 whitespace-nowrap">
+                              <td rowSpan={n} className="px-2 py-2 whitespace-nowrap text-gray-700">{r.adults + r.children + r.infants}</td>
+                              <td rowSpan={n} className="px-2 py-2 whitespace-nowrap">
                                 <div className="text-sm font-bold text-gray-900">SAR {(r.amount_charged_sar ?? estimate).toFixed(2)}</div>
                                 <div className="text-[10px] text-gray-500">{r.amount_charged_sar !== null ? (isTrip ? "both tickets" : "total") : "estimate"}</div>
                               </td>
-                              <td rowSpan={n} className="px-3 py-2.5 whitespace-nowrap">
+                              <td rowSpan={n} className="px-2 py-2 whitespace-nowrap">
                                 <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-bold ${PAYMENT_LABEL[r.payment_status].tone}`}>
                                   {paid ? "✓ " : ""}{PAYMENT_LABEL[r.payment_status].text}
                                 </span>
                               </td>
-                              <td rowSpan={n} className="px-3 py-2.5 whitespace-nowrap">{stamp(Mail, hasPaid ? "Payment email" : "Request email", mailOk)}</td>
-                              <td rowSpan={n} className="px-3 py-2.5 whitespace-nowrap">
+                              <td rowSpan={n} className="px-2 py-2 whitespace-nowrap">{stamp(Mail, hasPaid ? "Payment email" : "Request email", mailOk)}</td>
+                              <td rowSpan={n} className="px-2 py-2 whitespace-nowrap">
                                 {hasPaid ? stamp(Ticket, "Ticket email", ticketSent) : <span className="text-gray-300">—</span>}
                               </td>
                             </>
                           )}
                           {abandoned ? (
                             first && (
-                              <td rowSpan={n} className="px-3 py-2.5">
+                              <td rowSpan={n} className="px-2 py-2">
                                 <div className="space-y-1">
                                   <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-bold ${abandonStage(r).tone}`}>{abandonStage(r).label}</span>
                                   <div className="text-[10px] text-gray-500">Booked {timeAgo(r.created_at, now)}</div>
@@ -562,16 +560,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                               </td>
                             )
                           ) : (
-                            <td className={`px-3 py-2.5 whitespace-nowrap ${sub}`}>
+                            <td className={`px-2 py-2 whitespace-nowrap ${sub}`}>
                               <StatusPill status={l.status} />
-                              {l.hhr_booking_ref && <span className="ml-1 text-[10px] text-gray-500 font-mono">{l.hhr_booking_ref}</span>}
                             </td>
                           )}
                           {first && (
-                            <td rowSpan={n} className="px-3 py-2.5 text-right">
+                            <td rowSpan={n} className="px-2 py-2 text-right">
                               <Link
                                 href={`/admin/requests/${r.id}`}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] px-2.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 View
