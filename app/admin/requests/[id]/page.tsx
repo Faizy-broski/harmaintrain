@@ -139,23 +139,24 @@ export default async function RequestPage({
 
         <NextStepBanner step={banner} />
 
+        <div className="grid gap-5 lg:grid-cols-3 items-stretch">
+          <CustomerCard travelersByLeg={travelersByLeg} first={first} isTrip={isTrip} />
+          <PaymentBlock r={first} isTrip={isTrip} ticketSent={legs.some((l) => Boolean(l.email_ticket_at))} />
+          {sharedPassengers ? (
+            <section className={`${CARD} space-y-3`}>
+              <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">
+                Passengers{isTrip ? " (same on both tickets)" : ""}
+              </h2>
+              <PassengerCards travelers={firstTravelers} />
+            </section>
+          ) : (
+            <section className={`${CARD} text-sm text-gray-600`}>Passengers differ per ticket, see each ticket below.</section>
+          )}
+        </div>
+
         <Hero legs={legs} first={first} isTrip={isTrip} now={now} />
 
-        <div className="grid gap-5 lg:grid-cols-3 items-start">
-          <div className="space-y-5">
-            <CustomerCard travelersByLeg={travelersByLeg} first={first} isTrip={isTrip} />
-            <section className={CARD}>
-              <PaymentBlock r={first} isTrip={isTrip} ticketSent={legs.some((l) => Boolean(l.email_ticket_at))} />
-            </section>
-            {sharedPassengers && (
-              <section className={`${CARD} space-y-3`}>
-                <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">
-                  Passengers{isTrip ? " (same on both tickets)" : ""}
-                </h2>
-                <PassengerCards travelers={firstTravelers} />
-              </section>
-            )}
-          </div>
+        <div className={`grid gap-5 items-start ${legs.length > 1 ? "lg:grid-cols-2" : "lg:grid-cols-2"}`}>
           {legs.map((leg) => (
             <TicketPanel
               key={leg.id}
@@ -317,21 +318,23 @@ function CustomerCard({
   const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const phoneDigits = first.contact_phone.replace(/\D/g, "");
   return (
-    <section className={`${CARD} space-y-3`}>
+    <section className={`${CARD} space-y-4 border-t-4 border-t-[#8c6d2f]`}>
       <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Customer</h2>
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 shrink-0 rounded-full bg-[#8c6d2f]/10 text-[#8c6d2f] font-bold flex items-center justify-center">{initials || "?"}</div>
+        <div className="w-14 h-14 shrink-0 rounded-full bg-[#8c6d2f] text-white text-lg font-bold flex items-center justify-center">{initials || "?"}</div>
         <div className="min-w-0">
-          <div className="font-bold text-lg text-gray-900 leading-tight">{name}</div>
+          <div className="font-bold text-xl text-gray-900 leading-tight">{name}</div>
           <div className="text-xs text-gray-500">{partyText(first)}{isTrip ? " on each ticket" : ""}</div>
         </div>
       </div>
-      <div className="grid gap-1.5 text-sm">
-        <a className="text-emerald-700 hover:text-[#006c35] underline" href={`https://wa.me/${phoneDigits}`}>
-          {first.contact_phone} <span className="text-xs text-gray-500 no-underline">· WhatsApp</span>
+      <div className="grid gap-2 text-sm">
+        <a className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2 font-semibold text-emerald-800 hover:bg-emerald-100" href={`https://wa.me/${phoneDigits}`}>
+          <span>{first.contact_phone}</span>
+          <span className="text-[11px] font-bold uppercase text-emerald-700">WhatsApp</span>
         </a>
-        <a className="text-emerald-700 hover:text-[#006c35] underline break-all" href={`mailto:${first.contact_email}`}>
-          {first.contact_email}
+        <a className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 font-semibold text-gray-800 hover:bg-gray-100 break-all" href={`mailto:${first.contact_email}`}>
+          <span>{first.contact_email}</span>
+          <span className="text-[11px] font-bold uppercase text-gray-500">Email</span>
         </a>
       </div>
       <p className="text-[11px] text-gray-500 border-t border-gray-100 pt-2.5">
@@ -354,40 +357,44 @@ const PAYMENT_CHECK_MESSAGE: Record<string, { text: string; tone: string }> = {
 
 function PaymentBlock({ r, isTrip, ticketSent }: { r: RequestRow; isTrip: boolean; ticketSent: boolean }) {
   const label = PAYMENT_LABEL[r.payment_status];
+  const paid = r.payment_status === "paid";
   return (
-    <div className="space-y-2">
-      <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Customer payment (Stripe)</h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${label.tone}`}>{label.text}</span>
-        {r.amount_charged_sar !== null && <span className="font-semibold text-base text-gray-900">SAR {r.amount_charged_sar.toFixed(2)}</span>}
+    <section className={`${CARD} space-y-3 border-t-4 ${paid ? "border-t-emerald-500" : "border-t-gray-300"}`}>
+      <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Payment</h2>
+      <div>
+        <div className="text-3xl font-bold text-gray-900">
+          {r.amount_charged_sar !== null ? `SAR ${r.amount_charged_sar.toFixed(2)}` : "Not paid"}
+        </div>
+        <div className="text-xs text-gray-500 mt-0.5">
+          {r.amount_charged_sar !== null ? (isTrip ? "Total for both tickets" : "Total") : "Waiting for the customer"}
+        </div>
       </div>
-      <p className="text-xs text-gray-600">
-        {r.paid_at ? `Paid ${new Date(r.paid_at).toLocaleString("en-GB")}` : "Not paid yet"}
-        {isTrip && r.amount_charged_sar !== null ? " — one payment covers both tickets" : ""}
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`inline-block rounded px-2.5 py-1 text-xs font-bold ${label.tone}`}>{paid ? "✓ " : ""}{label.text}</span>
+        {r.paid_at && <span className="text-xs text-gray-600">{new Date(r.paid_at).toLocaleString("en-GB")}</span>}
+      </div>
       {r.stripe_payment_intent_id && (
-        <p className="text-[11px] text-gray-500">
-          Stripe payment <span className="font-mono">{r.stripe_payment_intent_id}</span> · account{" "}
-          <span className="font-medium">{stripeAccountLabel(r.stripe_account)}</span>
+        <p className="text-[11px] text-gray-400 break-all">
+          Stripe <span className="font-mono">{r.stripe_payment_intent_id}</span> · {stripeAccountLabel(r.stripe_account)}
         </p>
       )}
-      <div className="flex flex-wrap gap-2 pt-1">
+      <div className="flex flex-wrap gap-2">
         {r.payment_status !== "paid" && r.payment_status !== "refunded" && r.stripe_checkout_session_id && (
           <form action={checkPaymentAction}>
             <input type="hidden" name="id" value={r.id} />
             <button className="px-3 py-1.5 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-xs font-bold">Check payment with Stripe</button>
           </form>
         )}
-        {r.payment_status === "paid" && !ticketSent && (
+        {paid && !ticketSent && (
           <form action={refundRequestAction}>
             <input type="hidden" name="id" value={r.id} />
             <button className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold">
-              Refund the customer{isTrip ? " (whole round trip)" : ""}
+              Refund{isTrip ? " (whole round trip)" : ""}
             </button>
           </form>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
