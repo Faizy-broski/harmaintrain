@@ -126,7 +126,8 @@ function tripData(rows: RequestRow[], reference: string): TripEmailData {
     siteName: process.env.MAIL_FROM_NAME || SITE_MAIL[first.site].name,
     theme: SITE_MAIL[first.site].theme,
     origin: originFor(first),
-    lang: first.lang === "ar" ? "ar" : ("en" as Lang),
+    // Customer emails are always in English, whatever language the site was viewed in.
+    lang: "en" as Lang,
   };
 }
 
@@ -180,13 +181,13 @@ export async function sendDraftReminder(id: string): Promise<boolean> {
   if (!settings) return false;
   if (!claimDraftReminder(id)) return false;
   try {
-    const ar = d.lang === "ar";
+    const ar = false; // emails are always English
     const label = SITE_LABEL[d.site];
     const origin =
       (process.env.SITE_URL ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean).find((o) => o.includes(label)) ?? `https://${label}`;
     const qs = new URLSearchParams({
       from: d.from_station, to: d.to_station, date: d.travel_date,
-      adults: String(d.adults), children: String(d.children), infants: String(d.infants), lang: d.lang,
+      adults: String(d.adults), children: String(d.children), infants: String(d.infants), lang: "en",
     });
     if (d.return_date) {
       qs.set("tripType", "round-trip");

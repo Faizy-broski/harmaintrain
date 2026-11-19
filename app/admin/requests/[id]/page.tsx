@@ -140,18 +140,20 @@ export default async function RequestPage({
 
         <NextStepBanner step={banner} />
 
-        <div className="grid gap-5 lg:grid-cols-3 items-stretch">
-          <CustomerCard travelersByLeg={travelersByLeg} first={first} isTrip={isTrip} />
-          <PaymentBlock r={first} isTrip={isTrip} ticketSent={legs.some((l) => Boolean(l.email_ticket_at))} />
+        <div className="grid gap-5 lg:grid-cols-3 items-start">
+          <div className="space-y-5">
+            <CustomerCard travelersByLeg={travelersByLeg} first={first} isTrip={isTrip} />
+            <PaymentBlock r={first} isTrip={isTrip} ticketSent={legs.some((l) => Boolean(l.email_ticket_at))} />
+          </div>
           {sharedPassengers ? (
-            <section className={`${CARD} space-y-3`}>
+            <section className={`${CARD} space-y-3 lg:col-span-2`}>
               <h2 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">
                 Passengers{isTrip ? " (same on both tickets)" : ""}
               </h2>
-              <PassengerCards travelers={firstTravelers} />
+              <PassengerCards travelers={firstTravelers} wide />
             </section>
           ) : (
-            <section className={`${CARD} text-sm text-gray-600`}>Passengers differ per ticket, see each ticket below.</section>
+            <section className={`${CARD} text-sm text-gray-600 lg:col-span-2`}>Passengers differ per ticket, see each ticket below.</section>
           )}
         </div>
 
@@ -260,9 +262,9 @@ function JourneyRow({ r }: { r: RequestRow }) {
   );
 }
 
-function PassengerCards({ travelers }: { travelers: TravelerRow[] }) {
+function PassengerCards({ travelers, wide }: { travelers: TravelerRow[]; wide?: boolean }) {
   return (
-    <div className="space-y-4">
+    <div className={wide ? "grid gap-4 md:grid-cols-2 items-start" : "space-y-4"}>
       {travelers.map((t) => {
         const doc = DOC_TYPES[t.doc_type] ?? t.doc_type;
         const all = [
