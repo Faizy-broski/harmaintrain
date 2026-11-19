@@ -12,6 +12,7 @@ import { checkPaymentAction, clearPayStageAction, markTicketBookedAction, refund
 import AutoRefresh from "../../AutoRefresh";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
+import CopyField from "../../CopyField";
 import LiveSeats from "./LiveSeats";
 import TicketUpload from "./TicketUpload";
 import SendTicketButton from "./SendTicketButton";
@@ -261,21 +262,39 @@ function JourneyRow({ r }: { r: RequestRow }) {
 
 function PassengerCards({ travelers }: { travelers: TravelerRow[] }) {
   return (
-    <div className="space-y-2.5">
-      {travelers.map((t) => (
-        <div key={t.id} className="rounded-xl border border-gray-100 bg-gray-50/70 px-3.5 py-2.5 text-sm">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-bold text-gray-900">{fullName(t)}</span>
-            <span className="text-[11px] text-gray-500">{labelOf(t.kind)}{t.prm ? " · PRM" : ""}</span>
+    <div className="space-y-4">
+      {travelers.map((t) => {
+        const doc = DOC_TYPES[t.doc_type] ?? t.doc_type;
+        const all = [
+          `${fullName(t)} (${labelOf(t.kind)}${t.prm ? ", PRM" : ""})`,
+          `DOB ${dmy(t.dob)}`,
+          genderOf(t.gender),
+          t.nationality,
+          `${doc} ${t.doc_id}`,
+          `expires ${dmy(t.doc_expiry)}`,
+        ].join("\n");
+        return (
+          <div key={t.id} className="rounded-xl border border-gray-200 bg-gray-50/60 p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-bold text-gray-900">{fullName(t)}</div>
+                <div className="text-[11px] text-gray-500">{labelOf(t.kind)}{t.prm ? " · PRM" : ""}</div>
+              </div>
+              <CopyButton text={all} label="Copy all" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <CopyField label="First name" value={t.first_name} />
+              {t.middle_name ? <CopyField label="Middle name" value={t.middle_name} /> : null}
+              <CopyField label="Family name" value={t.family_name} />
+              <CopyField label="Date of birth" value={dmy(t.dob)} />
+              <CopyField label="Gender" value={genderOf(t.gender)} />
+              <CopyField label="Nationality" value={t.nationality} />
+              <CopyField label={doc} value={t.doc_id} mono />
+              <CopyField label="Expires" value={dmy(t.doc_expiry)} />
+            </div>
           </div>
-          <div className="text-xs text-gray-600 mt-0.5">
-            {genderOf(t.gender)} · born {dmy(t.dob)} · {t.nationality}
-          </div>
-          <div className="text-xs text-gray-600">
-            {DOC_TYPES[t.doc_type] ?? t.doc_type} <span className="font-mono text-gray-900">{t.doc_id}</span> · expires {dmy(t.doc_expiry)}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
