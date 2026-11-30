@@ -16,10 +16,18 @@ export function isSite(value: unknown): value is Site {
   return SITES.includes(value as Site);
 }
 
-/** Which site a request came in on; anything unrecognised (localhost, the bare IP) counts as harmaintrains. */
+/** Which site a booking belongs to. harmaintrains.com is a second front door for the same business, so
+ * EVERY host (harmaintrains.com, sarhhr.com, localhost, the bare IP) records its bookings, emails, Stripe
+ * payments and admin view under "sarhhr". Nothing is ever filed under "harmaintrains" any more. */
 export function siteFromHeaders(headers: Headers): Site {
-  const host = (headers.get("x-forwarded-host") ?? headers.get("host") ?? "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
-  return SITES.find((s) => SITE_HOSTS[s].includes(host)) ?? "harmaintrains";
+  void headers; // the host no longer matters: everything is sarhhr
+  return "sarhhr";
+}
+
+/** True for harmaintrains.com: its /admin is not a separate panel, it hands over to sarhhr.com/admin. */
+export function isHarmaintrainsHost(hostHeader: string | null | undefined): boolean {
+  const host = (hostHeader ?? "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+  return SITE_HOSTS.harmaintrains.includes(host);
 }
 
 /** The sites whose bookings the HHR booking robot may handle (env ROBOT_SITES, comma-separated; default sarhhr).
@@ -56,10 +64,10 @@ export const SITE_MAIL: Record<Site, SiteMail> = {
 };
 
 /** Sites showing a "Coming soon" page instead of the booking pages (env COMING_SOON_SITES, comma-separated;
- * default harmaintrains; set it empty to open every site). Only an exact match on the site's own
+ * default none, so every site is open). Only an exact match on the site's own
  * domain counts, so localhost and the bare IP keep working for development. */
 export function comingSoonSites(): Site[] {
-  return (process.env.COMING_SOON_SITES ?? "harmaintrains").split(",").map((s) => s.trim()).filter(isSite);
+  return (process.env.COMING_SOON_SITES ?? "").split(",").map((s) => s.trim()).filter(isSite);
 }
 
 export function isComingSoonHost(hostHeader: string | null | undefined): boolean {

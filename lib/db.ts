@@ -190,6 +190,8 @@ function migrate(db: DatabaseSync) {
     db.exec(`ALTER TABLE booking_requests ADD COLUMN site TEXT NOT NULL DEFAULT 'harmaintrains';
              UPDATE booking_requests SET site = 'sarhhr' WHERE stripe_account = 'sarhhr';`);
   }
+  // harmaintrains.com bookings now belong to the sarhhr admin and mailbox (see siteFromHeaders in lib/site.ts).
+  db.exec("UPDATE booking_requests SET site = 'sarhhr' WHERE site <> 'sarhhr'");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_trip_group ON booking_requests (trip_group)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_stripe_session ON booking_requests (stripe_checkout_session_id)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_payment_intent ON booking_requests (stripe_payment_intent_id)");
@@ -272,6 +274,7 @@ function migrate(db: DatabaseSync) {
     // Everything typed into the form so far (travelers, chosen trains), as JSON, for the admin to see.
     db.exec("ALTER TABLE checkout_drafts ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
   }
+  db.exec("UPDATE checkout_drafts SET site = 'sarhhr' WHERE site <> 'sarhhr'");
 }
 
 export interface DraftDetails {

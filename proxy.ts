@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
-import { isComingSoonHost } from "@/lib/site";
+import { isComingSoonHost, isHarmaintrainsHost } from "@/lib/site";
 
 // On a site that is "coming soon" (see comingSoonSites in lib/site.ts) every public page shows the
 // coming-soon page and the booking APIs refuse. These stay reachable: the admin (it has its own login),
@@ -11,6 +11,11 @@ const STAYS_OPEN = [/^\/admin(\/|$)/, /^\/api\/stripe(\/|$)/, /^\/api\/health$/,
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // There is one admin panel, on sarhhr.com. harmaintrains.com's bookings are filed there too.
+  if (pathname.startsWith("/admin") && isHarmaintrainsHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host"))) {
+    return NextResponse.redirect(new URL(pathname + request.nextUrl.search, "https://sarhhr.com"));
+  }
 
   if (isComingSoonHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host")) && !STAYS_OPEN.some((re) => re.test(pathname))) {
     if (pathname.startsWith("/api/")) {

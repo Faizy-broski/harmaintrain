@@ -39,8 +39,8 @@ const PRM_DISCOUNT = 0.5;
  * never against what we charge the customer. Do not "simplify" by making the robot share this
  * function — that would make its safety check compare the wrong two numbers.
  */
-/** Our markup per travel class: Economy 21%, Business 22%. */
-export const MARKUP_BY_CLASS: Record<TravelClass, number> = { economy: 0.21, business: 0.22 };
+/** Our markup on every ticket: 30% for Economy and Business. */
+export const MARKUP_BY_CLASS: Record<TravelClass, number> = { economy: 0.3, business: 0.3 };
 const markupFor = (travelClass: TravelClass): number => MARKUP_BY_CLASS[travelClass];
 
 /** A single HHR price (e.g. one "per adult" fare line) with our markup applied — for display spots
