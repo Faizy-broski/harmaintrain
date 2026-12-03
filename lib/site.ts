@@ -16,24 +16,25 @@ export function isSite(value: unknown): value is Site {
   return SITES.includes(value as Site);
 }
 
-/** Which site a booking belongs to. harmaintrains.com is a second front door for the same business, so
- * EVERY host (harmaintrains.com, sarhhr.com, localhost, the bare IP) records its bookings, emails, Stripe
- * payments and admin view under "sarhhr". Nothing is ever filed under "harmaintrains" any more. */
+/** The one site every booking, email, payment and admin view is filed under (env PRIMARY_SITE; default
+ * harmaintrains). Both domains are front doors for the same business, so EVERY host (harmaintrains.com,
+ * sarhhr.com, localhost, the bare IP) uses this site. To run everything from sarhhr.com again, set
+ * PRIMARY_SITE=sarhhr and restart: bookings are moved over on start. */
+export function primarySite(): Site {
+  const v = process.env.PRIMARY_SITE?.trim();
+  return isSite(v) ? v : "harmaintrains";
+}
+
+/** Which site a booking belongs to: always the primary site, whatever the host. */
 export function siteFromHeaders(headers: Headers): Site {
-  void headers; // the host no longer matters: everything is sarhhr
-  return "sarhhr";
+  void headers;
+  return primarySite();
 }
 
-/** True for harmaintrains.com: its /admin is not a separate panel, it hands over to sarhhr.com/admin. */
-export function isHarmaintrainsHost(hostHeader: string | null | undefined): boolean {
-  const host = (hostHeader ?? "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
-  return SITE_HOSTS.harmaintrains.includes(host);
-}
-
-/** The sites whose bookings the HHR booking robot may handle (env ROBOT_SITES, comma-separated; default sarhhr).
+/** The sites whose bookings the HHR booking robot may handle (env ROBOT_SITES, comma-separated; default the primary site).
  * Every other site's bookings are never queued and its admin shows no robot controls. */
 export function robotSites(): Site[] {
-  return (process.env.ROBOT_SITES ?? "sarhhr").split(",").map((s) => s.trim()).filter(isSite);
+  return (process.env.ROBOT_SITES ?? primarySite()).split(",").map((s) => s.trim()).filter(isSite);
 }
 export const robotEnabled = (site: Site): boolean => robotSites().includes(site);
 
@@ -52,7 +53,7 @@ export const SITE_MAIL: Record<Site, SiteMail> = {
   harmaintrains: {
     address: "bookings@harmaintrains.com",
     name: "Haramain Trains",
-    notify: [],
+    notify: ["osamahashmi616@gmail.com"],
     theme: { header: "#0b3d2a", accent: "#0b6b43", gold: "#d9b45a", tint: "#eef6f1" },
   },
   sarhhr: {

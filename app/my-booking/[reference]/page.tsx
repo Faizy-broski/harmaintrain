@@ -120,8 +120,8 @@ export default async function MyBookingDetail({
           {r.status === "ordered" && (
             <p className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5">
               {t(
-                "Your e-ticket was emailed to you directly by Haramain High Speed Railway. Please also check your spam folder.",
-                "تم إرسال تذكرتك الإلكترونية إليك مباشرة من قطار الحرمين السريع. يرجى أيضاً التحقق من مجلد البريد العشوائي."
+                "Your e-ticket was emailed to you. Please also check your spam folder.",
+                "تم إرسال تذكرتك الإلكترونية إليك. يرجى أيضاً التحقق من مجلد البريد العشوائي."
               )}
             </p>
           )}

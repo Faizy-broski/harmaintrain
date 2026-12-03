@@ -26,7 +26,6 @@ interface HeroBannerProps {
  * widget is the only thing overlapping either one, floating at the bottom edge.
  */
 const SLIDES = [
-  { id: "welcome", src: "/images/HHR_Welcome_Banner_Eng_June2026.jpeg" },
   { id: "station", src: "/images/Makkah with green light.jpg" },
 ];
 

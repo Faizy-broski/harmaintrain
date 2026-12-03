@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Phone, Mail, MapPin, Globe, Shield } from "lucide-react";
+import { BRAND, DISCLAIMER, DISCLAIMER_SHORT, TAGLINE } from "@/lib/brand";
 
 interface FooterProps {
   lang: "en" | "ar";
@@ -15,32 +15,11 @@ export default function Footer({ lang }: FooterProps) {
           {/* Col 1: Brand & Overview */}
           <div className="lg:col-span-2 space-y-4">
             <div>
-              {/* No icon — text-only, matching the Navbar logo. Arabic is the actual wordmark, not
-                  swapped by lang; both lines gold, the same as HHR's own branding. */}
-              <span className="text-lg font-black tracking-tight text-[#d4b571] block leading-tight">
-                قطار الحرمين السريع
-              </span>
-              <span className="text-[10px] font-extrabold text-[#d4b571] tracking-[0.15em] uppercase">
-                Haramain High Speed Railway
-              </span>
+              <span className="text-lg font-black tracking-tight text-[#d4b571] block leading-tight">{BRAND}</span>
+              <span className="text-[10px] font-extrabold text-[#d4b571] tracking-[0.15em] uppercase">{TAGLINE[lang]}</span>
             </div>
 
-            <p className="text-xs text-gray-400 leading-relaxed max-w-sm">
-              {lang === "en"
-                ? "The official high-speed rail transportation service connecting the holy cities of Makkah and Madinah via Jeddah and King Abdullah Economic City with cutting-edge 300 km/h train technology."
-                : "مشروع النقل السككي السريع الرائد الذي يربط بين مكة المكرمة والمدينة المنورة عبر جدة ومدينة الملك عبدالله الاقتصادية بأحدث قطارات السرعة العالية 300 كم/س."}
-            </p>
-
-            {/* Hotline banner */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#1a1408]/60 border border-[#8c6d2f]/40 text-xs">
-              <Phone className="w-4 h-4 text-[#d4b571]" />
-              <span className="text-gray-300 font-medium">
-                {lang === "en" ? "24/7 Customer Care:" : "خدمة العملاء على مدار الساعة:"}
-              </span>
-              <a href="tel:920004433" className="font-bold text-[#d4b571] hover:underline">
-                920 004 433
-              </a>
-            </div>
+            <p className="text-xs text-gray-300 leading-relaxed max-w-md">{DISCLAIMER[lang]}</p>
           </div>
 
           {/* Col 2: Quick Links */}
@@ -110,16 +89,9 @@ export default function Footer({ lang }: FooterProps) {
         </div>
 
         {/* Bottom bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-500 gap-4">
-          <div>
-            © {new Date().getFullYear()} Harmain Train. All rights reserved.
-          </div>
-          <div className="flex items-center gap-6">
-            <a href="#" className="hover:text-gray-300">Privacy Policy</a>
-            <a href="#" className="hover:text-gray-300">Terms of Carriage</a>
-            <a href="#" className="hover:text-gray-300">Passenger Rights</a>
-            <a href="#" className="hover:text-gray-300">Accessibility</a>
-          </div>
+        <div className="pt-8 text-[11px] text-gray-500 space-y-1">
+          <div>© {new Date().getFullYear()} {BRAND}. All rights reserved.</div>
+          <div>{DISCLAIMER_SHORT[lang]}</div>
         </div>
       </div>
     </footer>

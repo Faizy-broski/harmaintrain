@@ -67,14 +67,14 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
         >
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
             <Sparkles className="w-3.5 h-3.5 text-[#006c35]" />
-            <span>{lang === "en" ? "Official Passenger Guidelines" : "دليل وإرشادات المسافر"}</span>
+            <span>{lang === "en" ? "Passenger Guidelines" : "دليل وإرشادات المسافر"}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#04160d] tracking-tight">
             {lang === "en" ? "Everything You Need to Know Before Traveling" : "كل ما تحتاج معرفته قبل انطلاق رحلتك"}
           </h2>
           <p className="text-sm text-gray-500 mt-2">
             {lang === "en"
-              ? "Review official travel terms, baggage dimensions, onboard safety rules, and ticket modification/refund fee matrices."
+              ? "Review travel terms, baggage dimensions, onboard safety rules, and ticket modification/refund fee matrices."
               : "اطّلع على الشروط العامة، أبعاد الأمتعة المسموحة، قواعد السلامة، وجدول رسوم تعديل وإلغاء التذاكر."}
           </p>
 

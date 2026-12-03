@@ -108,7 +108,7 @@ export default function GuidelinesPage() {
             >
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/25 text-[#f3e2b3] text-xs font-bold uppercase tracking-widest cut-badge shadow-sm">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#f3e2b3]" />
-                <span>{lang === "en" ? "Official Travel Code" : "تعليمات وإرشادات السفر الرسمية"}</span>
+                <span>{lang === "en" ? "Travel Guidelines" : "تعليمات وإرشادات السفر"}</span>
               </div>
 
               <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-lg">

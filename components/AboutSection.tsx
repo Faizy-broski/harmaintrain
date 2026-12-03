@@ -69,7 +69,7 @@ export default function AboutSection({ lang }: AboutSectionProps) {
         >
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
             <Award className="w-3.5 h-3.5 text-[#006c35]" />
-            <span>{lang === "en" ? "About Harmain Train" : "عن قطار الحرمين السريع"}</span>
+            <span>{lang === "en" ? "About the Haramain High Speed Railway" : "عن قطار الحرمين السريع"}</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-[#04160d] tracking-tight leading-tight">
             {lang === "en"

@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Haramain High Speed Railway | قطار الحرمين السريع - Saudi Train Booking",
-  description: "Book your high-speed train tickets between Makkah, Madinah, Jeddah, and King Abdullah Economic City (KAEC) with Haramain High Speed Railway.",
+  title: "Haramain Trains | Independent train ticket booking, Makkah, Madinah, Jeddah",
+  description:
+    "Haramain Trains is an independent ticket booking service for the Makkah, Madinah, Jeddah and KAEC high-speed train. Not affiliated with Haramain High Speed Railway (HHR) or SAR.",
 };
 
 export default function RootLayout({

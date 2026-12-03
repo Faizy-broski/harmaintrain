@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { CONTACT } from "@/lib/brand";
 import { ChevronDown, HelpCircle, PhoneCall } from "lucide-react";
 
 interface FaqSectionProps {
@@ -132,16 +133,16 @@ export default function FaqSection({ lang }: FaqSectionProps) {
               </div>
               <div className="text-[11px] text-gray-600">
                 {lang === "en"
-                  ? "Our customer care center is ready to help you 24/7."
-                  : "مركز الاتصال وخدمة العملاء جاهز لخدمتكم على مدار 24 ساعة."}
+                  ? "Send us your booking reference and we will help."
+                  : "أرسل لنا رقم حجزك وسنساعدك."}
               </div>
             </div>
           </div>
           <a
-            href="tel:920004433"
+            href={`mailto:${CONTACT.email}`}
             className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap"
           >
-            {lang === "en" ? "Call 920 004 433" : "اتصل على 920 004 433"}
+            {lang === "en" ? "Email us" : "راسلنا"}
           </a>
         </div>
       </div>

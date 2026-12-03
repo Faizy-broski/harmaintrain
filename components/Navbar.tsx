@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { BRAND, TAGLINE } from "@/lib/brand";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import {
@@ -91,17 +92,13 @@ export default function Navbar({
               }}
               className="flex items-center gap-3 group"
             >
-              {/* Brand Typography: no icon/emblem (the real HHR logo is text-only). The Arabic name
-                  is the actual wordmark (a logo doesn't translate), with the English name as a fixed
-                  subtitle beneath it — shown the same way regardless of the lang toggle. Both lines
-                  gold, matching HHR's own branding (not the site's green, which is reserved for
-                  functional/status UI, not the logo). */}
+              {/* Our own name, plainly an independent service. Never HHR's wordmark or Arabic name. */}
               <div className="flex flex-col">
                 <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#8c6d2f] font-serif leading-tight">
-                  قطار الحرمين السريع
+                  {BRAND}
                 </span>
-                <span className="text-[11px] sm:text-[12px] font-extrabold text-[#8c6d2f] tracking-[0.15em] uppercase mt-0.5">
-                  Haramain High Speed Railway
+                <span className="text-[10px] sm:text-[11px] font-bold text-gray-500 tracking-[0.12em] uppercase mt-0.5">
+                  {TAGLINE[lang]}
                 </span>
               </div>
             </Link>

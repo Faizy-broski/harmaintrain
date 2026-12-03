@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { stationIndex, type StationCode } from "@/lib/hhr/stations";
 import type { TravelClass } from "@/lib/hhr/types";
-import { robotSites, type Site } from "@/lib/site";
+import { primarySite, robotSites, type Site } from "@/lib/site";
 import { HOLD_MINUTES } from "@/lib/hold";
 
 // SQLite file. Keep it outside any web-served folder; /data is git-ignored.
@@ -190,8 +190,9 @@ function migrate(db: DatabaseSync) {
     db.exec(`ALTER TABLE booking_requests ADD COLUMN site TEXT NOT NULL DEFAULT 'harmaintrains';
              UPDATE booking_requests SET site = 'sarhhr' WHERE stripe_account = 'sarhhr';`);
   }
-  // harmaintrains.com bookings now belong to the sarhhr admin and mailbox (see siteFromHeaders in lib/site.ts).
-  db.exec("UPDATE booking_requests SET site = 'sarhhr' WHERE site <> 'sarhhr'");
+  // Every booking belongs to the primary site (see primarySite in lib/site.ts), so a switch of PRIMARY_SITE
+  // moves the existing ones over on the next start.
+  db.prepare("UPDATE booking_requests SET site = ? WHERE site <> ?").run(primarySite(), primarySite());
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_trip_group ON booking_requests (trip_group)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_stripe_session ON booking_requests (stripe_checkout_session_id)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_requests_payment_intent ON booking_requests (stripe_payment_intent_id)");
@@ -274,7 +275,7 @@ function migrate(db: DatabaseSync) {
     // Everything typed into the form so far (travelers, chosen trains), as JSON, for the admin to see.
     db.exec("ALTER TABLE checkout_drafts ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
   }
-  db.exec("UPDATE checkout_drafts SET site = 'sarhhr' WHERE site <> 'sarhhr'");
+  db.prepare("UPDATE checkout_drafts SET site = ? WHERE site <> ?").run(primarySite(), primarySite());
 }
 
 export interface DraftDetails {

@@ -1,4 +1,5 @@
 import { STATIONS } from "@/lib/hhr/stationNames";
+import { BRAND, TAGLINE, DISCLAIMER_SHORT } from "@/lib/brand";
 import { legTotal, type FareTraveler } from "@/lib/hhr/pricing";
 import { HOLD_MINUTES } from "@/lib/hold";
 import type { EmailKind, RequestRow, TravelerRow } from "@/lib/db";
@@ -151,7 +152,7 @@ export function renderEmail(kind: EmailKind, d: TripEmailData, mailAddress: stri
     heading = ar ? "شكراً لك، وصلتنا دفعتك" : "Thank you — your payment is confirmed";
     intro = ar
       ? "نقوم الآن بإصدار تذكرتك على قطار الحرمين السريع. سنرسل لك رسالة أخرى فور اكتمال الحجز، كما ستصلك التذكرة الرسمية من الحرمين على بريدك."
-      : "We are now issuing your ticket on the Haramain High Speed Railway. We'll email you again the moment it's confirmed, and the official ticket from Haramain will also reach your inbox.";
+      : "We are now buying your ticket from Haramain High Speed Railway (HHR). We'll email you again the moment it's confirmed.";
     summaryHtml = row(ar ? "المبلغ المدفوع" : "Amount paid", sar(paid), theme, true);
     summaryText = `${ar ? "المبلغ المدفوع" : "Amount paid"}: ${sar(paid)}`;
   } else {
@@ -163,7 +164,7 @@ export function renderEmail(kind: EmailKind, d: TripEmailData, mailAddress: stri
     heading = ar ? "تذكرتك جاهزة، رحلة سعيدة!" : "Your ticket is confirmed — enjoy your journey";
     intro = ar
       ? "تم إصدار تذكرتك على قطار الحرمين السريع. ستجد تفاصيل رحلتك أدناه، كما أرسلت لك الحرمين التذكرة الرسمية على بريدك. يرجى حمل وثيقة السفر المسجلة والوصول إلى المحطة قبل الموعد بوقت كافٍ."
-      : "Your Haramain High Speed Railway ticket has been issued. Your journey details are below, and Haramain also emails you the official ticket. Please carry the travel document you registered and arrive at the station in good time.";
+      : "Your ticket has been bought from Haramain High Speed Railway (HHR). Your journey details are below. Please carry the travel document you registered and arrive at the station in good time.";
     summaryHtml =
       row(ar ? "رقم الحجز لدى الحرمين" : "Haramain booking reference", `<span dir="ltr" style="font-family:Consolas,monospace">${esc(refs)}</span>`, theme, true, true) +
       (attached ? row(ar ? "التذكرة" : "Ticket", ar ? "نسخة PDF مرفقة بهذه الرسالة" : "PDF copy attached to this email", theme, false) : "");
@@ -180,8 +181,8 @@ export function renderEmail(kind: EmailKind, d: TripEmailData, mailAddress: stri
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1efe8"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="620" cellpadding="0" cellspacing="0" style="width:100%;max-width:620px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.06)">
 <tr><td align="center" style="background:${theme.header};padding:26px 24px 22px">
-<div style="font-size:22px;font-weight:700;color:${theme.gold};letter-spacing:.5px">قطار الحرمين السريع</div>
-<div style="margin-top:4px;font-size:11px;letter-spacing:2.4px;color:#e9e2cf;font-weight:600">HARAMAIN HIGH SPEED RAILWAY</div>
+<div style="font-size:22px;font-weight:700;color:${theme.gold};letter-spacing:.5px">${esc(BRAND)}</div>
+<div style="margin-top:4px;font-size:11px;letter-spacing:2.4px;color:#e9e2cf;font-weight:600">${esc(TAGLINE.en).toUpperCase()}</div>
 <div style="margin:12px auto 0;width:44px;height:2px;background:${theme.gold}"></div>
 <div style="margin-top:10px;font-size:12px;color:#cfc8b4;letter-spacing:.6px">${esc(d.siteLabel)}</div>
 </td></tr>
@@ -197,14 +198,14 @@ export function renderEmail(kind: EmailKind, d: TripEmailData, mailAddress: stri
 <tr><td style="padding:22px 28px 0;text-align:${align}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks.map((b) => b.html).join("")}</table></td></tr>
 <tr><td style="padding:0 28px;text-align:${align}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ece6d6">${summaryHtml}</table></td></tr>
 <tr><td style="padding:18px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${ctaHtml}</table></td></tr>
-<tr><td style="padding:8px 28px 26px;font-size:13px;line-height:1.6;color:#666;text-align:${align}">${footerLine}</td></tr>
+<tr><td style="padding:8px 28px 26px;font-size:13px;line-height:1.6;color:#666;text-align:${align}">${footerLine}<div style="margin-top:10px;font-size:11px;color:#999">${esc(DISCLAIMER_SHORT[ar ? "ar" : "en"])}</div></td></tr>
 <tr><td align="center" style="background:${theme.header};padding:16px 24px;font-size:11px;line-height:1.6;color:#cfc8b4">
 ${esc(d.siteName)} · ${esc(d.siteLabel)}<br>${ar ? "هذه رسالة آلية تتعلق بحجزك. لا تشاركها مع أي شخص." : "This is an automated message about your booking."}
 </td></tr>
 </table></td></tr></table></body></html>`;
 
   const heading2 = `${d.siteName} — ${heading}`;
-  const text = [heading2, "", intro, "", `${ar ? "رقم مرجعك" : "Your reference"}: ${d.reference}`, "", blocks.map((b) => b.text).join("\n\n"), "", summaryText, "", ar ? `للمساعدة راسلنا على ${mailAddress} مع ذكر رقم المرجع.` : `Need help? Write to ${mailAddress} and quote your reference.`, ""].join("\n");
+  const text = [heading2, "", intro, "", `${ar ? "رقم مرجعك" : "Your reference"}: ${d.reference}`, "", blocks.map((b) => b.text).join("\n\n"), "", summaryText, "", ar ? `للمساعدة راسلنا على ${mailAddress} مع ذكر رقم المرجع.` : `Need help? Write to ${mailAddress} and quote your reference.`, "", DISCLAIMER_SHORT[ar ? "ar" : "en"], ""].join("\n");
   return { subject, html, text };
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Phone, User, Globe, ChevronDown, Check } from "lucide-react";
+import { User, Globe, ChevronDown } from "lucide-react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,19 +21,6 @@ export default function TopBar({ onSelectTab, lang, onToggleLang }: TopBarProps)
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between">
         {/* Left side: Hotline & Live announcement */}
         <div className="flex items-center space-x-6">
-          <a
-            href="tel:920004433"
-            className="flex items-center gap-1.5 hover:text-[#fbf7ee] transition-colors py-1"
-          >
-            <Phone className="w-3.5 h-3.5 text-[#fbf7ee]" />
-            <span className="font-semibold tracking-wider">920 004 433</span>
-          </a>
-          <span className="hidden sm:inline-block text-white/40">|</span>
-          <span className="hidden md:inline-block text-white/90 text-[11px]">
-            {lang === "en"
-              ? "Official High Speed Rail Portal • Kingdom of Saudi Arabia"
-              : "البوابة الرسمية لقطار الحرمين السريع • المملكة العربية السعودية"}
-          </span>
         </div>
 
         {/* Right side navigation links */}

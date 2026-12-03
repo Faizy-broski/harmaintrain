@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Coming soon | Haramain High Speed Railway",
+  title: "Coming soon | Haramain Trains",
   description: "We are getting ready to open. Please check back soon.",
   robots: { index: false, follow: false },
 };
