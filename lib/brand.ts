@@ -10,8 +10,8 @@
 export const BRAND = "Haramain Trains";
 
 export const TAGLINE = {
-  en: "Independent train ticket booking service",
-  ar: "خدمة مستقلة لحجز تذاكر القطار",
+  en: "Train ticket booking service",
+  ar: "خدمة حجز تذاكر القطار",
 };
 
 export const DISCLAIMER = {
