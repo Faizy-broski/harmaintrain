@@ -177,7 +177,7 @@ export function ComfortSection() {
     <section id="experience" className="relative overflow-hidden bg-[var(--ht-primary)] py-20 lg:py-24">
       <div className={`${wrap} grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
         <div className="relative aspect-[4/3.1] overflow-hidden rounded-[36px]">
-          <Image src="/design/comfort.jpg" alt="A high-speed train arriving beside the Grand Mosque" fill sizes="(min-width:1024px) 640px, 100vw" className="object-cover" />
+          <Image src="/site/comfort.png" alt="A high-speed train arriving beside the Grand Mosque" fill sizes="(min-width:1024px) 640px, 100vw" className="object-cover" />
         </div>
         <div>
           <div className="ht-eyebrow text-[var(--ht-gold)]">The Haramain experience</div>
@@ -246,7 +246,7 @@ export function ClassesSection() {
             </Link>
           </div>
           <div className="relative min-h-[320px]">
-            <Image src="/design/economy.jpg" alt="Economy class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="object-cover" />
+            <Image src="/site/economy.jpg" alt="Economy class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="object-cover" />
           </div>
           <div className="bg-[var(--ht-primary)] p-8 lg:p-12">
             <div className="ht-eyebrow text-[var(--ht-gold)]">Elevated travel</div>
@@ -266,7 +266,7 @@ export function ClassesSection() {
             </Link>
           </div>
           <div className="relative min-h-[320px]">
-            <Image src="/design/business.jpg" alt="Business class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="object-cover" />
+            <Image src="/site/business.jpg" alt="Business class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="object-cover" />
           </div>
         </div>
       </div>
@@ -520,7 +520,7 @@ export function ArriveSection() {
         {/* Desktop: oversized headline running over the photograph, grey outside it and white on it. */}
         <div className="relative mt-4 hidden min-h-[640px] lg:block">
           <div className="absolute right-0 top-0 h-[560px] w-[82%] overflow-hidden rounded-r-[56px] rounded-tl-[56px]">
-            <Image src="/design/arcade.jpg" alt="Station colonnade with a high-speed train" fill sizes="1020px" className="object-cover object-center" />
+            <Image src="/site/arcade.jpg" alt="Station colonnade with a high-speed train" fill sizes="1020px" className="object-cover object-center" />
           </div>
           <h2 className="relative z-10 pt-8 font-[family-name:var(--font-inter)] text-[clamp(4rem,8.6vw,8rem)] font-bold uppercase leading-[0.98] tracking-[-0.04em] text-[#e4e4e4]">
             {text}
@@ -534,7 +534,7 @@ export function ArriveSection() {
           <div className="absolute bottom-0 left-0 z-30">
             <div className="w-[min(520px,42vw)] rounded-[36px] bg-white pb-2 pr-3 pt-3">
               <div className="relative aspect-[2.5/1] overflow-hidden rounded-[28px]">
-                <Image src="/design/sunset.jpg" alt="A high-speed train at sunset" fill sizes="520px" className="object-cover" />
+                <Image src="/site/sunset.jpg" alt="A high-speed train at sunset" fill sizes="520px" className="object-cover" />
               </div>
             </div>
             <div className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-600">
@@ -549,10 +549,10 @@ export function ArriveSection() {
             {text}
           </h2>
           <div className="relative mt-8 aspect-[4/3] overflow-hidden rounded-[32px]">
-            <Image src="/design/arcade.jpg" alt="Station colonnade with a high-speed train" fill sizes="100vw" className="object-cover" />
+            <Image src="/site/arcade.jpg" alt="Station colonnade with a high-speed train" fill sizes="100vw" className="object-cover" />
           </div>
           <div className="relative mt-5 aspect-[2.5/1] overflow-hidden rounded-[24px]">
-            <Image src="/design/sunset.jpg" alt="A high-speed train at sunset" fill sizes="100vw" className="object-cover" />
+            <Image src="/site/sunset.jpg" alt="A high-speed train at sunset" fill sizes="100vw" className="object-cover" />
           </div>
           <div className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-600">
             Makkah — Jeddah — KAEC — Madinah
@@ -596,14 +596,14 @@ export function FaqDesignSection() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="relative isolate overflow-hidden bg-white py-20 lg:py-28">
-      <Image src="/design/comfort.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover opacity-[0.08] blur-sm" />
+      <Image src="/site/comfort.png" alt="" fill sizes="100vw" className="-z-20 object-cover opacity-[0.08] blur-sm" />
       <div className="mx-auto max-w-[1000px] px-5 sm:px-8">
         <Heading eyebrow="Help center" center>
           Frequently asked
           <br />
           <em>questions</em>
         </Heading>
-        <div className="mt-12 rounded-[40px] bg-white/80 px-6 py-4 shadow-[0_20px_60px_-24px_rgba(6,35,56,0.25)] backdrop-blur sm:px-12">
+        <div className="mt-12 rounded-[49px] bg-white/[0.41] px-6 py-4 shadow-[0_20px_60px_-24px_rgba(6,35,56,0.25)] backdrop-blur-[6.5px] sm:px-12">
           {FAQS.map((f, i) => (
             <div key={f.q} className="border-b border-slate-200 last:border-b-0">
               <button
@@ -629,8 +629,8 @@ export function FaqDesignSection() {
 export function CtaBand() {
   return (
     <section className="relative isolate overflow-hidden py-28 text-center lg:py-40">
-      <Image src="/design/sunset.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#5a3410]/80 via-[#6b3f12]/75 to-[#4a2a0c]/85" />
+      <Image src="/site/departures.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
+      <div className="absolute inset-0 -z-10 bg-black/60" />
       <div className={wrap}>
         <div className="ht-eyebrow text-[#f0dcc0]/80">Makkah to Madinah</div>
         <h2 className="ht-display ht-em-white mt-6 text-[clamp(2.4rem,6.4vw,5.6rem)] font-medium text-[#fbf7f1]">

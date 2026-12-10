@@ -222,13 +222,14 @@ export default function HeroSearch({
       {/* Photograph: the whole train, minarets and dome. 690px tall like the design, with the card overlapping its lower part. */}
       <div className="relative min-h-[620px] overflow-hidden lg:h-[690px]">
         <Image
-          src="/design/hero-bg.jpg"
+          src="/site/hero.jpg"
           alt=""
           fill
           priority
           sizes="100vw"
           className="select-none object-cover object-[72%_top] lg:object-top"
         />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/45 to-transparent lg:hidden" />
         <div className="relative mx-auto max-w-[1304px] px-5 pb-48 pt-14 sm:px-8 md:pt-20 lg:pb-0 lg:pt-[112px]">
           <div className="flex items-center gap-4">
             <span className="h-px w-10 bg-[var(--ht-primary)]" />
