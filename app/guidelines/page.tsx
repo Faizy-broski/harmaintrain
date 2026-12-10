@@ -13,7 +13,6 @@ import {
   XCircle,
   Scale,
 } from "lucide-react";
-import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -89,8 +88,7 @@ export default function GuidelinesPage() {
 
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#8c6d2f]/20 selection:text-[#8c6d2f]">
-      <TopBar lang={lang} onToggleLang={handleToggleLang} />
-      <Navbar lang={lang} />
+      <Navbar lang={lang} onToggleLang={handleToggleLang} />
 
       <main className="flex-1">
         {/* HERO BANNER LIGHT MODE */}

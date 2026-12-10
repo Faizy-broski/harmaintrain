@@ -1,302 +1,126 @@
 "use client";
 
 import React, { useState } from "react";
-import { BRAND, TAGLINE } from "@/lib/brand";
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
-import {
-  Home as HomeIcon,
-  Info,
-  CalendarCheck,
-  Compass,
-  PhoneCall,
-  Menu,
-  X,
-  ChevronDown,
-  Clock,
-  BookOpen,
-  Sparkles,
-} from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 
 interface NavbarProps {
   lang: "en" | "ar";
-  onOpenSearch?: () => void;
-  onNavigateSection?: (sectionId: string) => void;
+  onToggleLang?: () => void;
   onSelectTab?: (tab: "book" | "timetable" | "manage") => void;
 }
 
-export default function Navbar({
-  lang,
-  onOpenSearch,
-  onNavigateSection,
-  onSelectTab,
-}: NavbarProps) {
-  const router = useRouter();
+const LINKS = [
+  { id: "home", href: "/", en: "Home", ar: "الرئيسية" },
+  { id: "book", href: "/#booking", en: "Book Tickets", ar: "حجز التذاكر" },
+  { id: "timetable", href: "/#departures", en: "Timetable", ar: "جدول الرحلات" },
+  { id: "routes", href: "/#journeys", en: "Routes", ar: "المسارات" },
+  { id: "experience", href: "/#experience", en: "Train Experience", ar: "تجربة القطار" },
+  { id: "guide", href: "/guidelines", en: "Travel Guide", ar: "دليل السفر" },
+];
+
+export default function Navbar({ lang, onToggleLang, onSelectTab }: NavbarProps) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [travelDropdownOpen, setTravelDropdownOpen] = useState(false);
-  const [mobileTravelOpen, setMobileTravelOpen] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  const handleNavClick = (sectionId: string, e?: React.MouseEvent) => {
-    if (e) e.preventDefault();
-    setMobileMenuOpen(false);
-    setTravelDropdownOpen(false);
-
-    const isHome = pathname === "/";
-
-    if (sectionId === "home") {
-      if (isHome) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        router.push("/");
-      }
-    } else if (sectionId === "booking") {
-      if (isHome) {
-        if (onSelectTab) onSelectTab("book");
-        window.scrollTo({ top: 120, behavior: "smooth" });
-      } else {
-        router.push("/#booking");
-      }
-    } else if (sectionId === "timetable") {
-      if (isHome) {
-        if (onSelectTab) onSelectTab("timetable");
-        window.scrollTo({ top: 120, behavior: "smooth" });
-      } else {
-        router.push("/#timetable");
-      }
-    } else {
-      const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth" });
-      } else if (onNavigateSection) {
-        onNavigateSection(sectionId);
-      } else {
-        router.push(`/#${sectionId}`);
-      }
-    }
+  const handle = (id: string) => {
+    setOpen(false);
+    if (pathname !== "/") return; // plain links take over on other pages
+    if (id === "book") onSelectTab?.("book");
+    if (id === "timetable") onSelectTab?.("timetable");
+    if (id === "manage") onSelectTab?.("manage");
   };
 
+  const linkClass = (id: string) =>
+    `text-[14px] transition-colors hover:text-[var(--ht-primary)] ${
+      id === "home" && pathname === "/" ? "font-semibold text-[var(--ht-primary)]" : "text-slate-600"
+    }`;
+
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.04)] select-none">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          {/* Brand Logo: Harmain Train */}
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/"
-              onClick={(e) => {
-                if (pathname === "/") {
-                  e.preventDefault();
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }
-              }}
-              className="flex items-center gap-3 group"
-            >
-              {/* Our own name, plainly an independent service. Never HHR's wordmark or Arabic name. */}
-              <div className="flex flex-col">
-                <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#8c6d2f] font-serif leading-tight">
-                  {BRAND}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-gray-500 tracking-[0.12em] uppercase mt-0.5">
-                  {TAGLINE[lang]}
-                </span>
-              </div>
+    <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-md">
+      <div className="mx-auto flex h-[68px] max-w-[1304px] items-center justify-between gap-6 px-5 sm:px-8">
+        <Link href="/" aria-label={BRAND} className="shrink-0">
+          <Image src="/design/logo-nav.png" alt={BRAND} width={104} height={70} className="h-[52px] w-auto" priority />
+        </Link>
+
+        <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">
+          {LINKS.map((l) => (
+            <Link key={l.id} href={l.href} onClick={() => handle(l.id)} className={linkClass(l.id)}>
+              {lang === "en" ? l.en : l.ar}
             </Link>
-          </div>
+          ))}
+        </nav>
 
-          {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center space-x-8">
-            {/* 1. HOME */}
-            <a
-              href="#"
-              onClick={(e) => handleNavClick("home", e)}
-              className="group flex flex-col items-center justify-center py-2 text-gray-700 hover:text-[#006c35] transition-colors relative font-bold text-xs uppercase tracking-wider"
-            >
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 group-hover:text-[#8c6d2f] group-hover:bg-[#b8923e]/10 transition-all duration-200">
-                <HomeIcon className="w-4 h-4" strokeWidth={2} />
-              </div>
-              <span>{lang === "en" ? "HOME" : "الرئيسية"}</span>
-              <span className="absolute bottom-0 w-0 h-0.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#b8923e] group-hover:w-full transition-all duration-200" />
-            </a>
-
-            {/* 2. ABOUT US */}
-            <a
-              href="/about"
-              className="group flex flex-col items-center justify-center py-2 text-gray-700 hover:text-[#006c35] transition-colors relative font-bold text-xs uppercase tracking-wider"
-            >
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 group-hover:text-[#8c6d2f] group-hover:bg-[#b8923e]/10 transition-all duration-200">
-                <Info className="w-4 h-4" strokeWidth={2} />
-              </div>
-              <span>{lang === "en" ? "ABOUT US" : "عن القطار"}</span>
-              <span className="absolute bottom-0 w-0 h-0.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#b8923e] group-hover:w-full transition-all duration-200" />
-            </a>
-
-            {/* 3. BOOKING */}
-            <a
-              href="/#booking"
-              onClick={(e) => handleNavClick("booking", e)}
-              className="group flex flex-col items-center justify-center py-2 text-gray-700 hover:text-[#006c35] transition-colors relative font-bold text-xs uppercase tracking-wider"
-            >
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 group-hover:text-[#8c6d2f] group-hover:bg-[#b8923e]/10 transition-all duration-200">
-                <CalendarCheck className="w-4 h-4" strokeWidth={2} />
-              </div>
-              <span>{lang === "en" ? "BOOKING" : "الحجز"}</span>
-              <span className="absolute bottom-0 w-0 h-0.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#b8923e] group-hover:w-full transition-all duration-200" />
-            </a>
-
-            {/* 4. TRAVEL (WITH SUBMENU) */}
-            <div
-              className="relative"
-              onMouseEnter={() => setTravelDropdownOpen(true)}
-              onMouseLeave={() => setTravelDropdownOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setTravelDropdownOpen(!travelDropdownOpen)}
-                className="group flex flex-col items-center justify-center py-2 text-gray-700 hover:text-[#006c35] transition-colors relative font-bold text-xs uppercase tracking-wider"
-              >
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 group-hover:text-[#8c6d2f] group-hover:bg-[#b8923e]/10 transition-all duration-200">
-                  <Compass className="w-4 h-4" strokeWidth={2} />
-                </div>
-                <div className="flex items-center gap-1">
-                  <span>{lang === "en" ? "TRAVEL" : "السفر"}</span>
-                  <ChevronDown className="w-3 h-3 text-gray-400 group-hover:text-[#8c6d2f] transition-transform" />
-                </div>
-                <span className="absolute bottom-0 w-0 h-0.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#b8923e] group-hover:w-full transition-all duration-200" />
-              </button>
-
-              {/* Submenu Dropdown */}
-              {travelDropdownOpen && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 w-48 bg-white rounded-2xl shadow-2xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                  {/* <button
-                    type="button"
-                    onClick={(e) => handleNavClick("timetable", e)}
-                    className="w-full text-left px-4 py-2.5 text-xs font-bold text-gray-700 hover:bg-[#b8923e]/10 hover:text-[#8c6d2f] transition-colors flex items-center gap-2.5"
-                  >
-                    <Clock className="w-4 h-4 text-[#8c6d2f]" />
-                    <span>{lang === "en" ? "Timetable" : "جدول الرحلات"}</span>
-                  </button> */}
-
-                  <a
-                    href="/guidelines"
-                    className="w-full text-left px-4 py-2.5 text-xs font-bold text-gray-700 hover:bg-[#b8923e]/10 hover:text-[#8c6d2f] transition-colors flex items-center gap-2.5 border-t border-gray-50"
-                  >
-                    <BookOpen className="w-4 h-4 text-[#8c6d2f]" />
-                    <span>{lang === "en" ? "Guidelines" : "إرشادات السفر"}</span>
-                  </a>
-
-                  <a
-                    href="/travel-tips"
-                    className="w-full text-left px-4 py-2.5 text-xs font-bold text-gray-700 hover:bg-[#b8923e]/10 hover:text-[#8c6d2f] transition-colors flex items-center gap-2.5 border-t border-gray-50"
-                  >
-                    <Sparkles className="w-4 h-4 text-[#8c6d2f]" />
-                    <span>{lang === "en" ? "Travel Tips" : "نصائح السفر"}</span>
-                  </a>
-                </div>
-              )}
-            </div>
-
-            {/* 5. CONTACT US */}
-            <a
-              href="/contact"
-              className="group flex flex-col items-center justify-center py-2 text-gray-700 hover:text-[#006c35] transition-colors relative font-bold text-xs uppercase tracking-wider"
-            >
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 group-hover:text-[#8c6d2f] group-hover:bg-[#b8923e]/10 transition-all duration-200">
-                <PhoneCall className="w-4 h-4" strokeWidth={2} />
-              </div>
-              <span>{lang === "en" ? "CONTACT US" : "اتصل بنا"}</span>
-              <span className="absolute bottom-0 w-0 h-0.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#b8923e] group-hover:w-full transition-all duration-200" />
-            </a>
-          </nav>
-
-          {/* Mobile Menu Button */}
-          <div className="lg:hidden flex items-center space-x-2">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none"
-              aria-label="Toggle Menu"
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Menu Dropdown */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-gray-100 bg-white px-4 pt-3 pb-6 shadow-xl animate-in slide-in-from-top-4 duration-200 space-y-2">
+        <div className="hidden items-center gap-5 lg:flex">
           <button
             type="button"
-            onClick={(e) => handleNavClick("home", e)}
-            className="w-full text-left p-3 rounded-xl bg-gray-50 hover:bg-[#b8923e]/10 text-gray-800 font-bold text-xs uppercase flex items-center gap-3"
+            onClick={onToggleLang}
+            className="text-[14px] text-slate-600 transition-colors hover:text-[var(--ht-primary)]"
+            aria-label="Switch language"
           >
-            <HomeIcon className="w-4 h-4 text-[#8c6d2f]" />
-            <span>{lang === "en" ? "Home" : "الرئيسية"}</span>
+            <span className={lang === "en" ? "font-semibold text-[var(--ht-primary)]" : ""}>EN</span>
+            {" / "}
+            <span className={lang === "ar" ? "font-semibold text-[var(--ht-primary)]" : ""}>العربية</span>
           </button>
-
-          <a
-            href="/about"
-            className="w-full text-left p-3 rounded-xl bg-gray-50 hover:bg-[#b8923e]/10 text-gray-800 font-bold text-xs uppercase flex items-center gap-3"
+          <Link
+            href="/#manage"
+            onClick={() => handle("manage")}
+            className="text-[14px] font-semibold text-[var(--ht-primary)] transition-colors hover:text-[var(--ht-gold)]"
           >
-            <Info className="w-4 h-4 text-[#8c6d2f]" />
-            <span>{lang === "en" ? "About Us" : "عن القطار"}</span>
-          </a>
-
-          <a
+            {lang === "en" ? "Manage Booking" : "إدارة الحجز"}
+          </Link>
+          <Link
             href="/#booking"
-            className="w-full text-left p-3 rounded-xl bg-gray-50 hover:bg-[#b8923e]/10 text-gray-800 font-bold text-xs uppercase flex items-center gap-3"
+            onClick={() => handle("book")}
+            className="rounded-full bg-[var(--ht-primary)] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--ht-primary-hover)]"
           >
-            <CalendarCheck className="w-4 h-4 text-[#8c6d2f]" />
-            <span>{lang === "en" ? "Booking" : "الحجز"}</span>
-          </a>
+            {lang === "en" ? "Book Now" : "احجز الآن"}
+          </Link>
+        </div>
 
-          {/* Travel submenu mobile accordion */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setMobileTravelOpen(!mobileTravelOpen)}
-              className="w-full text-left p-3 rounded-xl bg-gray-50 hover:bg-[#b8923e]/10 text-gray-800 font-bold text-xs uppercase flex items-center justify-between"
-            >
-              <div className="flex items-center gap-3">
-                <Compass className="w-4 h-4 text-[#8c6d2f]" />
-                <span>{lang === "en" ? "Travel" : "السفر"}</span>
-              </div>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${mobileTravelOpen ? "rotate-180" : ""}`}
-              />
+        <button
+          type="button"
+          className="rounded-full p-2 text-[var(--ht-primary)] lg:hidden"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+        >
+          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      </div>
+
+      {open && (
+        <div className="border-t border-slate-100 bg-white px-5 pb-5 pt-3 lg:hidden">
+          <nav className="flex flex-col" aria-label="Mobile">
+            {LINKS.map((l) => (
+              <Link
+                key={l.id}
+                href={l.href}
+                onClick={() => handle(l.id)}
+                className="border-b border-slate-100 py-3 text-[15px] text-slate-700"
+              >
+                {lang === "en" ? l.en : l.ar}
+              </Link>
+            ))}
+            <Link href="/#manage" onClick={() => handle("manage")} className="border-b border-slate-100 py-3 text-[15px] font-semibold text-[var(--ht-primary)]">
+              {lang === "en" ? "Manage Booking" : "إدارة الحجز"}
+            </Link>
+          </nav>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <button type="button" onClick={onToggleLang} className="text-[14px] text-slate-600">
+              EN / العربية
             </button>
-
-            {mobileTravelOpen && (
-              <div className="pl-6 pt-2 space-y-1.5 border-l-2 border-[#006c35] ml-4">
-                <a
-                  href="/#timetable"
-                  className="block w-full text-left py-2 px-3 text-xs font-semibold text-gray-700 hover:text-[#006c35]"
-                >
-                  {lang === "en" ? "• Timetable" : "• جدول الرحلات"}
-                </a>
-                <a
-                  href="/guidelines"
-                  className="block w-full text-left py-2 px-3 text-xs font-semibold text-gray-700 hover:text-[#006c35]"
-                >
-                  {lang === "en" ? "• Guidelines" : "• إرشادات السفر"}
-                </a>
-                <a
-                  href="/travel-tips"
-                  className="block w-full text-left py-2 px-3 text-xs font-semibold text-gray-700 hover:text-[#006c35]"
-                >
-                  {lang === "en" ? "• Travel Tips" : "• نصائح السفر"}
-                </a>
-              </div>
-            )}
+            <Link
+              href="/#booking"
+              onClick={() => handle("book")}
+              className="rounded-full bg-[var(--ht-primary)] px-6 py-3 text-[14px] font-semibold text-white"
+            >
+              {lang === "en" ? "Book Now" : "احجز الآن"}
+            </Link>
           </div>
-
-          <a
-            href="/contact"
-            className="w-full text-left p-3 rounded-xl bg-gray-50 hover:bg-[#b8923e]/10 text-gray-800 font-bold text-xs uppercase flex items-center gap-3"
-          >
-            <PhoneCall className="w-4 h-4 text-[#8c6d2f]" />
-            <span>{lang === "en" ? "Contact Us" : "اتصل بنا"}</span>
-          </a>
         </div>
       )}
     </header>

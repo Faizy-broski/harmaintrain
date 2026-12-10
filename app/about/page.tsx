@@ -14,7 +14,6 @@ import {
   ArrowRight,
   CheckCircle2,
 } from "lucide-react";
-import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -123,8 +122,7 @@ export default function AboutPage() {
 
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#006c35]/20 selection:text-[#006c35]">
-      <TopBar lang={lang} onToggleLang={handleToggleLang} />
-      <Navbar lang={lang} />
+      <Navbar lang={lang} onToggleLang={handleToggleLang} />
 
       <main className="flex-1">
         {/* HERO SECTION WITH LIGHT EMERALD GRADIENT */}

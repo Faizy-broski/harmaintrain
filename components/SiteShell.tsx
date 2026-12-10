@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import TopBar from "@/components/TopBar";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -46,18 +45,12 @@ export default function SiteShell({
   return (
     <div
       dir={lang === "ar" ? "rtl" : "ltr"}
-      className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900 selection:bg-[#006c35]/20 selection:text-[#006c35]"
+      className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900 selection:bg-[#b58e4e]/25 selection:text-[#062338]"
     >
-      {/* Official Top Utility Bar */}
-      <TopBar
-        lang={lang}
-        onToggleLang={handleToggleLang}
-        onSelectTab={onSelectTab}
-      />
-
       {/* Main Navigation Header */}
       <Navbar
         lang={lang}
+        onToggleLang={handleToggleLang}
         onSelectTab={onSelectTab}
       />
 

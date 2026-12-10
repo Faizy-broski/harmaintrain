@@ -26,7 +26,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-dm), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
 }
 
@@ -95,3 +95,56 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #b8923e;
 }
+
+
+/* Haramain Trains home design: navy + gold, DM Sans for text, Inter for the big uppercase headings. */
+:root {
+  --ht-primary: #062338;
+  --ht-primary-hover: #0b3350;
+  --ht-dark: #0a2338;
+  --ht-gold: #b58e4e;
+  --ht-gold-hover: #a37f43;
+  --ht-gold-soft: #c9a461;
+  --ht-cream: #fbf7f1;
+}
+
+/* sarhhr.com keeps the same design in forest green. The theme is chosen from the host in app/layout.tsx. */
+[data-theme="sarhhr"] {
+  --ht-primary: #2a4c2f;
+  --ht-primary-hover: #356039;
+  --ht-dark: #1c2e23;
+}
+
+.ht-dark-overlay {
+  background-color: color-mix(in srgb, var(--ht-dark) 90%, transparent);
+}
+
+.ht-logo-green { display: none; }
+[data-theme="sarhhr"] .ht-logo-green { display: block; }
+[data-theme="sarhhr"] .ht-logo-navy { display: none; }
+
+.ht-display {
+  font-family: var(--font-inter), var(--font-dm), system-ui, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+.ht-display em {
+  font-style: italic;
+  color: var(--ht-gold);
+}
+
+.ht-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+section[id] {
+  scroll-margin-top: 80px;
+}
+
+.ht-em-white em { color: #fbf7f1; }
