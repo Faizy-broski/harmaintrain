@@ -18,7 +18,7 @@ import {
 } from "@/lib/db";
 import { renderEmail, tripTotal, type Lang, type TripEmailData } from "@/lib/emailTemplates";
 import { STATIONS } from "@/lib/hhr/stationNames";
-import { SITES, SITE_MAIL, SITE_LABEL, type Site } from "@/lib/site";
+import { SITES, SITE_MAIL, SITE_LABEL, publicOrigin, type Site } from "@/lib/site";
 
 /**
  * Customer emails, sent from the mailbox of the site the booking was made on, with a BCC copy to that
@@ -110,9 +110,7 @@ export function readTicketPdf(fileName: string): Buffer | null {
 
 /** The public origin of a site, from SITE_URL (comma-separated list of origins). */
 function originFor(row: RequestRow): string {
-  const label = SITE_LABEL[row.site];
-  const configured = (process.env.SITE_URL ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
-  return configured.find((o) => o.includes(label)) ?? `https://${label}`;
+  return publicOrigin(row.site);
 }
 
 function tripData(rows: RequestRow[], reference: string): TripEmailData {
@@ -182,9 +180,7 @@ export async function sendDraftReminder(id: string): Promise<boolean> {
   if (!claimDraftReminder(id)) return false;
   try {
     const ar = false; // emails are always English
-    const label = SITE_LABEL[d.site];
-    const origin =
-      (process.env.SITE_URL ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean).find((o) => o.includes(label)) ?? `https://${label}`;
+    const origin = publicOrigin(d.site);
     const qs = new URLSearchParams({
       from: d.from_station, to: d.to_station, date: d.travel_date,
       adults: String(d.adults), children: String(d.children), infants: String(d.infants), lang: "en",

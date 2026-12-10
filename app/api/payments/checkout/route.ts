@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCheckoutForTrip, StripeNotConfiguredError } from "@/lib/stripe";
 import { getTripRequests } from "@/lib/db";
-import { SITE_LABEL, type Site } from "@/lib/site";
+import { publicOrigin, type Site } from "@/lib/site";
 import { clientIp, createLimiter } from "@/lib/rateLimit";
 
 const isLimited = createLimiter(10, 60_000);
@@ -10,13 +10,8 @@ const isLimited = createLimiter(10, 60_000);
  * request.nextUrl.origin, which behind nginx is the internal localhost:3000 address. Taken from SITE_URL
  * (comma-separated) when it lists that website, otherwise built from the website's own domain, so a
  * customer is always sent back to the site they booked on. Never derived from the Host header. */
-function siteOrigin(site: Site): string {
-  const label = SITE_LABEL[site];
-  const configured = (process.env.SITE_URL ?? "")
-    .split(",")
-    .map((s) => s.trim().replace(/\/$/, ""))
-    .filter(Boolean);
-  return configured.find((origin) => origin.toLowerCase().includes(label)) ?? `https://${label}`;
+function siteOrigin(site: Site, request: NextRequest): string {
+  return publicOrigin(site, request.headers.get("x-forwarded-host") ?? request.headers.get("host"));
 }
 
 export async function POST(request: NextRequest) {
@@ -39,7 +34,7 @@ export async function POST(request: NextRequest) {
   try {
     const first = getTripRequests(reference)[0];
     if (!first) return NextResponse.json({ error: "notfound" }, { status: 404 });
-    const result = await createCheckoutForTrip(reference, siteOrigin(first.site));
+    const result = await createCheckoutForTrip(reference, siteOrigin(first.site, request));
     if (!result.ok) {
       const status = result.error === "notfound" ? 404 : 409;
       return NextResponse.json({ error: result.error }, { status });

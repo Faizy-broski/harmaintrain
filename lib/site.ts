@@ -31,6 +31,28 @@ export function siteFromHeaders(headers: Headers): Site {
   return primarySite();
 }
 
+/** The public address (origin) customers are sent to / linked to for a site. Order:
+ *  1. the domain the customer is on, if it is listed in SITE_URL (so a customer who booked on one
+ *     domain comes back to that same domain after paying) — only an allow-listed value is ever used,
+ *     never the raw Host header;
+ *  2. PUBLIC_URL, the address to use in emails and anywhere there is no request (e.g. while one of the
+ *     domains is suspended, set it to the one that works);
+ *  3. the SITE_URL entry for the site's own domain, then https://<site domain>. */
+export function publicOrigin(site: Site, requestHost?: string | null): string {
+  const configured = (process.env.SITE_URL ?? "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+  const host = (requestHost ?? "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+  if (host) {
+    const hit = configured.find((o) => o.toLowerCase().replace(/^https?:\/\//, "") === host);
+    if (hit) return hit;
+  }
+  const pinned = (process.env.PUBLIC_URL ?? "").trim().replace(/\/$/, "");
+  if (pinned) return pinned;
+  return configured.find((o) => o.toLowerCase().includes(SITE_LABEL[site])) ?? `https://${SITE_LABEL[site]}`;
+}
+
 /** How each site's customer emails look and who they come from. Mailbox login details are in the
  * environment, per site (see lib/mail.ts); a site whose mailbox isn't configured sends nothing. */
 export interface SiteMail {
