@@ -2,14 +2,13 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { siteFromHeaders } from "@/lib/site";
-import { getRequest, getTripRequests, getWaitingOtp, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
+import { getRequest, getTripRequests, listTravelers, type RequestRow, type TravelerRow } from "@/lib/db";
 import { fareFraction, legTotal } from "@/lib/hhr/pricing";
 import { saudiDateISO } from "@/lib/date";
 import { stripeAccountLabel } from "@/lib/stripe";
-import { SITE_LABEL, SITE_MAIL, robotEnabled } from "@/lib/site";
+import { SITE_LABEL, SITE_MAIL } from "@/lib/site";
 import { mailConfigured } from "@/lib/mail";
-import { checkPaymentAction, clearPayStageAction, markTicketBookedAction, refundRequestAction, submitOtpAction, resendTicketEmailAction, startBookingAction } from "../../actions";
-import AutoRefresh from "../../AutoRefresh";
+import { checkPaymentAction, markTicketBookedAction, refundRequestAction, resendTicketEmailAction } from "../../actions";
 import { requireAdmin } from "../../guard";
 import CopyButton from "../../CopyButton";
 import CopyField from "../../CopyField";
@@ -71,7 +70,6 @@ const getOne = cache((id: number) => getRequest(id));
 /** What this ticket is called on screen. */
 const ticketName = (r: RequestRow) => (!r.trip_group ? "ticket" : r.leg === "outbound" ? "departure ticket" : "return ticket");
 const journeyLabel = (r: RequestRow) => (!r.trip_group ? "One way" : r.leg === "outbound" ? "Departure" : "Return");
-const isActive = (r: RequestRow) => ["queued", "running", "awaiting_payment", "awaiting_otp"].includes(r.robot_status);
 
 export default async function RequestPage({
   params,
@@ -88,8 +86,8 @@ export default async function RequestPage({
   // A booking belongs to the website it was made on; the other website's admin can't open it.
   if (!r || r.site !== siteFromHeaders(await headers())) notFound();
 
-  const { saved, refundError, paymentCheck, ticket, mail, deleteError, otp, ref } = await searchParams;
-  const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : typeof otp === "string" ? `otp-${otp}` : typeof ref === "string" ? `ref-${ref}` : ""];
+  const { saved, refundError, paymentCheck, ticket, mail, deleteError, ref } = await searchParams;
+  const noticeText = EMAIL_NOTICE[typeof ticket === "string" ? `ticket-${ticket}` : typeof mail === "string" ? `mail-${mail}` : typeof ref === "string" ? `ref-${ref}` : ""];
   const paymentCheckMessage = typeof paymentCheck === "string" ? PAYMENT_CHECK_MESSAGE[paymentCheck] : undefined;
   const now = nowMs();
 
@@ -107,9 +105,6 @@ export default async function RequestPage({
       label: ticketName(l),
       status: l.status,
       payment_status: l.payment_status,
-      // With the robot panel hidden, its old state must not drive the banner.
-      robot_status: SHOW_BOOKING_ROBOT ? l.robot_status : "idle",
-      pay_stage: SHOW_BOOKING_ROBOT ? l.pay_stage : null,
       email_ticket_at: l.email_ticket_at,
     }))
   );
@@ -224,11 +219,9 @@ function NextStepBanner({ step }: { step: NextStep }) {
 }
 
 function StatusChip({ r }: { r: RequestRow }) {
-  const working = SHOW_BOOKING_ROBOT && r.status === "new" && isActive(r);
-  const text = working ? "Robot working" : STATUS_LABEL[r.status];
-  const tone = working
-    ? "bg-blue-100 text-blue-800"
-    : r.status === "ordered"
+  const text = STATUS_LABEL[r.status];
+  const tone =
+    r.status === "ordered"
       ? "bg-emerald-100 text-emerald-800"
       : r.status === "cancelled"
         ? "bg-gray-200 text-gray-600"
@@ -419,7 +412,7 @@ function PaymentBlock({ r, isTrip, ticketSent }: { r: RequestRow; isTrip: boolea
   );
 }
 
-/** One ticket to buy on HHR: its cost, the robot, the HHR reference, the ticket and the customer's ticket email. */
+/** One ticket to buy on HHR: its cost, the HHR reference, the ticket and the customer's ticket email. */
 function TicketPanel({
   r,
   travelers,
@@ -479,7 +472,6 @@ function TicketPanel({
         </div>
       )}
 
-      <RobotBlock r={r} />
       <TicketDetailsBlock r={r} />
 
     </section>
@@ -589,114 +581,10 @@ const EMAIL_NOTICE: Record<string, { text: string; tone: string }> = {
   "ticket-invalid": { text: "That file wasn't accepted — upload a PDF under 8 MB.", tone: "border-red-200 bg-red-50 text-red-800" },
   "mail-sent": { text: "Ticket email sent to the customer (copy to the bookings mailbox).", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   "mail-failed": { text: "Couldn't send the email — check the MAIL_* settings and the server logs.", tone: "border-red-200 bg-red-50 text-red-800" },
-  "otp-sent": { text: "Code passed to the robot — it is entering it at HHR now.", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  "otp-none": { text: "The robot isn't waiting for a code any more (it may have timed out). Nothing was sent.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
-  "otp-invalid": { text: "A code is 4 to 8 digits.", tone: "border-red-200 bg-red-50 text-red-800" },
   "mail-notready": { text: "Not yet: every ticket must be marked Booked with its HHR reference before the customer's ticket email can be sent.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
   "mail-recent": { text: "That email was only just sent. Wait a couple of minutes before sending it again.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
   "ref-missing": { text: "Enter the HHR booking reference first.", tone: "border-amber-200 bg-amber-50 text-amber-900" },
 };
-
-/** The sar.hhr.sa booking robot panel (flip to false to hide it). */
-const SHOW_BOOKING_ROBOT = false;
-
-const ROBOT_LABEL: Record<string, { text: string; tone: string }> = {
-  idle: { text: "Not started", tone: "bg-gray-100 text-gray-700" },
-  queued: { text: "Waiting in the queue", tone: "bg-amber-100 text-amber-800" },
-  running: { text: "Robot is booking on HHR", tone: "bg-blue-100 text-blue-800" },
-  awaiting_payment: { text: "At HHR's card page — waiting for payment", tone: "bg-purple-100 text-purple-800" },
-  awaiting_otp: { text: "Bank code needed — enter it below", tone: "bg-amber-100 text-amber-900" },
-  done: { text: "Booked on HHR", tone: "bg-emerald-100 text-emerald-800" },
-  failed: { text: "Stopped — needs attention", tone: "bg-red-100 text-red-700" },
-};
-
-function RobotBlock({ r }: { r: RequestRow }) {
-  if (!SHOW_BOOKING_ROBOT || !robotEnabled(r.site)) return null;
-  const label = ROBOT_LABEL[r.robot_status] ?? ROBOT_LABEL.idle;
-  const active = isActive(r);
-  const otp = r.robot_status === "awaiting_otp" ? getWaitingOtp(r.id) : null;
-  const payBlocked = r.pay_stage === "pay_started" || r.pay_stage === "unknown";
-  // queueRobot() itself enforces payment_status = 'paid' — this is just so it's obvious *why* the
-  // button won't do anything yet, rather than a silent no-op.
-  const canStart = r.status === "new" && r.payment_status === "paid" && (r.robot_status === "idle" || r.robot_status === "failed") && !payBlocked && r.pay_stage !== "confirmed";
-  const blockedByPayment = r.status === "new" && r.payment_status !== "paid" && (r.robot_status === "idle" || r.robot_status === "failed");
-  return (
-    <div className={SUB}>
-      {active && <AutoRefresh seconds={5} />}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="text-[11px] uppercase tracking-wide text-gray-500 font-bold">Booking robot (sar.hhr.sa)</h3>
-          <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${label.tone}`}>{label.text}</span>
-          {r.robot_updated_at && <span className="ml-2 text-[11px] text-gray-500">{timeAgo(r.robot_updated_at, nowMs())}</span>}
-        </div>
-        {canStart && (
-          <form action={startBookingAction}>
-            <input type="hidden" name="id" value={r.id} />
-            <button className="px-5 py-2.5 rounded-lg bg-[#8c6d2f] hover:bg-[#b8923e] text-white text-sm font-bold shadow-sm">
-              {r.robot_status === "failed" ? "Retry booking" : "Start booking"}
-            </button>
-          </form>
-        )}
-      </div>
-      {blockedByPayment && (
-        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-          Unpaid — booking is blocked until the customer&apos;s Stripe payment clears.
-        </p>
-      )}
-      {otp && (
-        <form action={submitOtpAction} className="rounded-lg border-2 border-amber-300 bg-amber-50 p-4 space-y-2">
-          <input type="hidden" name="id" value={r.id} />
-          <p className="text-sm font-bold text-amber-900">Bank code needed ({otp.purpose === "login" ? "HHR login" : "card payment"})</p>
-          <p className="text-xs text-amber-900">
-            Type the code from the SMS or email. Waiting since {timeAgo(otp.created_at, nowMs())}; the code is used once and then erased.
-            You can also paste the SMS into the Telegram chat.
-          </p>
-          <div className="flex gap-2">
-            <input
-              name="otp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9 ]{4,9}"
-              maxLength={9}
-              required
-              autoFocus
-              placeholder="123456"
-              className="flex-1 min-w-0 border border-amber-400 rounded-lg px-3 py-3 text-2xl tracking-[0.3em] font-mono text-center bg-white"
-            />
-            <button className="px-6 py-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">Send</button>
-          </div>
-        </form>
-      )}
-      {payBlocked && active && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-          <strong>Payment in progress.</strong> The robot has pressed Pay at HHR and is waiting for the result (it may ask for the bank code here).
-          Don&apos;t retry or refund while this is running; this page updates by itself.
-        </div>
-      )}
-      {payBlocked && !active && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 space-y-2 text-xs text-red-900">
-          <p>
-            <strong>Do not retry yet.</strong> The robot stopped after pressing Pay on HHR, so money may have been taken. Open HHR
-            &quot;Manage my bookings&quot;: if a ticket for this customer exists, record its reference below and mark the ticket Booked; if
-            nothing was bought, allow a retry.
-          </p>
-          <form action={clearPayStageAction}>
-            <input type="hidden" name="id" value={r.id} />
-            <button className="px-3 py-1.5 rounded-lg border border-red-400 bg-white font-bold hover:bg-red-100">
-              I checked HHR — nothing was bought, allow retry
-            </button>
-          </form>
-        </div>
-      )}
-      {r.pay_stage === "declined" && !payBlocked && (
-        <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-          The last card attempt was declined — nothing was bought. You can retry once the card or limit is sorted.
-        </p>
-      )}
-      {r.robot_note && <p className="text-xs text-gray-700 bg-gray-50 border rounded px-3 py-2">{r.robot_note}</p>}
-    </div>
-  );
-}
 
 function Item({ label, value }: { label: string; value: React.ReactNode }) {
   return (

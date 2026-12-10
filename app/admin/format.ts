@@ -97,8 +97,6 @@ export interface TicketState {
   label: string; // "departure ticket", "return ticket" or "ticket"
   status: RequestStatus;
   payment_status: string;
-  robot_status: string;
-  pay_stage: string | null;
   email_ticket_at: string | null;
 }
 
@@ -110,22 +108,6 @@ export function nextStep(tickets: TicketState[]): NextStep {
   if (payment === "refunded") return { tone: "warn", text: "This booking was refunded. Nothing more to do." };
   if (payment === "failed") return { tone: "warn", text: "The customer's payment failed. Nothing to book." };
   if (payment !== "paid") return { tone: "info", text: "Waiting for the customer's payment. Nothing to book yet." };
-
-  const active = (t: TicketState) => ["queued", "running", "awaiting_payment", "awaiting_otp"].includes(t.robot_status);
-  const payUnclear = (t: TicketState) => t.pay_stage === "pay_started" || t.pay_stage === "unknown";
-
-  const stuck = tickets.find((t) => payUnclear(t) && !active(t) && t.status === "new");
-  if (stuck) {
-    return { tone: "danger", text: `Check HHR "Manage my bookings" before doing anything: the robot pressed Pay on the ${stuck.label} and the result is unknown. Money may have been taken.` };
-  }
-  const otp = tickets.find((t) => t.robot_status === "awaiting_otp");
-  if (otp) return { tone: "warn", text: `The bank needs a code for the ${otp.label}. Enter it in the box below.` };
-  const paying = tickets.find((t) => payUnclear(t) && active(t));
-  if (paying) return { tone: "warn", text: `The robot is paying for the ${paying.label}. Don't retry or refund until it finishes.` };
-  const working = tickets.find(active);
-  if (working) return { tone: "info", text: `The robot is working on the ${working.label}. This page updates by itself.` };
-  const failed = tickets.find((t) => t.robot_status === "failed" && t.status === "new");
-  if (failed) return { tone: "danger", text: `The robot stopped on the ${failed.label}. Read its note below, then retry or book it by hand.` };
 
   const toBook = tickets.filter((t) => t.status === "new");
   if (toBook.length > 0) {

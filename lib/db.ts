@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { stationIndex, type StationCode } from "@/lib/hhr/stations";
 import type { TravelClass } from "@/lib/hhr/types";
-import { primarySite, robotSites, type Site } from "@/lib/site";
+import { primarySite, type Site } from "@/lib/site";
 import { HOLD_MINUTES } from "@/lib/hold";
 
 // SQLite file. Keep it outside any web-served folder; /data is git-ignored.
@@ -72,7 +72,7 @@ export interface RequestRow {
   final_price: number | null;
   hhr_booking_ref: string | null;
   notes: string | null;
-  /** Booking robot progress for this request (see scripts/hhr-worker.mjs). */
+  /** Unused since the booking robot was removed; kept so existing databases still load. */
   robot_status: RobotStatus;
   robot_note: string | null;
   robot_updated_at: string | null;
@@ -87,7 +87,7 @@ export interface RequestRow {
   /** What was actually charged via Stripe (HHR fare × our markup), once paid. */
   amount_charged_sar: number | null;
   paid_at: string | null;
-  /** The robot's payment on HHR (see PayStage), when it started, and what HHR charged us. */
+  /** Unused since the booking robot was removed (kept so existing databases still load). */
   pay_stage: PayStage | null;
   pay_started_at: string | null;
   hhr_paid_sar: number | null;
@@ -226,21 +226,6 @@ function migrate(db: DatabaseSync) {
       resolved_at TEXT
     );`);
   }
-  if (!tables.includes("otp_requests")) {
-    // A bank OTP the robot is waiting for at HHR's payment (or login) page. The code arrives from the
-    // admin's phone (Telegram reply, or the box on the booking page), is used once, then wiped.
-    db.exec(`CREATE TABLE otp_requests (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      request_id INTEGER NOT NULL,
-      purpose TEXT NOT NULL,
-      state TEXT NOT NULL,
-      code TEXT,
-      created_at TEXT NOT NULL,
-      submitted_at TEXT,
-      expires_at TEXT NOT NULL
-    );
-    CREATE INDEX idx_otp_request ON otp_requests (request_id, state);`);
-  }
   if (!tables.includes("app_state")) {
     db.exec("CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);");
   }
@@ -372,21 +357,6 @@ export function deleteDraft(id: string): void {
 /** Drops drafts older than 30 days (they can hold passport details). */
 export function pruneDrafts(): void {
   getDb().prepare("DELETE FROM checkout_drafts WHERE updated_at < ?").run(new Date(Date.now() - 30 * 86_400_000).toISOString());
-}
-
-/** Puts a request in the robot's queue. Requires payment to have cleared — this is the one place
- * that enforces "never spend real money on HHR for an unpaid request," no matter what triggers it. */
-export function queueRobot(id: number): boolean {
-  const sites = robotSites();
-  if (sites.length === 0) return false;
-  const result = getDb()
-    .prepare(
-      `UPDATE booking_requests SET robot_status = 'queued', robot_note = NULL, robot_updated_at = ?
-       WHERE id = ? AND site IN (${sites.map(() => "?").join(",")}) AND status = 'new' AND robot_status IN ('idle','failed') AND payment_status = 'paid'
-         AND coalesce(pay_stage, '') NOT IN ('pay_started', 'unknown', 'confirmed')`
-    )
-    .run(new Date().toISOString(), id, ...sites);
-  return Number(result.changes) > 0;
 }
 
 // Kept on globalThis so the connection survives Next.js dev's hot reloading of this module.
@@ -650,8 +620,6 @@ export interface RequestFilters {
   status?: RequestStatus;
   /** Only bookings made on this website */
   site?: Site;
-  /** Booking-robot progress, for the admin "needs attention" badges */
-  robotStatus?: RobotStatus;
   /** Only abandoned bookings: never paid and past the seat hold (or cancelled for non-payment). */
   abandoned?: boolean;
   /** Free text: reference, traveler name, document number, phone, email or HHR reference */
@@ -697,10 +665,6 @@ export function searchRequests(f: RequestFilters): { rows: RequestListRow[]; tot
   if (f.site) {
     where.push("r.site = ?");
     params.push(f.site);
-  }
-  if (f.robotStatus) {
-    where.push("r.robot_status = ?");
-    params.push(f.robotStatus);
   }
   if (f.abandoned) {
     where.push("r.payment_status NOT IN ('paid', 'refunded') AND r.created_at <= ?");
@@ -821,16 +785,6 @@ export function countByStatus(site?: Site): Record<RequestStatus, number> {
   ) as { status: RequestStatus; n: number }[];
   const counts: Record<RequestStatus, number> = { new: 0, ordered: 0, cancelled: 0 };
   for (const r of rows) counts[r.status] = r.n;
-  return counts;
-}
-
-/** Robot progress across all open requests, for the admin dashboard's "needs attention" badges. */
-export function countByRobotStatus(site: Site): Record<RobotStatus, number> {
-  const rows = getDb()
-    .prepare("SELECT robot_status, COUNT(*) AS n FROM booking_requests WHERE status = 'new' AND site = ? GROUP BY robot_status")
-    .all(site) as { robot_status: RobotStatus; n: number }[];
-  const counts: Record<RobotStatus, number> = { idle: 0, queued: 0, running: 0, awaiting_payment: 0, awaiting_otp: 0, done: 0, failed: 0 };
-  for (const r of rows) counts[r.robot_status] = r.n;
   return counts;
 }
 
@@ -1093,36 +1047,4 @@ export function deleteTrip(tripRef: string): { references: string[]; ticketFiles
     ticketFiles: rows.map((r) => r.ticket_file).filter((f): f is string => Boolean(f)),
     sessions,
   };
-}
-
-/** The operator has checked HHR ("Manage my bookings") and confirmed nothing was bought: allow a retry. */
-export function clearPayStage(id: number): boolean {
-  const result = getDb()
-    .prepare("UPDATE booking_requests SET pay_stage = NULL, robot_status = 'idle', updated_at = ? WHERE id = ? AND pay_stage IN ('pay_started','unknown','declined')")
-    .run(new Date().toISOString(), id);
-  return Number(result.changes) > 0;
-}
-
-export interface OtpRequest {
-  id: number;
-  purpose: string;
-  created_at: string;
-  expires_at: string;
-}
-
-/** The OTP the robot is currently waiting for on this request, if any. */
-export function getWaitingOtp(requestId: number): OtpRequest | null {
-  return (
-    (getDb()
-      .prepare("SELECT id, purpose, created_at, expires_at FROM otp_requests WHERE request_id = ? AND state = 'waiting' AND expires_at > ? ORDER BY id DESC LIMIT 1")
-      .get(requestId, new Date().toISOString()) as unknown as OtpRequest | undefined) ?? null
-  );
-}
-
-/** Hands an OTP typed into the admin to the waiting robot. False when nothing is waiting. */
-export function submitOtp(requestId: number, code: string): boolean {
-  const result = getDb()
-    .prepare("UPDATE otp_requests SET code = ?, state = 'submitted', submitted_at = ? WHERE request_id = ? AND state = 'waiting' AND expires_at > ?")
-    .run(code, new Date().toISOString(), requestId, new Date().toISOString());
-  return Number(result.changes) > 0;
 }

@@ -3,7 +3,7 @@ import type { TravelClass } from "./types";
 /**
  * Discount rules applied to the per-adult tariff price. These are estimates shown to the customer
  * before booking — HHR's own booking page computes and charges the authoritative total when the
- * order is actually placed, and the booking robot (scripts/hhr-book.mjs) cross-checks against it.
+ * order is actually placed, and the operator checks the expected HHR cost against it.
  *
  *  - Child (seated): 50% off in Economy, 40% off in Business. From HHR's published fares page
  *    (sar.hhr.sa/travel/fares, checked 2026-10-03); not yet independently confirmed against a real
@@ -32,12 +32,6 @@ const PRM_DISCOUNT = 0.5;
  * concept of our markup). Every customer/admin-facing price goes through legTotal() (ResultsFlow,
  * BookingRequestForm, the admin request page, the customer /my-booking page — no other call sites),
  * so adding it here is the one place it needs to live.
- *
- * IMPORTANT: scripts/hhr-book.mjs (the booking robot) does NOT call this function — it has its own
- * separate, inline copy of fareFraction's discount math, deliberately kept apart so its own price
- * sanity-check keeps comparing against HHR's raw, unmarked fare (the price we actually pay HHR),
- * never against what we charge the customer. Do not "simplify" by making the robot share this
- * function — that would make its safety check compare the wrong two numbers.
  */
 /** Our markup on every ticket: 30% for Economy and Business. */
 export const MARKUP_BY_CLASS: Record<TravelClass, number> = { economy: 0.3, business: 0.3 };

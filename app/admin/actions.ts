@@ -11,16 +11,13 @@ import {
   createSessionToken,
 } from "@/lib/auth";
 import {
-  clearPayStage,
   deleteDraft,
   deleteTrip,
   getDraft,
   getRequest,
   getTripRequests,
   listTripSessions,
-  queueRobot,
   resolveUnmatchedPayment,
-  submitOtp,
   updateRequest,
   type RequestStatus,
 } from "@/lib/db";
@@ -56,16 +53,6 @@ export async function login(formData: FormData) {
 export async function logout() {
   (await cookies()).delete({ name: SESSION_COOKIE, path: "/admin" });
   redirect("/admin/login");
-}
-
-/** Queues the booking robot for this request; scripts/hhr-worker.mjs picks it up and runs one at a time. */
-export async function startBookingAction(formData: FormData) {
-  await requireAdmin();
-  const id = Number(formData.get("id"));
-  if (!Number.isInteger(id) || id <= 0) return;
-  queueRobot(id);
-  revalidatePath("/admin", "layout");
-  redirect(`/admin/requests/${id}`);
 }
 
 const STATUSES: RequestStatus[] = ["new", "ordered", "cancelled"];
@@ -220,30 +207,4 @@ export async function deleteBookingAction(formData: FormData) {
   for (const f of removed.ticketFiles) deleteTicketPdf(f);
   revalidatePath("/admin", "layout");
   redirect(`/admin?updated=${encodeURIComponent(`Deleted ${removed.references.join(" + ")}.`)}`);
-}
-
-/** Passes a bank OTP (typed here instead of in Telegram) to the robot waiting for it at HHR. */
-export async function submitOtpAction(formData: FormData) {
-  await requireAdmin();
-  const id = Number(formData.get("id"));
-  const code = String(formData.get("otp") ?? "").replace(/\s+/g, "");
-  if (!Number.isInteger(id) || id <= 0) return;
-  const row = getRequest(id);
-  if (!row || row.site !== siteFromHeaders(await headers())) redirect("/admin");
-  if (!/^\d{4,8}$/.test(code)) redirect(`/admin/requests/${id}?otp=invalid`);
-  const sent = submitOtp(id, code);
-  revalidatePath("/admin", "layout");
-  redirect(`/admin/requests/${id}?otp=${sent ? "sent" : "none"}`);
-}
-
-/** The operator has looked at HHR's "Manage my bookings" and nothing was bought: let the robot retry. */
-export async function clearPayStageAction(formData: FormData) {
-  await requireAdmin();
-  const id = Number(formData.get("id"));
-  if (!Number.isInteger(id) || id <= 0) return;
-  const row = getRequest(id);
-  if (!row || row.site !== siteFromHeaders(await headers())) redirect("/admin");
-  clearPayStage(id);
-  revalidatePath("/admin", "layout");
-  redirect(`/admin/requests/${id}?saved=1`);
 }

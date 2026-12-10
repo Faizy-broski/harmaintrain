@@ -31,13 +31,6 @@ export function siteFromHeaders(headers: Headers): Site {
   return primarySite();
 }
 
-/** The sites whose bookings the HHR booking robot may handle (env ROBOT_SITES, comma-separated; default the primary site).
- * Every other site's bookings are never queued and its admin shows no robot controls. */
-export function robotSites(): Site[] {
-  return (process.env.ROBOT_SITES ?? primarySite()).split(",").map((s) => s.trim()).filter(isSite);
-}
-export const robotEnabled = (site: Site): boolean => robotSites().includes(site);
-
 /** How each site's customer emails look and who they come from. Mailbox login details are in the
  * environment, per site (see lib/mail.ts); a site whose mailbox isn't configured sends nothing. */
 export interface SiteMail {

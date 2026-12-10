@@ -4,14 +4,12 @@ import { Eye, LogOut, Mail, Ticket, Train } from "lucide-react";
 import {
   countAbandoned,
   listAbandonedDrafts,
-  countByRobotStatus,
   countByStatus,
   countReceivedSince,
   listUnmatchedPayments,
   searchRequests,
   type RequestSort,
   type RequestStatus,
-  type RobotStatus,
 } from "@/lib/db";
 import { getHhrHealth } from "@/lib/hhr/health";
 import { customerPrice } from "@/lib/hhr/pricing";
@@ -66,9 +64,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const dateFrom = ISO_DATE.test(dateFromRaw) ? dateFromRaw : undefined;
   const dateTo = ISO_DATE.test(dateToRaw) ? dateToRaw : undefined;
   const requestedPage = Math.max(1, parseInt(first(sp.page) ?? "1", 10) || 1);
-  const robotStatusParam = first(sp.robotStatus);
-  const ROBOT_STATUSES: RobotStatus[] = ["idle", "queued", "running", "awaiting_payment", "awaiting_otp", "done", "failed"];
-  const robotStatus = ROBOT_STATUSES.includes(robotStatusParam as RobotStatus) ? (robotStatusParam as RobotStatus) : undefined;
 
   // Saudi local "YYYY-MM-DDTHH:mm" (UTC+3), to tell which trains have already left.
   const nowLocal = new Date(nowMs() + 3 * 3_600_000).toISOString().slice(0, 16);
@@ -78,7 +73,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     status: abandoned || status === "all" ? undefined : status,
     abandoned,
     site,
-    robotStatus,
     q: q || undefined,
     from,
     to,
@@ -97,7 +91,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const counts = countByStatus(site);
   const drafts = abandoned ? listAbandonedDrafts(site) : [];
   const abandonedCount = countAbandoned(site) + (abandoned ? drafts.length : listAbandonedDrafts(site).length);
-  const robotCounts = countByRobotStatus(site);
   const today = saudiDateISO();
   const tomorrow = saudiDateISO(1);
   const receivedToday = countReceivedSince(new Date(`${today}T00:00:00+03:00`).toISOString(), site);
@@ -110,8 +103,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     const next: Record<string, string | undefined> = {
       status: abandoned || status === "all" ? undefined : status,
       view: abandoned ? "abandoned" : undefined,
-      robotStatus,
-      q: q || undefined,
+        q: q || undefined,
       from,
       to,
       dateFrom,
@@ -192,62 +184,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 error: {c.lastErrorKind}, at {c.lastFailureAt && new Date(c.lastFailureAt).toLocaleString("en-GB")})
               </span>
             ))}
-        </div>
-      )}
-
-      {/* Booking-robot queue: surfaced here so a failed/stuck booking is visible without opening it
-          one by one. The robot also sends Telegram alerts (scripts/hhr-pay.mjs). */}
-      {(robotCounts.failed > 0 || robotCounts.awaiting_otp > 0 || robotCounts.awaiting_payment > 0 || robotCounts.queued > 0 || robotCounts.running > 0) && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {robotCounts.failed > 0 && (
-            <Link
-              href={href({ robotStatus: "failed" })}
-              className={`rounded-full px-3 py-1 font-semibold border ${
-                robotStatus === "failed"
-                  ? "bg-red-600 text-white border-red-600"
-                  : "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
-              }`}
-            >
-              {robotCounts.failed} need attention
-            </Link>
-          )}
-          {robotCounts.awaiting_otp > 0 && (
-            <Link
-              href={href({ robotStatus: "awaiting_otp" })}
-              className={`rounded-full px-3 py-1 font-semibold border animate-pulse ${
-                robotStatus === "awaiting_otp"
-                  ? "bg-amber-600 text-white border-amber-600"
-                  : "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"
-              }`}
-            >
-              {robotCounts.awaiting_otp} bank OTP needed
-            </Link>
-          )}
-          {robotCounts.awaiting_payment > 0 && (
-            <Link
-              href={href({ robotStatus: "awaiting_payment" })}
-              className={`rounded-full px-3 py-1 font-semibold border ${
-                robotStatus === "awaiting_payment"
-                  ? "bg-purple-600 text-white border-purple-600"
-                  : "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100"
-              }`}
-            >
-              {robotCounts.awaiting_payment} awaiting payment
-            </Link>
-          )}
-          {(robotCounts.queued > 0 || robotCounts.running > 0) && (
-            <Link
-              href={href({ robotStatus: robotCounts.running > 0 ? "running" : "queued" })}
-              className="rounded-full px-3 py-1 font-semibold border bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
-            >
-              {robotCounts.queued + robotCounts.running} booking in progress
-            </Link>
-          )}
-          {robotStatus && (
-            <Link href={href({ robotStatus: undefined })} className="text-xs text-gray-500 underline">
-              Clear
-            </Link>
-          )}
         </div>
       )}
 
