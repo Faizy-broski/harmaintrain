@@ -144,10 +144,10 @@ export default function HeroSearch({
           value={value}
           min={min}
           onChange={(e) => e.target.value && onChange(e.target.value)}
-          className="w-full bg-transparent outline-none"
+          className="ht-date relative w-full cursor-pointer bg-transparent outline-none"
           required
         />
-        <Calendar className="pointer-events-none h-4 w-4 shrink-0 text-slate-500" />
+        <Calendar className="ht-date-icon pointer-events-none h-4 w-4 shrink-0 text-slate-500" />
       </span>
     </label>
   );
@@ -220,24 +220,24 @@ export default function HeroSearch({
   return (
     <section id="booking" className="relative bg-white">
       {/* Photograph: the whole train, minarets and dome. 690px tall like the design, with the card overlapping its lower part. */}
-      <div className="relative min-h-[620px] overflow-hidden lg:h-[690px]">
+      <div data-scrub="top" className="relative min-h-[620px] overflow-hidden lg:h-[690px]">
         <Image
-          src="/site/hero.jpg"
+          src="/site/hero.webp"
           alt=""
           fill
           priority
           sizes="100vw"
-          className="select-none object-cover object-[72%_top] lg:object-top"
+          className="ht-hero-img select-none object-cover object-[72%_top] lg:object-top"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/45 to-transparent lg:hidden" />
-        <div className="relative mx-auto max-w-[1304px] px-5 pb-48 pt-14 sm:px-8 md:pt-20 lg:pb-0 lg:pt-[112px]">
-          <div className="flex items-center gap-4">
+        <div className="ht-hero-copy relative mx-auto max-w-[1304px] px-5 pb-48 pt-14 sm:px-8 md:pt-20 lg:pb-0 lg:pt-[112px]">
+          <div className="ht-rise flex items-center gap-4">
             <span className="h-px w-10 bg-[var(--ht-primary)]" />
             <span className="ht-eyebrow text-[var(--ht-primary)]">
               {en ? "Makkah · Jeddah · KAEC · Madinah" : "مكة · جدة · كاك · المدينة"}
             </span>
           </div>
-          <h1 className="ht-display mt-6 text-[clamp(2.6rem,6.1vw,5.5rem)] text-[var(--ht-primary)]">
+          <h1 className="ht-rise ht-display mt-6 text-[clamp(2.6rem,6.1vw,5.5rem)] text-[var(--ht-primary)]">
             {en ? (
               <>
                 Travel between
@@ -252,7 +252,7 @@ export default function HeroSearch({
               </>
             )}
           </h1>
-          <p className="mt-7 max-w-[540px] text-[17px] leading-8 text-slate-700">
+          <p className="ht-rise mt-7 max-w-[540px] text-[17px] leading-8 text-slate-700">
             {en
               ? "Fast, comfortable and convenient journeys between Makkah, Madinah, Jeddah and King Abdullah Economic City."
               : "رحلات سريعة ومريحة بين مكة المكرمة والمدينة المنورة وجدة ومدينة الملك عبدالله الاقتصادية."}
@@ -261,7 +261,7 @@ export default function HeroSearch({
       </div>
 
       {/* Booking card, overlapping the hero */}
-      <div className="relative z-20 mx-auto -mt-[150px] max-w-[1304px] px-5 sm:px-8 lg:-mt-[205px]">
+      <div className="ht-rise ht-rise-card relative z-20 mx-auto -mt-[150px] max-w-[1304px] px-5 sm:px-8 lg:-mt-[205px]">
         <div className="flex items-end">
           {tabBtn("book", <Ticket className="h-5 w-5" />, en ? "Book a Ticket" : "احجز تذكرة")}
           <div

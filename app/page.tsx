@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HeroSearch from "@/components/home/HeroSearch";
+import { useScrollMotion } from "@/components/home/useScrollMotion";
 import {
   AlreadyBookedSection,
   ArriveSection,
@@ -20,6 +21,7 @@ import {
 import { BookingSearchData, TimetableSearchData } from "@/components/BookingWidget";
 
 export default function Home() {
+  useScrollMotion();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"book" | "timetable" | "manage">("book");
   const [lang, setLang] = useState<"en" | "ar">("en");

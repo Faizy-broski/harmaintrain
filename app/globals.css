@@ -148,3 +148,96 @@ section[id] {
 }
 
 .ht-em-white em { color: #fbf7f1; }
+
+/* ---------- Date fields: one calendar icon (ours), the whole field opens the picker ---------- */
+.ht-date::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  opacity: 0;
+  cursor: pointer;
+}
+@supports (-moz-appearance: none) {
+  /* Firefox draws its own icon and has no way to hide it, so drop ours there. */
+  .ht-date-icon { display: none; }
+}
+
+/* ---------- Loading placeholder ---------- */
+.ht-shimmer {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.07) 0%, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0.07) 100%);
+  background-size: 200% 100%;
+  animation: ht-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ht-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* ---------- Motion (only when the visitor has not asked for reduced motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero: copy and booking card rise in on load. */
+  .ht-rise { animation: ht-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  h1.ht-rise { animation-delay: 0.08s; }
+  p.ht-rise { animation-delay: 0.18s; }
+  .ht-rise-card { animation-delay: 0.3s; }
+
+  /* Departure rows arrive one after another as the timetable comes in. */
+  .ht-row-in { animation: ht-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+}
+@keyframes ht-rise {
+  from { opacity: 0; transform: translate3d(0, 28px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.motion [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 36px, 0);
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+.motion [data-reveal].is-in { opacity: 1; transform: none; }
+
+.motion [data-reveal="clip"] {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(10% 10% 10% 10% round 36px);
+  transition: clip-path 1.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.motion [data-reveal="clip"].is-in { clip-path: inset(0% 0% 0% 0% round 36px); }
+
+/* Hero: the photograph drifts slower than the page and the copy lifts away. */
+.motion .ht-hero-img {
+  transform: translate3d(0, calc(var(--p, 0) * 22%), 0) scale(calc(1 + var(--p, 0) * 0.08));
+  will-change: transform;
+}
+.motion .ht-hero-copy {
+  transform: translate3d(0, calc(var(--p, 0) * -90px), 0);
+  opacity: calc(1 - var(--p, 0) * 1.6);
+}
+
+/* Parallax inside a frame: the image moves against the scroll. */
+.motion .ht-par {
+  transform: translate3d(0, calc((var(--p, 0.5) - 0.5) * -12%), 0) scale(1.16);
+  will-change: transform;
+}
+
+/* Slow zoom out as the frame travels through the viewport. */
+.motion .ht-zoom {
+  transform: scale(calc(1.18 - var(--p, 0.5) * 0.18));
+  will-change: transform;
+}
+
+/* "Arrive somewhere meaningful": the lines converge from both sides and lock in place by the time
+   the section reaches the middle of the screen. Both copies of the text share the same offsets,
+   so the white part stays exactly over the photograph. */
+.motion .ht-slide {
+  --q: clamp(0, calc((var(--p, 1) - 0.12) * 2.6), 1);
+  transform: translate3d(calc((1 - var(--q)) * var(--dir) * 22vw), 0, 0);
+  will-change: transform;
+}
+.ht-slide-0 { --dir: -1; }
+.ht-slide-1 { --dir: 1; }
+.ht-slide-2 { --dir: -1; }

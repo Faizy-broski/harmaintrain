@@ -27,11 +27,11 @@ import type { HhrTrain } from "@/lib/hhr/types";
 const NAVY = "var(--ht-primary)";
 
 /** Search results for one leg, today, for one adult. */
-function resultsHref(from: string, to: string) {
+function resultsHref(from: string, to: string, date = saudiDateISO()) {
   const qs = new URLSearchParams({
     from,
     to,
-    date: saudiDateISO(),
+    date,
     tripType: "one-way",
     adults: "1",
     children: "0",
@@ -54,7 +54,7 @@ function Heading({
   center?: boolean;
 }) {
   return (
-    <div className={center ? "text-center" : ""}>
+    <div data-reveal className={center ? "text-center" : ""}>
       <div className={`ht-eyebrow ${light ? "text-white" : "text-[var(--ht-primary)]"}`}>{eyebrow}</div>
       <h2
         className={`ht-display mt-5 text-[clamp(2.2rem,5vw,4.4rem)] ${light ? "ht-em-white text-white" : "text-[var(--ht-primary)]"}`}
@@ -90,11 +90,11 @@ export function JourneysSection() {
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {JOURNEYS.map((j) => (
+          {JOURNEYS.map((j, i) => (
+            <div key={`${j.from}-${j.to}`} data-reveal style={{ "--d": `${i * 90}ms` } as React.CSSProperties} className="flex">
             <Link
-              key={`${j.from}-${j.to}`}
               href={resultsHref(j.from, j.to)}
-              className="group flex flex-col rounded-[28px] bg-white p-6 shadow-[0_10px_40px_-12px_rgba(6,35,56,0.18)] transition hover:-translate-y-1 hover:shadow-[0_18px_50px_-12px_rgba(6,35,56,0.28)]"
+              className="group flex w-full flex-col rounded-[28px] bg-white p-6 shadow-[0_10px_40px_-12px_rgba(6,35,56,0.18)] transition hover:-translate-y-1 hover:shadow-[0_18px_50px_-12px_rgba(6,35,56,0.28)]"
             >
               <div className="flex items-center gap-3 text-[var(--ht-gold)]">
                 <span className="h-px flex-1 bg-slate-200" />
@@ -118,6 +118,7 @@ export function JourneysSection() {
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
               </div>
             </Link>
+            </div>
           ))}
         </div>
       </div>
@@ -131,13 +132,13 @@ export function ExperiencePill() {
   return (
     <section className="bg-white pb-20 lg:pb-28">
       <div className={wrap}>
-        <div className="relative isolate flex min-h-[420px] items-end overflow-hidden rounded-[48px] bg-[#2f2118] lg:min-h-[460px] lg:rounded-[200px]">
+        <div data-scrub data-reveal className="relative isolate flex min-h-[420px] items-end overflow-hidden rounded-[48px] bg-[#2f2118] lg:min-h-[460px] lg:rounded-[200px]">
           <Image
-            src="/design/journey.jpg"
+            src="/site/journey.webp"
             alt=""
             fill
             sizes="(min-width: 1024px) 1240px, 100vw"
-            className="-z-10 object-cover object-right opacity-90 lg:left-[38%] lg:w-[62%]"
+            className="ht-zoom -z-10 object-cover object-right opacity-90 lg:left-[38%] lg:w-[62%]"
           />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#2a1d14]/90 via-[#2a1d14]/45 to-transparent" />
 
@@ -176,10 +177,10 @@ export function ComfortSection() {
   return (
     <section id="experience" className="relative overflow-hidden bg-[var(--ht-primary)] py-20 lg:py-24">
       <div className={`${wrap} grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
-        <div className="relative aspect-[4/3.1] overflow-hidden rounded-[36px]">
-          <Image src="/site/comfort.png" alt="A high-speed train arriving beside the Grand Mosque" fill sizes="(min-width:1024px) 640px, 100vw" className="object-cover" />
+        <div data-scrub data-reveal="clip" className="relative aspect-[4/3.1] overflow-hidden rounded-[36px]">
+          <Image src="/site/comfort.webp" alt="A high-speed train arriving beside the Grand Mosque" fill sizes="(min-width:1024px) 640px, 100vw" className="ht-par object-cover" />
         </div>
-        <div>
+        <div data-reveal style={{ "--d": "150ms" } as React.CSSProperties}>
           <div className="ht-eyebrow text-[var(--ht-gold)]">The Haramain experience</div>
           <h2 className="ht-display ht-em-white mt-5 text-[clamp(2rem,3.9vw,3.5rem)] text-[#fbf7f1]">
             Move in modern
@@ -227,7 +228,7 @@ export function ClassesSection() {
           <em>to arrive</em>
         </Heading>
 
-        <div className="mt-12 grid overflow-hidden rounded-[40px] border border-slate-200 lg:grid-cols-4">
+        <div data-reveal className="mt-12 grid overflow-hidden rounded-[40px] border border-slate-200 lg:grid-cols-4">
           <div className="p-8 lg:p-12">
             <div className="ht-eyebrow text-[var(--ht-gold)]">Smart &amp; comfortable</div>
             <h3 className="mt-4 text-[34px] font-semibold text-[var(--ht-primary)]">Economy</h3>
@@ -245,8 +246,8 @@ export function ClassesSection() {
               Explore Economy <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="relative min-h-[320px]">
-            <Image src="/site/economy.jpg" alt="Economy class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="object-cover" />
+          <div data-scrub className="relative min-h-[320px] overflow-hidden">
+            <Image src="/site/economy.webp" alt="Economy class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="ht-par object-cover" />
           </div>
           <div className="bg-[var(--ht-primary)] p-8 lg:p-12">
             <div className="ht-eyebrow text-[var(--ht-gold)]">Elevated travel</div>
@@ -265,8 +266,8 @@ export function ClassesSection() {
               Explore Business <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="relative min-h-[320px]">
-            <Image src="/site/business.jpg" alt="Business class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="object-cover" />
+          <div data-scrub className="relative min-h-[320px] overflow-hidden">
+            <Image src="/site/business.webp" alt="Business class cabin" fill sizes="(min-width:1024px) 310px, 100vw" className="ht-par object-cover" />
           </div>
         </div>
       </div>
@@ -290,8 +291,8 @@ export function ConfidenceSection() {
           Travel with <em>confidence</em>
         </Heading>
         <div className="mt-12 grid overflow-hidden rounded-[32px] border border-slate-200 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map(({ icon: Icon, title, text, href }) => (
-            <div key={title} className="border-b border-slate-200 p-8 last:border-b-0 sm:odd:border-r lg:border-b-0 lg:border-r lg:last:border-r-0">
+          {items.map(({ icon: Icon, title, text, href }, i) => (
+            <div key={title} data-reveal style={{ "--d": `${i * 90}ms` } as React.CSSProperties} className="border-b border-slate-200 p-8 last:border-b-0 sm:odd:border-r lg:border-b-0 lg:border-r lg:last:border-r-0">
               <Icon className="h-7 w-7 text-[var(--ht-gold)]" strokeWidth={1.6} />
               <h3 className="mt-8 text-[19px] font-semibold text-[var(--ht-primary)]">{title}</h3>
               <p className="mt-3 min-h-[56px] text-[14px] leading-6 text-slate-600">{text}</p>
@@ -311,6 +312,8 @@ export function ConfidenceSection() {
 interface Departure {
   key: string;
   time: string;
+  day: "Today" | "Tomorrow";
+  date: string;
   from: string;
   to: string;
   fromCode: string;
@@ -321,54 +324,120 @@ interface Departure {
 }
 
 const DEPARTURE_ROUTES = [
-  { from: "MAK", to: "MAD", a: "Makkah", b: "Madinah", base: 150, tab: "mm" },
-  { from: "MAD", to: "MAK", a: "Madinah", b: "Makkah", base: 150, tab: "dm" },
-  { from: "JED", to: "MAD", a: "Jeddah", b: "Madinah", base: 125, tab: "mm" },
+  { from: "MAK", to: "MAD", a: "Makkah", b: "Madinah", base: 150 },
+  { from: "MAD", to: "MAK", a: "Madinah", b: "Makkah", base: 150 },
+  { from: "JED", to: "MAD", a: "Jeddah", b: "Madinah", base: 125 },
 ] as const;
+type DepRoute = (typeof DEPARTURE_ROUTES)[number];
 
 const fmtDuration = (min: number) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m`;
 
+function addDaysISO(iso: string, days: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Recent timetables are kept in the tab for two minutes, so coming back to the page is instant. */
+const DEP_CACHE_MS = 120_000;
+
+async function fetchLeg(r: DepRoute, date: string): Promise<HhrTrain[]> {
+  const key = `ht-dep:${r.from}-${r.to}:${date}`;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) ?? "null") as { at: number; trains: HhrTrain[] } | null;
+    if (hit && Date.now() - hit.at < DEP_CACHE_MS) return hit.trains;
+  } catch {}
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const res = await fetch(`/api/timetable?from=${r.from}&to=${r.to}&date=${date}`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error("timetable");
+    const { trains } = (await res.json()) as { trains: HhrTrain[] };
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), trains }));
+    } catch {}
+    return trains;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const toDeparture = (r: DepRoute, t: HhrTrain, day: Departure["day"], date: string): Departure => ({
+  key: `${r.from}-${r.to}-${date}-${t.trainNumber}`,
+  time: t.departTime,
+  day,
+  date,
+  from: r.a,
+  to: r.b,
+  fromCode: r.from,
+  toCode: r.to,
+  duration: fmtDuration(t.durationMin),
+  seats: t.seats.economy,
+  base: r.base,
+});
+
+/** Placeholder shaped like a departure row, shown while the live timetable loads. */
+function DepartureSkeleton() {
+  return (
+    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-6 border-b border-white/10 py-6 md:grid-cols-[1.2fr_1.6fr_1fr_auto]" aria-hidden>
+      <div>
+        <div className="ht-shimmer h-9 w-24 rounded-lg md:h-10 md:w-28" />
+        <div className="ht-shimmer mt-3 h-3 w-12 rounded" />
+      </div>
+      <div>
+        <div className="ht-shimmer h-4 w-44 max-w-full rounded" />
+        <div className="ht-shimmer mt-3 h-3 w-20 rounded" />
+      </div>
+      <div className="hidden md:block">
+        <div className="ht-shimmer h-3 w-20 rounded" />
+        <div className="ht-shimmer mt-3 h-4 w-28 rounded" />
+      </div>
+      <div className="ht-shimmer h-11 w-11 rounded-full" />
+    </div>
+  );
+}
+
 export function DeparturesSection() {
   const [filter, setFilter] = useState<"all" | "MAK-MAD" | "MAD-MAK">("all");
-  const [rows, setRows] = useState<Departure[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // One entry per route: undefined while loading, then its departures, or "error".
+  const [legs, setLegs] = useState<Record<string, Departure[] | "error">>({});
 
   useEffect(() => {
     let cancelled = false;
-    const date = saudiDateISO();
+    const today = saudiDateISO();
+    const tomorrow = addDaysISO(today, 1);
     const now = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit", hour12: false });
-    Promise.all(
-      DEPARTURE_ROUTES.map(async (r) => {
-        const res = await fetch(`/api/timetable?from=${r.from}&to=${r.to}&date=${date}`);
-        if (!res.ok) throw new Error("timetable");
-        const data = (await res.json()) as { trains: HhrTrain[] };
-        return data.trains
-          .filter((t) => t.departTime >= now)
-          .map<Departure>((t) => ({
-            key: `${r.from}-${r.to}-${t.trainNumber}`,
-            time: t.departTime,
-            from: r.a,
-            to: r.b,
-            fromCode: r.from,
-            toCode: r.to,
-            duration: fmtDuration(t.durationMin),
-            seats: t.seats.economy,
-            base: r.base,
-          }));
-      })
-    )
-      .then((all) => !cancelled && setRows(all.flat().sort((x, y) => x.time.localeCompare(y.time))))
-      .catch(() => !cancelled && setFailed(true));
+    // Each route shows up as soon as it arrives instead of waiting for the slowest one.
+    DEPARTURE_ROUTES.forEach(async (r) => {
+      const id = `${r.from}-${r.to}`;
+      try {
+        let list = (await fetchLeg(r, today)).filter((t) => t.departTime >= now).map((t) => toDeparture(r, t, "Today", today));
+        if (list.length < 3) {
+          // Late in the day: continue with tomorrow's first trains rather than an empty list.
+          const next = await fetchLeg(r, tomorrow).catch(() => [] as HhrTrain[]);
+          list = list.concat(next.map((t) => toDeparture(r, t, "Tomorrow", tomorrow)));
+        }
+        if (!cancelled) setLegs((prev) => ({ ...prev, [id]: list }));
+      } catch {
+        if (!cancelled) setLegs((prev) => ({ ...prev, [id]: "error" }));
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  const relevant = DEPARTURE_ROUTES.map((r) => `${r.from}-${r.to}`).filter((id) => filter === "all" || id === filter);
+  const pending = relevant.some((id) => legs[id] === undefined);
+  const failed = relevant.every((id) => legs[id] === "error");
+
   const shown = useMemo(() => {
-    if (!rows) return [];
-    const f = rows.filter((r) => filter === "all" || `${r.fromCode}-${r.toCode}` === filter);
-    return f.slice(0, 3);
-  }, [rows, filter]);
+    const all = relevant.flatMap((id) => (Array.isArray(legs[id]) ? (legs[id] as Departure[]) : []));
+    return all.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time)).slice(0, 3);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legs, filter]);
+
+  const skeletons = pending ? Math.max(0, 3 - shown.length) : 0;
 
   const chip = (id: typeof filter, text: string) => (
     <button
@@ -384,8 +453,8 @@ export function DeparturesSection() {
   );
 
   return (
-    <section id="departures" className="relative isolate overflow-hidden bg-[var(--ht-dark)] py-20 lg:py-28">
-      <Image src="/design/comfort.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
+    <section id="departures" data-scrub className="relative isolate overflow-hidden bg-[var(--ht-dark)] py-20 lg:py-28">
+      <Image src="/site/comfort.webp" alt="" fill sizes="100vw" className="ht-par -z-20 object-cover" />
       <div className="absolute inset-0 -z-10 ht-dark-overlay" />
       <div className={wrap}>
         <div className="flex flex-wrap items-end justify-between gap-6">
@@ -403,29 +472,25 @@ export function DeparturesSection() {
         </div>
 
         <div className="mt-12 border-t border-white/15">
-          {rows === null && !failed &&
-            [0, 1, 2].map((i) => <div key={i} className="h-[100px] animate-pulse border-b border-white/10 bg-white/[0.03]" />)}
-
-          {(failed || (rows && shown.length === 0)) && (
+          {(failed || (!pending && shown.length === 0)) && (
             <div className="border-b border-white/10 py-10 text-[15px] text-white/70">
-              {failed
-                ? "Live departures are temporarily unavailable."
-                : "No more departures today on these routes."}{" "}
+              {failed ? "Live departures are temporarily unavailable." : "No departures found on these routes."}{" "}
               <Link href="/#booking" className="font-semibold text-[var(--ht-gold)] underline underline-offset-4">
                 Search another date
               </Link>
             </div>
           )}
 
-          {shown.map((r) => (
+          {shown.map((r, i) => (
             <Link
               key={r.key}
-              href={resultsHref(r.fromCode, r.toCode)}
-              className="group grid grid-cols-[auto_1fr_auto] items-center gap-6 border-b border-white/10 py-6 transition hover:bg-white/[0.03] md:grid-cols-[1.2fr_1.6fr_1fr_auto]"
+              href={resultsHref(r.fromCode, r.toCode, r.date)}
+              style={{ "--d": `${i * 80}ms` } as React.CSSProperties}
+              className="ht-row-in group grid grid-cols-[auto_1fr_auto] items-center gap-6 border-b border-white/10 py-6 transition hover:bg-white/[0.03] md:grid-cols-[1.2fr_1.6fr_1fr_auto]"
             >
               <div>
                 <div className="text-[34px] font-light leading-none text-white md:text-[40px]">{r.time}</div>
-                <div className="mt-2 text-[12px] text-white/45">Today</div>
+                <div className="mt-2 text-[12px] text-white/45">{r.day}</div>
               </div>
               <div>
                 <div className="flex items-center gap-4 text-[15px] text-white">
@@ -446,6 +511,10 @@ export function DeparturesSection() {
                 <ArrowRight className="h-4 w-4" />
               </span>
             </Link>
+          ))}
+
+          {Array.from({ length: skeletons }, (_, i) => (
+            <DepartureSkeleton key={`sk-${i}`} />
           ))}
         </div>
 
@@ -474,7 +543,7 @@ export function AlreadyBookedSection() {
           </Heading>
           <p className="text-[15px] text-slate-500">Access your journey details quickly.</p>
         </div>
-        <form action={lookupBookingAction} className="mt-10 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <form data-reveal action={lookupBookingAction} className="mt-10 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <input type="hidden" name="lang" value="en" />
           <label className="block">
             <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ht-primary)]">Booking reference</span>
@@ -507,20 +576,19 @@ export function AlreadyBookedSection() {
 export function ArriveSection() {
   const lines = ["Arrive", "somewhere", "meaningful."];
   const text = lines.map((l, i) => (
-    <span key={l} className="block">
+    <span key={l} className={`block ht-slide ht-slide-${i}`}>
       {l}
-      {i === 2 ? "" : ""}
     </span>
   ));
   return (
-    <section id="stations" className="bg-white py-20 lg:py-28">
+    <section id="stations" data-scrub className="overflow-x-clip bg-white py-20 lg:py-28">
       <div className={wrap}>
-        <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-slate-500">05 / The stations</div>
+        <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-slate-500">The stations</div>
 
         {/* Desktop: oversized headline running over the photograph, grey outside it and white on it. */}
         <div className="relative mt-4 hidden min-h-[640px] lg:block">
           <div className="absolute right-0 top-0 h-[560px] w-[82%] overflow-hidden rounded-r-[56px] rounded-tl-[56px]">
-            <Image src="/site/arcade.jpg" alt="Station colonnade with a high-speed train" fill sizes="1020px" className="object-cover object-center" />
+            <Image src="/site/arcade.webp" alt="Station colonnade with a high-speed train" fill sizes="1020px" className="ht-par object-cover object-center" />
           </div>
           <h2 className="relative z-10 pt-8 font-[family-name:var(--font-inter)] text-[clamp(4rem,8.6vw,8rem)] font-bold uppercase leading-[0.98] tracking-[-0.04em] text-[#e4e4e4]">
             {text}
@@ -531,10 +599,10 @@ export function ArriveSection() {
           >
             {text}
           </div>
-          <div className="absolute bottom-0 left-0 z-30">
+          <div data-reveal className="absolute bottom-0 left-0 z-30">
             <div className="w-[min(520px,42vw)] rounded-[36px] bg-white pb-2 pr-3 pt-3">
               <div className="relative aspect-[2.5/1] overflow-hidden rounded-[28px]">
-                <Image src="/site/sunset.jpg" alt="A high-speed train at sunset" fill sizes="520px" className="object-cover" />
+                <Image src="/site/sunset.webp" alt="A high-speed train at sunset" fill sizes="520px" className="object-cover" />
               </div>
             </div>
             <div className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-600">
@@ -548,11 +616,11 @@ export function ArriveSection() {
           <h2 className="font-[family-name:var(--font-inter)] text-[clamp(2.6rem,12vw,4.6rem)] font-bold uppercase leading-[0.98] tracking-[-0.04em] text-[var(--ht-primary)]">
             {text}
           </h2>
-          <div className="relative mt-8 aspect-[4/3] overflow-hidden rounded-[32px]">
-            <Image src="/site/arcade.jpg" alt="Station colonnade with a high-speed train" fill sizes="100vw" className="object-cover" />
+          <div data-reveal="clip" className="relative mt-8 aspect-[4/3] overflow-hidden rounded-[32px]">
+            <Image src="/site/arcade.webp" alt="Station colonnade with a high-speed train" fill sizes="100vw" className="object-cover" />
           </div>
           <div className="relative mt-5 aspect-[2.5/1] overflow-hidden rounded-[24px]">
-            <Image src="/site/sunset.jpg" alt="A high-speed train at sunset" fill sizes="100vw" className="object-cover" />
+            <Image src="/site/sunset.webp" alt="A high-speed train at sunset" fill sizes="100vw" className="object-cover" />
           </div>
           <div className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-600">
             Makkah — Jeddah — KAEC — Madinah
@@ -596,14 +664,14 @@ export function FaqDesignSection() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="relative isolate overflow-hidden bg-white py-20 lg:py-28">
-      <Image src="/site/comfort.png" alt="" fill sizes="100vw" className="-z-20 object-cover opacity-[0.08] blur-sm" />
+      <Image src="/site/comfort.webp" alt="" fill sizes="100vw" className="-z-20 object-cover opacity-[0.08] blur-sm" />
       <div className="mx-auto max-w-[1000px] px-5 sm:px-8">
         <Heading eyebrow="Help center" center>
           Frequently asked
           <br />
           <em>questions</em>
         </Heading>
-        <div className="mt-12 rounded-[49px] bg-white/[0.41] px-6 py-4 shadow-[0_20px_60px_-24px_rgba(6,35,56,0.25)] backdrop-blur-[6.5px] sm:px-12">
+        <div data-reveal className="mt-12 rounded-[49px] bg-white/[0.41] px-6 py-4 shadow-[0_20px_60px_-24px_rgba(6,35,56,0.25)] backdrop-blur-[6.5px] sm:px-12">
           {FAQS.map((f, i) => (
             <div key={f.q} className="border-b border-slate-200 last:border-b-0">
               <button
@@ -628,10 +696,10 @@ export function FaqDesignSection() {
 
 export function CtaBand() {
   return (
-    <section className="relative isolate overflow-hidden py-28 text-center lg:py-40">
-      <Image src="/site/departures.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
+    <section data-scrub className="relative isolate overflow-hidden py-28 text-center lg:py-40">
+      <Image src="/site/departures.webp" alt="" fill sizes="100vw" className="ht-zoom -z-20 object-cover" />
       <div className="absolute inset-0 -z-10 bg-black/60" />
-      <div className={wrap}>
+      <div data-reveal className={wrap}>
         <div className="ht-eyebrow text-[#f0dcc0]/80">Makkah to Madinah</div>
         <h2 className="ht-display ht-em-white mt-6 text-[clamp(2.4rem,6.4vw,5.6rem)] font-medium text-[#fbf7f1]">
           Your journey
