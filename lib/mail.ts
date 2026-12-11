@@ -35,6 +35,9 @@ export interface MailSettings {
   port: number;
   user: string;
   password: string;
+  /** Address the mail is sent from and replies go to (MAIL_FROM_<SITE>); defaults to the login. A
+   * transactional provider (Brevo, Resend, SES...) logs in with an API user that is not an address. */
+  from: string;
   bcc: string;
 }
 
@@ -47,7 +50,8 @@ export function mailSettings(site: Site): MailSettings | null {
   const password = get("MAIL_PASSWORD", legacy);
   const host = get("MAIL_HOST", true);
   if (!user || !password || !host) return null;
-  return { host, port: Number(get("MAIL_PORT", true) || 465), user, password, bcc: get("MAIL_BCC", legacy) || SITE_MAIL[site].address };
+  const from = get("MAIL_FROM", legacy) || user;
+  return { host, port: Number(get("MAIL_PORT", true) || 465), user, password, from, bcc: get("MAIL_BCC", legacy) || SITE_MAIL[site].address };
 }
 
 export const mailConfigured = (site: Site): boolean => mailSettings(site) !== null;
@@ -145,7 +149,7 @@ export async function sendTripEmail(tripRef: string, kind: EmailKind, opts: { fo
   if (!opts.force && !claimed) return false;
   try {
     const reference = rows[0].trip_group ?? rows[0].reference;
-    const mail = renderEmail(kind, tripData(rows, reference), settings.user);
+    const mail = renderEmail(kind, tripData(rows, reference), settings.from);
     const attachments =
       kind === "ticket"
         ? rows.flatMap((r) => {
@@ -154,10 +158,10 @@ export async function sendTripEmail(tripRef: string, kind: EmailKind, opts: { fo
           })
         : [];
     await transport(rows[0].site, settings).sendMail({
-      from: { name: process.env.MAIL_FROM_NAME || sender.name, address: settings.user },
+      from: { name: process.env.MAIL_FROM_NAME || sender.name, address: settings.from },
       to,
       bcc: settings.bcc,
-      replyTo: settings.user,
+      replyTo: settings.from,
       subject: mail.subject,
       html: mail.html,
       text: mail.text,
@@ -201,10 +205,10 @@ export async function sendDraftReminder(id: string): Promise<boolean> {
     const dir = ar ? "rtl" : "ltr";
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
     await transport(d.site, settings).sendMail({
-      from: { name: process.env.MAIL_FROM_NAME || name, address: settings.user },
+      from: { name: process.env.MAIL_FROM_NAME || name, address: settings.from },
       to: d.email,
       bcc: settings.bcc,
-      replyTo: settings.user,
+      replyTo: settings.from,
       subject,
       text: `${hello}\n\n${body}\n\n${button}: ${link}\n\n${name}`,
       html: `<div dir="${dir}" style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#222;line-height:1.55"><p>${esc(hello)}</p><p>${esc(body)}</p><p style="margin:28px 0"><a href="${esc(link)}" style="background:${accent};color:#fff;text-decoration:none;padding:13px 32px;border-radius:10px;font-weight:700">${button}</a></p><p style="color:#777;font-size:13px">${esc(name)}</p></div>`,
@@ -350,7 +354,7 @@ export async function sendTeamAlert(tripRef: string, kind: "received" | "paid"):
       .map((l) => (l === "" ? "<br>" : `<div style="white-space:pre${/^[A-Z ()a-z]+$/.test(l.trim()) && l === l.toUpperCase() ? ";font-weight:700;margin-top:6px" : ""}">${escape(l)}</div>`))
       .join("")}<p><a href="${link}" style="background:#8c6d2f;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;display:inline-block">Open in the admin</a></p></div>`;
     await transport(site, settings).sendMail({
-      from: { name: process.env.MAIL_FROM_NAME || SITE_MAIL[site].name, address: settings.user },
+      from: { name: process.env.MAIL_FROM_NAME || SITE_MAIL[site].name, address: settings.from },
       to,
       subject: `${kind === "paid" ? "New paid booking" : "New booking"} (${customer})`,
       text,
