@@ -3,24 +3,24 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
-  --hhr-green: #006c35;
-  --hhr-green-dark: #00562a;
-  --hhr-green-light: #059669;
+  --hhr-green: var(--ht-primary);
+  --hhr-green-dark: var(--ht-primary-hover);
+  --hhr-green-light: var(--ht-primary-hover);
   --hhr-mint: #34d399;
-  --hhr-topbar: #04160d;
-  --hhr-dark: #061f13;
+  --hhr-topbar: var(--ht-dark);
+  --hhr-dark: var(--ht-dark);
   --hhr-gray: #64748b;
-  --hhr-gradient: linear-gradient(90deg, #006c35 0%, #059669 50%, #34d399 100%);
+  --hhr-gradient: linear-gradient(90deg, var(--ht-primary) 0%, var(--ht-primary-hover) 100%);
   /* Gold/khaki: chrome and primary-action accent (top bar, CTA buttons) — see globals.css's
      companion .bg-hhr-gold-gradient/.text-hhr-gold-gradient utilities below. Green above stays the
      brand/identity color (logo, links, status). Keep both families in sync by hand; this project has
      no design-token build step. */
-  --hhr-gold: #b8923e;
-  --hhr-gold-dark: #8c6d2f;
-  --hhr-gold-light: #d4b571;
+  --hhr-gold: var(--ht-gold);
+  --hhr-gold-dark: var(--ht-gold-hover);
+  --hhr-gold-light: var(--ht-gold-soft);
   --hhr-khaki: #a69062;
-  --hhr-cream: #fbf7ee;
-  --hhr-gold-gradient: linear-gradient(90deg, #8c6d2f 0%, #b8923e 50%, #8c6d2f 100%);
+  --hhr-cream: var(--ht-cream);
+  --hhr-gold-gradient: linear-gradient(90deg, var(--ht-primary) 0%, var(--ht-primary-hover) 50%, var(--ht-primary) 100%);
 }
 
 body {
@@ -31,21 +31,21 @@ body {
 }
 
 .bg-hhr-gradient {
-  background: linear-gradient(90deg, #006c35 0%, #059669 50%, #34d399 100%);
+  background: linear-gradient(90deg, var(--ht-primary) 0%, var(--ht-primary-hover) 100%);
 }
 
 .text-hhr-gradient {
-  background: linear-gradient(90deg, #006c35 0%, #059669 50%, #34d399 100%);
+  background: linear-gradient(90deg, var(--ht-primary) 0%, var(--ht-primary-hover) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .bg-hhr-gold-gradient {
-  background: linear-gradient(90deg, #8c6d2f 0%, #b8923e 50%, #8c6d2f 100%);
+  background: linear-gradient(90deg, var(--ht-primary) 0%, var(--ht-primary-hover) 50%, var(--ht-primary) 100%);
 }
 
 .text-hhr-gold-gradient {
-  background: linear-gradient(90deg, #8c6d2f 0%, #b8923e 50%, #8c6d2f 100%);
+  background: linear-gradient(90deg, var(--ht-gold-hover) 0%, var(--ht-gold) 50%, var(--ht-gold-hover) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -241,3 +241,20 @@ section[id] {
 .ht-slide-0 { --dir: -1; }
 .ht-slide-1 { --dir: 1; }
 .ht-slide-2 { --dir: -1; }
+
+/* Info pages (About, Guidelines, Travel Tips) used Tailwind's emerald as decoration. Inside .ht-tint
+   that palette follows the site theme instead (navy or green). Booking/payment pages keep real
+   emerald, where green means "success". */
+.ht-tint {
+  --color-emerald-50: color-mix(in srgb, var(--ht-primary) 5%, white);
+  --color-emerald-100: color-mix(in srgb, var(--ht-primary) 10%, white);
+  --color-emerald-200: color-mix(in srgb, var(--ht-primary) 20%, white);
+  --color-emerald-300: color-mix(in srgb, var(--ht-primary) 35%, white);
+  --color-emerald-400: color-mix(in srgb, var(--ht-primary) 55%, white);
+  --color-emerald-500: color-mix(in srgb, var(--ht-primary) 75%, white);
+  --color-emerald-600: var(--ht-primary-hover);
+  --color-emerald-700: var(--ht-primary);
+  --color-emerald-800: var(--ht-primary);
+  --color-emerald-900: var(--ht-dark);
+  --color-emerald-950: var(--ht-dark);
+}

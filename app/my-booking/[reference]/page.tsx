@@ -47,7 +47,7 @@ export default async function MyBookingDetail({
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
         <Link
           href={`/my-booking?lang=${lang}`}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-[#006c35] transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-[var(--ht-primary)] transition-colors"
         >
           <span>{lang === "ar" ? "→" : "←"}</span>
           <span>{t("Look up another booking", "البحث عن حجز آخر")}</span>
@@ -60,14 +60,14 @@ export default async function MyBookingDetail({
           </div>
 
           {sibling && (
-            <div className="rounded-xl border border-[#006c35]/30 bg-emerald-50/60 px-4 py-3 text-sm text-gray-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-xl border border-[var(--ht-primary)]/30 bg-emerald-50/60 px-4 py-3 text-sm text-gray-800 flex flex-wrap items-center justify-between gap-2">
               <span>
                 {t("This is part of a round trip.", "هذا جزء من رحلة ذهاب وعودة.")}{" "}
                 {t("The other leg is", "المرحلة الأخرى")} <span className="font-mono font-bold">{sibling.reference}</span>.
               </span>
               <Link
                 href={`/my-booking/${sibling.reference}?${emailQuery}`}
-                className="px-3 py-1.5 rounded-lg bg-[#006c35] text-white text-xs font-bold hover:bg-[#059669] transition-colors shrink-0"
+                className="px-3 py-1.5 rounded-lg bg-[var(--ht-primary)] text-white text-xs font-bold hover:bg-[var(--ht-primary-hover)] transition-colors shrink-0"
               >
                 {t("View it →", "عرضها ←")}
               </Link>

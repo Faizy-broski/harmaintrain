@@ -45,7 +45,7 @@ export default function HeroBanner({
   }, []);
 
   return (
-    <div className="relative w-full overflow-hidden bg-[#fbf7ee]">
+    <div className="relative w-full overflow-hidden bg-[var(--ht-cream)]">
       <div className="relative w-full min-h-[320px] sm:min-h-[440px] lg:min-h-[560px]">
         <AnimatePresence mode="sync">
           {SLIDES.map(
@@ -74,7 +74,7 @@ export default function HeroBanner({
               key={slide.id}
               onClick={() => setCurrent(i)}
               className={`h-1.5 rounded-full transition-all duration-300 ${
-                current === i ? "w-6 bg-[#b8923e]" : "w-1.5 bg-white/70 hover:bg-white"
+                current === i ? "w-6 bg-[var(--ht-gold)]" : "w-1.5 bg-white/70 hover:bg-white"
               }`}
               aria-label={`Go to slide ${i + 1}`}
             />

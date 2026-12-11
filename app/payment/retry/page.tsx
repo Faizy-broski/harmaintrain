@@ -45,7 +45,7 @@ export default async function PaymentRetry({
 
           <div className="pt-2">
             <div className="text-xs text-gray-500">{t("Your reference", "رقم طلبك")}</div>
-            <div className="font-mono text-2xl font-bold text-[#006c35]" dir="ltr">
+            <div className="font-mono text-2xl font-bold text-[var(--ht-primary)]" dir="ltr">
               {primaryReference}
             </div>
           </div>

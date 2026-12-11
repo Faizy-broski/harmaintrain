@@ -87,14 +87,14 @@ export default function GuidelinesPage() {
   ];
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#8c6d2f]/20 selection:text-[#8c6d2f]">
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="ht-tint min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[var(--ht-primary)]/20 selection:text-[var(--ht-primary)]">
       <Navbar lang={lang} onToggleLang={handleToggleLang} />
 
       <main className="flex-1">
         {/* HERO BANNER LIGHT MODE */}
-        <section className="relative py-24 sm:py-28 overflow-hidden bg-[#1a140a]">
+        <section className="relative py-24 sm:py-28 overflow-hidden bg-[var(--ht-dark)]">
           <Image src="/images/hhr-station-concourse.jpg" alt="" fill priority className="object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[#1a140a]/90" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[var(--ht-dark)]/90" />
           <div className="absolute inset-x-0 bottom-0 h-1.5 bg-hhr-gold-gradient" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
@@ -112,11 +112,11 @@ export default function GuidelinesPage() {
               <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-lg">
                 {lang === "en" ? (
                   <>
-                    Passenger Guidelines & <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">Policies</span>
+                    Passenger Guidelines & <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--ht-gold-soft)] via-[#f3e2b3] to-[var(--ht-gold-soft)]">Policies</span>
                   </>
                 ) : (
                   <>
-                    دليل وأنظمة ركاب <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">قطار الحرمين</span>
+                    دليل وأنظمة ركاب <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--ht-gold-soft)] via-[#f3e2b3] to-[var(--ht-gold-soft)]">قطار الحرمين</span>
                   </>
                 )}
               </h1>
@@ -139,11 +139,11 @@ export default function GuidelinesPage() {
                     onClick={() => setActiveCategory(cat.id as any)}
                     className={`cut-btn px-5 py-3 font-bold text-xs sm:text-sm transition-all duration-200 border flex items-center gap-2 ${
                       isActive
-                        ? "bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] border-[#b8923e] text-white shadow-lg scale-105"
-                        : "bg-white border-[#f3e9d2] text-slate-700 hover:border-[#d4b571] hover:bg-[#fbf7ee]/50 shadow-sm"
+                        ? "bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] border-[var(--ht-gold)] text-white shadow-lg scale-105"
+                        : "bg-white border-[#f3e9d2] text-slate-700 hover:border-[var(--ht-gold-soft)] hover:bg-[var(--ht-cream)]/50 shadow-sm"
                     }`}
                   >
-                    <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[#8c6d2f]"}`} />
+                    <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[var(--ht-primary)]"}`} />
                     <span>{lang === "en" ? cat.labelEn : cat.labelAr}</span>
                   </button>
                 );
@@ -181,11 +181,11 @@ export default function GuidelinesPage() {
                       viewport={{ once: true }}
                       transition={{ delay: i * 0.1 }}
                       whileHover={{ y: -6 }}
-                      className="cut-box-lg bg-white p-6 border border-[#f3e9d2] shadow-xl hover:shadow-2xl hover:border-[#c9a55a] transition-all flex flex-col justify-between relative overflow-hidden group"
+                      className="cut-box-lg bg-white p-6 border border-[#f3e9d2] shadow-xl hover:shadow-2xl hover:border-[var(--ht-gold-soft)] transition-all flex flex-col justify-between relative overflow-hidden group"
                     >
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
                       <div>
-                        <div className="w-10 h-10 cut-box bg-[#fbf7ee] text-[#8c6d2f] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-[#e6d3a8]">
+                        <div className="w-10 h-10 cut-box bg-[var(--ht-cream)] text-[var(--ht-primary)] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-[#e6d3a8]">
                           <FileText className="w-5 h-5" />
                         </div>
                         <h3 className="text-base font-bold text-slate-900">{lang === "en" ? doc.titleEn : doc.titleAr}</h3>
@@ -193,7 +193,7 @@ export default function GuidelinesPage() {
                           {lang === "en" ? doc.descEn : doc.descAr}
                         </p>
                       </div>
-                      <div className="mt-6 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-xs text-[#8c6d2f] font-bold">
+                      <div className="mt-6 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-xs text-[var(--ht-primary)] font-bold">
                         <CheckCircle2 className="w-4 h-4" />
                         <span>{lang === "en" ? "Mandatory Document" : "إلزامي للركوب"}</span>
                       </div>
@@ -213,8 +213,8 @@ export default function GuidelinesPage() {
               >
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                   <div className="lg:col-span-6 p-8 cut-box-lg bg-white border border-[#f3e9d2] shadow-xl space-y-6 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
-                    <div className="inline-flex items-center gap-2 px-3 py-1 cut-badge bg-[#fbf7ee] text-[#8c6d2f] text-xs font-bold border border-[#e6d3a8]">
+                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
+                    <div className="inline-flex items-center gap-2 px-3 py-1 cut-badge bg-[var(--ht-cream)] text-[var(--ht-primary)] text-xs font-bold border border-[#e6d3a8]">
                       <Scale className="w-4 h-4" />
                       <span>{lang === "en" ? "Dimensions & Weight Specs" : "أبعاد وأوزان الأمتعة"}</span>
                     </div>
@@ -229,7 +229,7 @@ export default function GuidelinesPage() {
                           <div className="font-bold text-slate-900">{lang === "en" ? "Business Class Checked Bag" : "درجة الأعمال — حقيبة رئيسية"}</div>
                           <div className="text-xs text-slate-500 font-medium">{lang === "en" ? "Max dimensions 65 x 55 x 35 cm" : "الأبعاد القصوى 65 × 55 × 35 سم"}</div>
                         </div>
-                        <div className="text-xl font-black text-[#8c6d2f]">32 KG</div>
+                        <div className="text-xl font-black text-[var(--ht-primary)]">32 KG</div>
                       </div>
 
                       <div className="p-4 cut-box bg-slate-50 border border-[#f3e9d2] flex items-center justify-between">
@@ -237,7 +237,7 @@ export default function GuidelinesPage() {
                           <div className="font-bold text-slate-900">{lang === "en" ? "Economy Class Checked Bag" : "الدرجة الاقتصادية — حقيبة رئيسية"}</div>
                           <div className="text-xs text-slate-500 font-medium">{lang === "en" ? "Max dimensions 65 x 55 x 35 cm" : "الأبعاد القصوى 65 × 55 × 35 سم"}</div>
                         </div>
-                        <div className="text-xl font-black text-[#8c6d2f]">25 KG</div>
+                        <div className="text-xl font-black text-[var(--ht-primary)]">25 KG</div>
                       </div>
 
                       <div className="p-4 cut-box bg-slate-50 border border-[#f3e9d2] flex items-center justify-between">
@@ -245,7 +245,7 @@ export default function GuidelinesPage() {
                           <div className="font-bold text-slate-900">{lang === "en" ? "Hand Cabin Bag / Backpack" : "حقيبة اليد الصغيرة / كابينة"}</div>
                           <div className="text-xs text-slate-500 font-medium">{lang === "en" ? "Must fit under seat or overhead rack" : "توضع أسفل المقعد أو في الرف العلوي"}</div>
                         </div>
-                        <div className="text-xl font-black text-[#8c6d2f]">7 KG</div>
+                        <div className="text-xl font-black text-[var(--ht-primary)]">7 KG</div>
                       </div>
                     </div>
                   </div>
@@ -266,7 +266,7 @@ export default function GuidelinesPage() {
                       ))}
                     </div>
 
-                    <div className="p-4 cut-box bg-[#fbf7ee] border border-[#e6d3a8] text-xs text-[#3d2f16] leading-relaxed font-semibold">
+                    <div className="p-4 cut-box bg-[var(--ht-cream)] border border-[#e6d3a8] text-xs text-[var(--ht-dark)] leading-relaxed font-semibold">
                       <strong>{lang === "en" ? "Zamzam Water Policy:" : "تعليمات ماء زمزم:"}</strong>{" "}
                       {lang === "en"
                         ? "1 official sealed 5-liter Zamzam bottle permitted per pilgrim passenger with valid Umrah visa."
@@ -294,15 +294,15 @@ export default function GuidelinesPage() {
                 <div className="space-y-6">
                   {timelineSteps.map((step, idx) => (
                     <div key={idx} className="p-6 cut-box-lg bg-white border border-[#f3e9d2] shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative overflow-hidden">
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
                       <div className="space-y-1">
-                        <span className="px-3 py-1 cut-badge bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] text-white text-xs font-extrabold shadow">
+                        <span className="px-3 py-1 cut-badge bg-gradient-to-r from-[var(--ht-primary)] to-[var(--ht-gold)] text-white text-xs font-extrabold shadow">
                           {lang === "en" ? step.timeEn : step.timeAr}
                         </span>
                         <h3 className="text-lg font-bold text-slate-900 mt-2">{lang === "en" ? step.titleEn : step.titleAr}</h3>
                         <p className="text-xs text-slate-600 leading-relaxed font-medium">{lang === "en" ? step.descEn : step.descAr}</p>
                       </div>
-                      <Clock className="w-8 h-8 text-[#8c6d2f] shrink-0 opacity-80" />
+                      <Clock className="w-8 h-8 text-[var(--ht-primary)] shrink-0 opacity-80" />
                     </div>
                   ))}
                 </div>
@@ -344,8 +344,8 @@ export default function GuidelinesPage() {
                   },
                 ].map((c, i) => (
                   <div key={i} className="p-6 cut-box-lg bg-white border border-[#f3e9d2] shadow-lg space-y-2 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
-                    <div className="flex items-center gap-2 text-[#8c6d2f]">
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
+                    <div className="flex items-center gap-2 text-[var(--ht-primary)]">
                       <ShieldCheck className="w-5 h-5" />
                       <h3 className="text-base font-bold text-slate-900">{lang === "en" ? c.titleEn : c.titleAr}</h3>
                     </div>

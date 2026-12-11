@@ -52,7 +52,7 @@ export default async function MyBookingLookup({
                 required
                 placeholder="REQ-XXXXXX"
                 maxLength={20}
-                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#006c35] focus:border-[#006c35]"
+                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[var(--ht-primary)] focus:border-[var(--ht-primary)]"
                 style={{ direction: "ltr" }}
                 autoCapitalize="characters"
               />
@@ -64,11 +64,11 @@ export default async function MyBookingLookup({
                 type="email"
                 required
                 maxLength={120}
-                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#006c35] focus:border-[#006c35]"
+                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ht-primary)] focus:border-[var(--ht-primary)]"
                 style={{ direction: "ltr" }}
               />
             </label>
-            <button className="w-full py-3 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 text-white font-bold rounded-xl text-sm shadow-sm transition-opacity">
+            <button className="w-full py-3 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] hover:opacity-95 text-white font-bold rounded-xl text-sm shadow-sm transition-opacity">
               {t("Find my booking", "ابحث عن حجزي")}
             </button>
           </form>

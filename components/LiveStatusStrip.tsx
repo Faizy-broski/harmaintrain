@@ -14,7 +14,7 @@ export default function LiveStatusStrip({ lang }: LiveStatusStripProps) {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 divide-y md:divide-y-0 md:divide-x divide-gray-100 text-xs">
           {/* Network Status */}
           <div className="flex items-center gap-3 py-1">
-            <div className="w-8 h-8 rounded-full bg-[#b8923e]/10 flex items-center justify-center text-[#8c6d2f] flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--ht-gold)]/10 flex items-center justify-center text-[var(--ht-primary)] flex-shrink-0">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
@@ -29,7 +29,7 @@ export default function LiveStatusStrip({ lang }: LiveStatusStripProps) {
 
           {/* Speed */}
           <div className="flex items-center gap-3 py-1 md:pl-4">
-            <div className="w-8 h-8 rounded-full bg-[#b8923e]/10 flex items-center justify-center text-[#8c6d2f] flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--ht-gold)]/10 flex items-center justify-center text-[var(--ht-primary)] flex-shrink-0">
               <Zap className="w-4 h-4" />
             </div>
             <div>
@@ -44,7 +44,7 @@ export default function LiveStatusStrip({ lang }: LiveStatusStripProps) {
 
           {/* Luggage Offer */}
           <div className="flex items-center gap-3 py-1 md:pl-4">
-            <div className="w-8 h-8 rounded-full bg-[#b8923e]/10 flex items-center justify-center text-[#8c6d2f] flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--ht-gold)]/10 flex items-center justify-center text-[var(--ht-primary)] flex-shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -59,7 +59,7 @@ export default function LiveStatusStrip({ lang }: LiveStatusStripProps) {
 
           {/* Airport Link */}
           <div className="flex items-center gap-3 py-1 md:pl-4">
-            <div className="w-8 h-8 rounded-full bg-[#b8923e]/10 flex items-center justify-center text-[#8c6d2f] flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--ht-gold)]/10 flex items-center justify-center text-[var(--ht-primary)] flex-shrink-0">
               <Clock className="w-4 h-4" />
             </div>
             <div>

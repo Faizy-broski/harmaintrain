@@ -156,7 +156,7 @@ const NATIONALITIES = [
 ];
 
 const INPUT =
-  "w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm bg-white hover:border-gray-400 transition-colors focus:outline-none focus:border-[#006c35] focus:ring-1 focus:ring-[#006c35] aria-[invalid=true]:border-red-500";
+  "w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm bg-white hover:border-gray-400 transition-colors focus:outline-none focus:border-[var(--ht-primary)] focus:ring-1 focus:ring-[var(--ht-primary)] aria-[invalid=true]:border-red-500";
 
 function blankTraveler(kind: Kind): TravelerForm {
   return {
@@ -435,7 +435,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
             {result.tripGroup ? t("Your round-trip reference", "رقم مرجع رحلتك") : t("Your reference", "رقم مرجعك")}
           </div>
           <div className="inline-flex items-center gap-2 mt-1">
-            <span className="font-mono text-2xl font-bold text-[#006c35]" dir="ltr">{primaryReference}</span>
+            <span className="font-mono text-2xl font-bold text-[var(--ht-primary)]" dir="ltr">{primaryReference}</span>
             <button
               type="button"
               onClick={copyReference}
@@ -463,7 +463,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
 
         {!checkoutError ? (
           <div className="flex flex-col items-center gap-2">
-            <Loader2 className="w-6 h-6 text-[#006c35] animate-spin" />
+            <Loader2 className="w-6 h-6 text-[var(--ht-primary)] animate-spin" />
             <p className="text-sm text-gray-600">{t("Taking you to secure payment…", "جارٍ تحويلك إلى صفحة الدفع الآمنة…")}</p>
           </div>
         ) : (
@@ -484,7 +484,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
                 type="button"
                 onClick={() => startCheckout(primaryReference)}
                 disabled={checkoutStarting}
-                className="px-8 py-2.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 disabled:opacity-50 text-white font-bold rounded-lg shadow-sm transition-all text-sm"
+                className="px-8 py-2.5 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] hover:opacity-95 disabled:opacity-50 text-white font-bold rounded-lg shadow-sm transition-all text-sm"
               >
                 {checkoutStarting ? t("Starting…", "جارٍ البدء…") : t("Try payment again", "إعادة محاولة الدفع")}
               </button>
@@ -507,7 +507,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
   const label = (text: string, required = false) => (
     <span className="block text-xs font-semibold text-gray-600 mb-1">
       {text}
-      {required && <span className="text-[#006c35]"> *</span>}
+      {required && <span className="text-[var(--ht-primary)]"> *</span>}
     </span>
   );
 
@@ -516,8 +516,8 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
   const clsLabel = (c: TravelClass) => (c === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية"));
 
   const sectionHeader = (n: number, title: string, extra?: React.ReactNode) => (
-    <div className="flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-[#fbf7ee] to-white">
-      <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#8c6d2f] to-[#b8923e] text-white text-sm font-extrabold flex items-center justify-center shrink-0 shadow-sm">
+    <div className="flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-[var(--ht-cream)] to-white">
+      <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--ht-primary)] to-[var(--ht-gold)] text-white text-sm font-extrabold flex items-center justify-center shrink-0 shadow-sm">
         {n}
       </span>
       <h3 className="text-base font-extrabold text-gray-900">{title}</h3>
@@ -529,7 +529,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
     <button
       type="submit"
       disabled={submitting}
-      className={`px-8 py-3 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:opacity-95 disabled:opacity-60 text-white font-bold rounded-xl shadow-md shadow-[#8c6d2f]/25 text-sm items-center justify-center gap-2 transition-all ${extra}`}
+      className={`px-8 py-3 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] hover:opacity-95 disabled:opacity-60 text-white font-bold rounded-xl shadow-md shadow-[var(--ht-primary)]/25 text-sm items-center justify-center gap-2 transition-all ${extra}`}
     >
       {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
       {t("Submit request", "إرسال الطلب")}
@@ -545,7 +545,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
         {/* Trip summary — first on mobile, sticky right-hand column on desktop */}
         <aside className="lg:order-2 lg:sticky lg:top-28">
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] px-5 py-3 text-white text-sm font-extrabold">
+            <div className="bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] px-5 py-3 text-white text-sm font-extrabold">
               {t("Trip summary", "ملخص الرحلة")}
             </div>
             <div className="p-5 space-y-4">
@@ -560,7 +560,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
                   <div className="text-sm font-bold text-gray-900 mt-0.5">
                     {shortName(leg.from, lang)} ➔ {shortName(leg.to, lang)}
                   </div>
-                  <div className="mt-2 rounded-xl bg-[#fbf7ee] border border-[#b8923e]/25 px-3 py-2 text-xs text-gray-700 space-y-0.5">
+                  <div className="mt-2 rounded-xl bg-[var(--ht-cream)] border border-[var(--ht-gold)]/25 px-3 py-2 text-xs text-gray-700 space-y-0.5">
                     <div className="flex justify-between gap-2" dir="ltr">
                       <span className="font-bold">{leg.departTime} → {leg.arriveTime}</span>
                       <span>{t("Train", "قطار")} {leg.trainNumber}</span>
@@ -578,14 +578,14 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
                   {seatCount} {t("seat(s)", "مقعد")}
                 </span>
                 <span className="text-right">
-                  <span className="block text-[11px] uppercase tracking-wider font-bold text-[#8c6d2f]">
+                  <span className="block text-[11px] uppercase tracking-wider font-bold text-[var(--ht-primary)]">
                     {t("Estimated total", "الإجمالي التقديري")}
                   </span>
                   <bdi className="text-xl font-extrabold text-gray-900">SAR {total.toFixed(2)}</bdi>
                 </span>
               </div>
               {hasDiscount && (
-                <p className="text-[11px] text-[#8c6d2f]">
+                <p className="text-[11px] text-[var(--ht-primary)]">
                   {t("Child/infant/PRM discounts included.", "شاملاً خصومات الأطفال/الرضع/ذوي الإعاقة.")}
                 </p>
               )}
@@ -612,7 +612,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
                 {sectionHeader(
                   i + 1,
                   `${t("Traveler", "المسافر")} ${i + 1}`,
-                  <span className="ms-auto rounded-full bg-[#fbf7ee] border border-[#b8923e]/30 px-3 py-1 text-[11px] font-bold text-[#8c6d2f]">
+                  <span className="ms-auto rounded-full bg-[var(--ht-cream)] border border-[var(--ht-gold)]/30 px-3 py-1 text-[11px] font-bold text-[var(--ht-primary)]">
                     {kindLabel(tr.kind)}
                   </span>
                 )}
@@ -703,8 +703,8 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
                       an adult's PRM need), so it isn't offered here for adults either — nothing we can't
                       actually deliver on HHR's side. */}
                   {tr.kind === "child" && (
-                    <label className="flex items-start gap-2 text-sm text-gray-700 bg-[#fbf7ee] border border-[#b8923e]/25 rounded-xl px-3 py-2.5">
-                      <input type="checkbox" checked={tr.prm} className="w-4 h-4 mt-0.5 accent-[#006c35]"
+                    <label className="flex items-start gap-2 text-sm text-gray-700 bg-[var(--ht-cream)] border border-[var(--ht-gold)]/25 rounded-xl px-3 py-2.5">
+                      <input type="checkbox" checked={tr.prm} className="w-4 h-4 mt-0.5 accent-[var(--ht-primary)]"
                         onChange={(e) => setTraveler(i, { prm: e.target.checked })} />
                       <span>
                         {t("Needs a PRM (wheelchair / reduced mobility) space", "يحتاج مقعد ذوي الإعاقة وقليلي الحركة (PRM)")}
@@ -787,7 +787,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
             <div className="p-5 sm:p-6 space-y-4">
               <div>
                 <label className="flex items-start gap-3 text-sm text-gray-700">
-                  <input type="checkbox" checked={accepted} className="w-4 h-4 mt-0.5 accent-[#006c35]" {...field("acceptedTerms")}
+                  <input type="checkbox" checked={accepted} className="w-4 h-4 mt-0.5 accent-[var(--ht-primary)]" {...field("acceptedTerms")}
                     onChange={(e) => { setAccepted(e.target.checked); clearErrors("acceptedTerms"); }} />
                   <span>
                     {t(
@@ -828,7 +828,7 @@ export default function BookingRequestForm({ legs: legsProp, adults, childCount,
 
               <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
                 <button type="button" onClick={() => onBack(false)}
-                  className="px-6 py-3 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:border-[#b8923e] hover:text-[#8c6d2f]">
+                  className="px-6 py-3 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:border-[var(--ht-gold)] hover:text-[var(--ht-primary)]">
                   {t("Back", "رجوع")}
                 </button>
                 {submitButton("flex w-full sm:w-auto")}

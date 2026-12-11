@@ -121,14 +121,14 @@ export default function AboutPage() {
   ];
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#006c35]/20 selection:text-[#006c35]">
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="ht-tint min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[var(--ht-primary)]/20 selection:text-[var(--ht-primary)]">
       <Navbar lang={lang} onToggleLang={handleToggleLang} />
 
       <main className="flex-1">
         {/* HERO SECTION WITH LIGHT EMERALD GRADIENT */}
         <section className="relative py-24 bg-gradient-to-b from-emerald-50/80 via-white to-slate-50 overflow-hidden border-b border-emerald-100">
-          <div className="absolute top-0 right-1/3 w-[500px] h-[500px] bg-[#006c35]/10 rounded-full blur-[140px] pointer-events-none" />
-          <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-[#059669]/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute top-0 right-1/3 w-[500px] h-[500px] bg-[var(--ht-primary)]/10 rounded-full blur-[140px] pointer-events-none" />
+          <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-[var(--ht-primary-hover)]/10 rounded-full blur-[120px] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             <motion.div
@@ -137,19 +137,19 @@ export default function AboutPage() {
               transition={{ duration: 0.8 }}
               className="max-w-3xl mx-auto space-y-5"
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200 text-[#006c35] text-xs font-bold uppercase tracking-widest cut-badge shadow-sm">
-                <Globe className="w-3.5 h-3.5 text-[#006c35]" />
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200 text-[var(--ht-primary)] text-xs font-bold uppercase tracking-widest cut-badge shadow-sm">
+                <Globe className="w-3.5 h-3.5 text-[var(--ht-primary)]" />
                 <span>{lang === "en" ? "Saudi Vision 2030 Flagship Rail Project" : "مشروع النقل الرائد ضمن رؤية 2030"}</span>
               </div>
 
               <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-slate-900 leading-tight">
                 {lang === "en" ? (
                   <>
-                    Engineering the <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35]">300 km/h Oasis Line</span>
+                    Engineering the <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)]">300 km/h Oasis Line</span>
                   </>
                 ) : (
                   <>
-                    هندسة مسار الحرمين السريع <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#006c35] via-[#059669] to-[#006c35]">بسرعة 300 كم/س</span>
+                    هندسة مسار الحرمين السريع <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)]">بسرعة 300 كم/س</span>
                   </>
                 )}
               </h1>
@@ -176,13 +176,13 @@ export default function AboutPage() {
                     className="cut-box-lg bg-white p-6 shadow-xl border border-emerald-100 text-left relative overflow-hidden group hover:border-emerald-400 hover:shadow-2xl transition-all"
                   >
                     {/* Top Accent Gradient Bar */}
-                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
                     
-                    <div className="w-12 h-12 cut-box bg-gradient-to-br from-emerald-50 to-emerald-100 text-[#006c35] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-inner">
+                    <div className="w-12 h-12 cut-box bg-gradient-to-br from-emerald-50 to-emerald-100 text-[var(--ht-primary)] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-inner">
                       <Icon className="w-6 h-6" />
                     </div>
                     <div className="text-3xl font-black text-slate-900 tracking-tight">{st.value}</div>
-                    <div className="text-sm font-bold text-[#006c35] mt-1">{st.label}</div>
+                    <div className="text-sm font-bold text-[var(--ht-primary)] mt-1">{st.label}</div>
                     <div className="text-xs text-slate-500 mt-1 font-medium">{st.desc}</div>
                   </motion.div>
                 );
@@ -210,7 +210,7 @@ export default function AboutPage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent" />
                 <div className="absolute bottom-6 left-6 right-6 p-4 cut-box bg-white/95 border border-emerald-200 shadow-xl backdrop-blur-md">
-                  <div className="text-xs text-[#006c35] font-bold uppercase tracking-wider">
+                  <div className="text-xs text-[var(--ht-primary)] font-bold uppercase tracking-wider">
                     {lang === "en" ? "Talgo 350 Bullet Fleet" : "أسطول قطارات تالغو 350"}
                   </div>
                   <div className="text-sm text-slate-800 font-bold mt-0.5">
@@ -226,8 +226,8 @@ export default function AboutPage() {
                 transition={{ duration: 0.7 }}
                 className="lg:col-span-6 space-y-6"
               >
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-wider border border-emerald-200 cut-badge">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#006c35]" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-[var(--ht-primary)] text-xs font-bold uppercase tracking-wider border border-emerald-200 cut-badge">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--ht-primary)]" />
                   <span>{lang === "en" ? "World-Class Safety Standards" : "معايير سلامة عالمية"}</span>
                 </div>
 
@@ -250,7 +250,7 @@ export default function AboutPage() {
                     lang === "en" ? "Advanced ERTMS Level 2 signaling & automatic train protection" : "نظام إشارات متطور من المستوى الثاني للحماية التلقائية",
                   ].map((feat, idx) => (
                     <div key={idx} className="flex items-center gap-3 text-sm text-slate-700 font-semibold">
-                      <CheckCircle2 className="w-5 h-5 text-[#006c35] shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-[var(--ht-primary)] shrink-0" />
                       <span>{feat}</span>
                     </div>
                   ))}
@@ -264,7 +264,7 @@ export default function AboutPage() {
         <section className="py-24 bg-gradient-to-b from-slate-50 to-emerald-50/40 relative border-t border-emerald-100">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-16 space-y-2">
-              <div className="text-xs font-bold uppercase tracking-widest text-[#006c35]">
+              <div className="text-xs font-bold uppercase tracking-widest text-[var(--ht-primary)]">
                 {lang === "en" ? "Journey of Excellence" : "مسيرة التميز والنجاح"}
               </div>
               <h2 className="text-3xl sm:text-4xl font-black text-slate-900">
@@ -283,16 +283,16 @@ export default function AboutPage() {
                   className="relative pl-8 sm:pl-10 group"
                 >
                   {/* Timeline Dot */}
-                  <div className="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-[#006c35] border-2 border-white ring-4 ring-[#006c35]/20 group-hover:scale-125 transition-transform" />
+                  <div className="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-[var(--ht-primary)] border-2 border-white ring-4 ring-[var(--ht-primary)]/20 group-hover:scale-125 transition-transform" />
 
                   {/* Year Tag */}
-                  <span className="hidden sm:block absolute -left-28 top-0 font-mono font-black text-xl text-[#006c35]">
+                  <span className="hidden sm:block absolute -left-28 top-0 font-mono font-black text-xl text-[var(--ht-primary)]">
                     {ms.year}
                   </span>
 
                   <div className="cut-box bg-white p-6 border border-emerald-100 shadow-lg hover:shadow-xl hover:border-emerald-300 transition-all relative overflow-hidden">
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
-                    <span className="sm:hidden inline-block font-mono font-bold text-sm text-[#006c35] mb-1">
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
+                    <span className="sm:hidden inline-block font-mono font-bold text-sm text-[var(--ht-primary)] mb-1">
                       {ms.year}
                     </span>
                     <h3 className="text-lg font-bold text-slate-900">
@@ -312,7 +312,7 @@ export default function AboutPage() {
         <section className="py-24 bg-white border-t border-emerald-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-16 space-y-2">
-              <div className="text-xs font-bold uppercase tracking-widest text-[#006c35]">
+              <div className="text-xs font-bold uppercase tracking-widest text-[var(--ht-primary)]">
                 {lang === "en" ? "5 Landmark Terminals" : "5 محطات عالمية"}
               </div>
               <h2 className="text-3xl sm:text-4xl font-black text-slate-900">
@@ -331,20 +331,20 @@ export default function AboutPage() {
                   whileHover={{ y: -6 }}
                   className="cut-box-lg bg-slate-50 p-6 border border-emerald-100 hover:border-emerald-400 hover:bg-white shadow-md hover:shadow-2xl transition-all flex flex-col justify-between relative overflow-hidden group"
                 >
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399]" />
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="cut-badge text-xs font-extrabold px-3 py-1 bg-gradient-to-r from-[#006c35] to-[#059669] text-white shadow">
+                      <span className="cut-badge text-xs font-extrabold px-3 py-1 bg-gradient-to-r from-[var(--ht-primary)] to-[var(--ht-primary-hover)] text-white shadow">
                         {st.km}
                       </span>
-                      <Building2 className="w-5 h-5 text-[#006c35]" />
+                      <Building2 className="w-5 h-5 text-[var(--ht-primary)]" />
                     </div>
                     <h3 className="text-lg font-bold text-slate-900">{lang === "en" ? st.nameEn : st.nameAr}</h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed font-medium">
                       {lang === "en" ? st.descEn : st.descAr}
                     </p>
                   </div>
-                  <div className="mt-6 pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-[#006c35] font-bold">
+                  <div className="mt-6 pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-[var(--ht-primary)] font-bold">
                     <span>{lang === "en" ? "High-Speed Connected" : "متصل بالقطار السريع"}</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </div>

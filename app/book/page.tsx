@@ -67,7 +67,7 @@ export default async function BookPage({
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8c6d2f] text-white text-sm font-bold hover:bg-[#b8923e] transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--ht-primary)] text-white text-sm font-bold hover:bg-[var(--ht-gold)] transition-colors shadow-sm"
             >
               <span>{lang === "ar" ? "→" : "←"}</span>
               <span>{t("Back to search", "العودة للبحث")}</span>

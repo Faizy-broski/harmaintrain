@@ -67,11 +67,11 @@ export default function AboutSection({ lang }: AboutSectionProps) {
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
-            <Award className="w-3.5 h-3.5 text-[#006c35]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-[var(--ht-primary)] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
+            <Award className="w-3.5 h-3.5 text-[var(--ht-primary)]" />
             <span>{lang === "en" ? "About the Haramain High Speed Railway" : "عن قطار الحرمين السريع"}</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-[#04160d] tracking-tight leading-tight">
+          <h2 className="text-3xl sm:text-5xl font-black text-[var(--ht-dark)] tracking-tight leading-tight">
             {lang === "en"
               ? "A Landmark Leap in Saudi Arabia's High-Speed Transit"
               : "نقلة نوعية حضارية في خدمات النقل بالمملكة العربية السعودية"}
@@ -100,7 +100,7 @@ export default function AboutSection({ lang }: AboutSectionProps) {
               className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-8 text-white">
-              <span className="text-xs font-bold text-[#34d399] uppercase tracking-widest">
+              <span className="text-xs font-bold text-[var(--ht-gold-soft)] uppercase tracking-widest">
                 Electric Bullet Fleet • 300 km/h
               </span>
               <h3 className="text-xl sm:text-2xl font-black mt-1">
@@ -133,8 +133,8 @@ export default function AboutSection({ lang }: AboutSectionProps) {
             {/* Capacity breakdown pills */}
             <div className="grid grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-[#006c35]">
-                  <Crown className="w-4 h-4 text-[#006c35]" />
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--ht-primary)]">
+                  <Crown className="w-4 h-4 text-[var(--ht-primary)]" />
                   <span>{lang === "en" ? "Business Class" : "درجة الأعمال"}</span>
                 </div>
                 <div className="text-xl font-black text-gray-900 mt-1">113 Seats</div>
@@ -166,7 +166,7 @@ export default function AboutSection({ lang }: AboutSectionProps) {
                 transition={{ delay: i * 0.1 }}
                 className="p-6 rounded-2xl bg-gray-50/80 border border-gray-200/80 hover:bg-white hover:shadow-xl transition-all"
               >
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#006c35] flex items-center justify-center mb-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[var(--ht-primary)] flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="text-2xl font-black text-gray-900">{st.number}</div>
@@ -183,18 +183,18 @@ export default function AboutSection({ lang }: AboutSectionProps) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="bg-[#04160d] bg-gradient-to-br from-[#04160d] via-[#061f13] to-[#04160d] rounded-3xl p-8 sm:p-12 text-white shadow-2xl border border-emerald-500/30"
+          className="bg-[var(--ht-dark)] bg-gradient-to-br from-[var(--ht-dark)] via-[var(--ht-dark)] to-[var(--ht-dark)] rounded-3xl p-8 sm:p-12 text-white shadow-2xl border border-emerald-500/30"
         >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-emerald-900/40">
             <div>
-              <span className="text-xs font-extrabold uppercase tracking-widest text-[#34d399]">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-[var(--ht-gold-soft)]">
                 Route Metrics
               </span>
               <h3 className="text-2xl font-extrabold text-white mt-1">
                 {lang === "en" ? "Distance Between Stations (Km)" : "المسافات الفاصلة بين المحطات (كم)"}
               </h3>
             </div>
-            <div className="text-xs text-[#34d399] font-bold bg-emerald-950/80 px-4 py-1.5 rounded-full border border-emerald-500/30 shadow-inner">
+            <div className="text-xs text-[var(--ht-gold-soft)] font-bold bg-emerald-950/80 px-4 py-1.5 rounded-full border border-emerald-500/30 shadow-inner">
               450 km Total Corridor
             </div>
           </div>
@@ -203,12 +203,12 @@ export default function AboutSection({ lang }: AboutSectionProps) {
             {distances.map((d, index) => (
               <div
                 key={index}
-                className="p-4.5 rounded-2xl bg-[#061f13] border border-emerald-500/30 hover:border-emerald-400/60 transition-colors flex flex-col justify-between shadow-lg"
+                className="p-4.5 rounded-2xl bg-[var(--ht-dark)] border border-emerald-500/30 hover:border-emerald-400/60 transition-colors flex flex-col justify-between shadow-lg"
               >
                 <div>
                   <div className="flex items-center justify-between text-xs mb-2">
                     <span className="font-semibold text-emerald-300">Stop 0{index + 1}</span>
-                    <span className="text-[#34d399] font-bold bg-emerald-900/70 border border-emerald-500/30 px-2 py-0.5 rounded-full text-[10px]">{d.badge}</span>
+                    <span className="text-[var(--ht-gold-soft)] font-bold bg-emerald-900/70 border border-emerald-500/30 px-2 py-0.5 rounded-full text-[10px]">{d.badge}</span>
                   </div>
                   <div className="text-sm font-extrabold text-white leading-snug">{d.station}</div>
                 </div>

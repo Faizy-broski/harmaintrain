@@ -37,8 +37,8 @@ export default function LastHero({ onBookNow, onViewTimetable, lang }: LastHeroP
         className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white space-y-8"
       >
         {/* Top gold badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] text-white text-xs font-extrabold uppercase tracking-widest shadow-md">
-          <Sparkles className="w-3.5 h-3.5 text-[#fbf7ee]" />
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] text-white text-xs font-extrabold uppercase tracking-widest shadow-md">
+          <Sparkles className="w-3.5 h-3.5 text-[var(--ht-cream)]" />
           <span>
             {lang === "en" ? "Fastest Journey in the Kingdom" : "الرحلة الأسرع في المملكة"}
           </span>
@@ -68,7 +68,7 @@ export default function LastHero({ onBookNow, onViewTimetable, lang }: LastHeroP
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.98 }}
             onClick={onBookNow}
-            className="w-full sm:w-auto shrink-0 px-8 py-4 rounded-xl bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-extrabold text-sm sm:text-base tracking-wide shadow-[0_10px_30px_rgba(184,146,62,0.5)] transition-all flex items-center justify-center gap-2"
+            className="w-full sm:w-auto shrink-0 px-8 py-4 rounded-xl bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] hover:from-[var(--ht-dark)] hover:to-[var(--ht-dark)] text-white font-extrabold text-sm sm:text-base tracking-wide shadow-[0_10px_30px_rgba(184,146,62,0.5)] transition-all flex items-center justify-center gap-2"
           >
             <Train className="w-5 h-5 text-white shrink-0" />
             <span className="text-white font-extrabold whitespace-nowrap">{lang === "en" ? "Book Your Seat Now" : "احجز تذكرتك الآن"}</span>

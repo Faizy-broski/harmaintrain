@@ -178,7 +178,7 @@ export default function BookingWidget({
           className={`relative flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-3.5 text-[11px] sm:text-sm font-bold tracking-wider whitespace-nowrap transition-all duration-200 z-20 ${
             activeTab === "book"
               ? "bg-white text-gray-900 shadow-md"
-              : "bg-[#1a140a] hover:bg-[#2a200f] text-white/90"
+              : "bg-[var(--ht-dark)] hover:bg-[var(--ht-dark)] text-white/90"
           }`}
           style={{
             clipPath:
@@ -188,7 +188,7 @@ export default function BookingWidget({
             borderRadius: "6px 0 0 0",
           }}
         >
-          <Train className={`w-4 h-4 shrink-0 ${activeTab === "book" ? "text-[#8c6d2f]" : "text-white"}`} />
+          <Train className={`w-4 h-4 shrink-0 ${activeTab === "book" ? "text-[var(--ht-primary)]" : "text-white"}`} />
           <span>{lang === "en" ? "BOOK A SEAT" : "حجز مقعد"}</span>
         </button>
 
@@ -199,13 +199,13 @@ export default function BookingWidget({
           className={`relative flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-3.5 text-[11px] sm:text-sm font-bold tracking-wider whitespace-nowrap transition-all duration-200 -ml-2 z-15 ${
             activeTab === "timetable"
               ? "bg-white text-gray-900 shadow-md"
-              : "bg-[#1a140a] hover:bg-[#2a200f] text-white/90"
+              : "bg-[var(--ht-dark)] hover:bg-[var(--ht-dark)] text-white/90"
           }`}
           style={{
             clipPath: "polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0% 100%)",
           }}
         >
-          <Clock className={`w-4 h-4 shrink-0 ${activeTab === "timetable" ? "text-[#8c6d2f]" : "text-white"}`} />
+          <Clock className={`w-4 h-4 shrink-0 ${activeTab === "timetable" ? "text-[var(--ht-primary)]" : "text-white"}`} />
           <span>{lang === "en" ? "TIMETABLE" : "جدول الرحلات"}</span>
         </button>
 
@@ -216,14 +216,14 @@ export default function BookingWidget({
           className={`relative flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-3.5 text-[11px] sm:text-sm font-bold tracking-wider whitespace-nowrap transition-all duration-200 -ml-2 z-10 ${
             activeTab === "manage"
               ? "bg-white text-gray-900 shadow-md"
-              : "bg-[#1a140a] hover:bg-[#2a200f] text-white/90"
+              : "bg-[var(--ht-dark)] hover:bg-[var(--ht-dark)] text-white/90"
           }`}
           style={{
             clipPath: "polygon(14px 0, 100% 0, 100% 100%, 0% 100%)",
             borderRadius: "0 6px 0 0",
           }}
         >
-          <Laptop className={`w-4 h-4 shrink-0 ${activeTab === "manage" ? "text-[#8c6d2f]" : "text-white"}`} />
+          <Laptop className={`w-4 h-4 shrink-0 ${activeTab === "manage" ? "text-[var(--ht-primary)]" : "text-white"}`} />
           <span>{lang === "en" ? "MANAGE MY BOOKINGS" : "إدارة حجوزاتي"}</span>
         </button>
       </div>
@@ -263,7 +263,7 @@ export default function BookingWidget({
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center border-2 transition-all ${
                     tripType === "one-way"
-                      ? "border-[#006c35] bg-[#006c35] text-white"
+                      ? "border-[var(--ht-primary)] bg-[var(--ht-primary)] text-white"
                       : "border-gray-400 group-hover:border-gray-600 bg-white"
                   }`}
                 >
@@ -286,7 +286,7 @@ export default function BookingWidget({
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center border-2 transition-all ${
                     tripType === "round-trip"
-                      ? "border-[#006c35] bg-[#006c35] text-white"
+                      ? "border-[var(--ht-primary)] bg-[var(--ht-primary)] text-white"
                       : "border-gray-400 group-hover:border-gray-600 bg-white"
                   }`}
                 >
@@ -304,9 +304,9 @@ export default function BookingWidget({
               <div className={tripType === "round-trip" ? "lg:col-span-2 relative" : "lg:col-span-3 relative"}>
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "From" : "من"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                   <ArrowRight className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
                   <select
                     value={fromStation}
@@ -326,7 +326,7 @@ export default function BookingWidget({
                 <button
                   type="button"
                   onClick={handleSwapStations}
-                  className="hidden lg:flex absolute -right-3.5 rtl:-left-3.5 bottom-1.5 z-20 w-7 h-7 rounded-full bg-white border border-gray-300 shadow-sm hover:border-[#8c6d2f] hover:text-[#8c6d2f] text-gray-500 items-center justify-center transition-all hover:scale-105 active:scale-95"
+                  className="hidden lg:flex absolute -right-3.5 rtl:-left-3.5 bottom-1.5 z-20 w-7 h-7 rounded-full bg-white border border-gray-300 shadow-sm hover:border-[var(--ht-primary)] hover:text-[var(--ht-primary)] text-gray-500 items-center justify-center transition-all hover:scale-105 active:scale-95"
                   title={lang === "en" ? "Swap stations" : "تبديل المحطات"}
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -337,9 +337,9 @@ export default function BookingWidget({
               <div className={tripType === "round-trip" ? "lg:col-span-2" : "lg:col-span-3"}>
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "To" : "إلى"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                   <MapPin className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
                   <select
                     value={toStation}
@@ -360,9 +360,9 @@ export default function BookingWidget({
               <div className="lg:col-span-2">
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "When are you going?" : "تاريخ الذهاب"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                   <Calendar className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
                   <input
                     type="date"
@@ -378,9 +378,9 @@ export default function BookingWidget({
                 <div className="lg:col-span-2">
                   <label className="block text-xs font-bold text-gray-700 mb-1">
                     {lang === "en" ? "Return date" : "تاريخ العودة"}{" "}
-                    <span className="text-[#006c35]">*</span>
+                    <span className="text-[var(--ht-primary)]">*</span>
                   </label>
-                  <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                  <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                     <Calendar className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
                     <input
                       type="date"
@@ -396,13 +396,13 @@ export default function BookingWidget({
               <div className="lg:col-span-2 relative">
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "Guests" : "المسافرون"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
                 <button
                   ref={guestButtonRef}
                   type="button"
                   onClick={() => setGuestPickerOpen(!guestPickerOpen)}
-                  className="w-full text-left relative border-b-2 border-gray-300 hover:border-[#006c35] focus:border-[#006c35] transition-colors pb-1 flex items-center justify-between"
+                  className="w-full text-left relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus:border-[var(--ht-primary)] transition-colors pb-1 flex items-center justify-between"
                 >
                   <div className="flex items-center truncate">
                     <Users className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
@@ -440,7 +440,7 @@ export default function BookingWidget({
                             setAdults(next);
                             if (infants > next) setInfants(next); // at most one infant per adult
                           }}
-                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[#006c35]"
+                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[var(--ht-primary)]"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -449,7 +449,7 @@ export default function BookingWidget({
                           type="button"
                           disabled={adults + children >= MAX_SEATS_PER_REQUEST}
                           onClick={() => setAdults(adults + 1)}
-                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[#006c35]"
+                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[var(--ht-primary)]"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -469,7 +469,7 @@ export default function BookingWidget({
                           type="button"
                           disabled={children <= 0}
                           onClick={() => setChildren(Math.max(0, children - 1))}
-                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[#006c35]"
+                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[var(--ht-primary)]"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -478,7 +478,7 @@ export default function BookingWidget({
                           type="button"
                           disabled={adults + children >= MAX_SEATS_PER_REQUEST}
                           onClick={() => setChildren(children + 1)}
-                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[#006c35]"
+                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[var(--ht-primary)]"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -500,7 +500,7 @@ export default function BookingWidget({
                           type="button"
                           disabled={infants <= 0}
                           onClick={() => setInfants(Math.max(0, infants - 1))}
-                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[#006c35]"
+                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[var(--ht-primary)]"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -509,7 +509,7 @@ export default function BookingWidget({
                           type="button"
                           disabled={infants >= adults}
                           onClick={() => setInfants(infants + 1)}
-                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[#006c35]"
+                          className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:border-[var(--ht-primary)]"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -519,7 +519,7 @@ export default function BookingWidget({
                     <button
                       type="button"
                       onClick={() => setGuestPickerOpen(false)}
-                      className="w-full py-1.5 bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] text-white text-xs font-bold rounded-lg hover:from-[#6e5524] hover:to-[#6e5524] transition-colors"
+                      className="w-full py-1.5 bg-gradient-to-r from-[var(--ht-primary)] to-[var(--ht-gold)] text-white text-xs font-bold rounded-lg hover:from-[var(--ht-dark)] hover:to-[var(--ht-dark)] transition-colors"
                     >
                       {lang === "en" ? "Apply" : "تأكيد"}
                     </button>
@@ -534,7 +534,7 @@ export default function BookingWidget({
                   type="submit"
                   disabled={isSearching}
                   aria-busy={isSearching}
-                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] disabled:cursor-wait disabled:opacity-75 text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
+                  className="w-full h-11 px-6 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] hover:from-[var(--ht-dark)] hover:to-[var(--ht-dark)] disabled:cursor-wait disabled:opacity-75 text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[var(--ht-primary)]/25 hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
                 >
                   {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   <span>{isSearching ? (lang === "en" ? "Searching..." : "جارٍ البحث...") : (lang === "en" ? "Search" : "بحث")}</span>
@@ -545,7 +545,7 @@ export default function BookingWidget({
             {/* Footer note */}
             <div className="flex justify-end text-[11px] text-gray-400">
               <span>
-                <strong className="text-[#006c35]">*</strong> {lang === "en" ? "Required" : "مطلوب"}
+                <strong className="text-[var(--ht-primary)]">*</strong> {lang === "en" ? "Required" : "مطلوب"}
               </span>
             </div>
           </form>
@@ -561,9 +561,9 @@ export default function BookingWidget({
               <div className="lg:col-span-3">
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "From" : "من"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                   <ArrowRight className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
                   <select
                     value={fromStation}
@@ -584,9 +584,9 @@ export default function BookingWidget({
               <div className="lg:col-span-3">
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "To" : "إلى"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                   <MapPin className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
                   <select
                     value={toStation}
@@ -607,9 +607,9 @@ export default function BookingWidget({
               <div className="lg:col-span-2">
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "When are you going?" : "تاريخ السفر"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                   <Calendar className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
                   <input
                     type="date"
@@ -626,7 +626,7 @@ export default function BookingWidget({
                   type="submit"
                   disabled={isSearching}
                   aria-busy={isSearching}
-                  className="w-full h-11 px-6 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] disabled:cursor-wait disabled:opacity-75 text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
+                  className="w-full h-11 px-6 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] hover:from-[var(--ht-dark)] hover:to-[var(--ht-dark)] disabled:cursor-wait disabled:opacity-75 text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[var(--ht-primary)]/25 hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 whitespace-nowrap"
                 >
                   {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   <span>{isSearching ? (lang === "en" ? "Searching..." : "جارٍ البحث...") : (lang === "en" ? "Search" : "بحث")}</span>
@@ -636,7 +636,7 @@ export default function BookingWidget({
 
             <div className="flex justify-end text-[11px] text-gray-400 pt-2">
               <span>
-                <strong className="text-[#006c35]">*</strong> {lang === "en" ? "Required" : "مطلوب"}
+                <strong className="text-[var(--ht-primary)]">*</strong> {lang === "en" ? "Required" : "مطلوب"}
               </span>
             </div>
           </form>
@@ -649,8 +649,8 @@ export default function BookingWidget({
           <form action={lookupBookingAction} className="relative z-10 space-y-6">
             {/* Header banner inside tab */}
             <div className="flex items-center gap-2.5 pb-3 border-b border-gray-100 text-gray-800">
-              <Laptop className="w-5 h-5 text-[#8c6d2f]" />
-              <h3 className="text-sm font-bold text-[#8c6d2f] uppercase tracking-wider">
+              <Laptop className="w-5 h-5 text-[var(--ht-primary)]" />
+              <h3 className="text-sm font-bold text-[var(--ht-primary)] uppercase tracking-wider">
                 {lang === "en" ? "Manage my booking" : "إدارة حجوزاتي"}
               </h3>
             </div>
@@ -661,9 +661,9 @@ export default function BookingWidget({
               {/* BOOKING REFERENCE */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">
-                  {lang === "en" ? "Booking reference" : "رقم الطلب"} <span className="text-[#006c35]">*</span>
+                  {lang === "en" ? "Booking reference" : "رقم الطلب"} <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1">
                   <input
                     name="reference"
                     type="text"
@@ -679,9 +679,9 @@ export default function BookingWidget({
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   {lang === "en" ? "Email you booked with" : "البريد الإلكتروني المستخدم في الحجز"}{" "}
-                  <span className="text-[#006c35]">*</span>
+                  <span className="text-[var(--ht-primary)]">*</span>
                 </label>
-                <div className="relative border-b-2 border-gray-300 hover:border-[#006c35] focus-within:border-[#006c35] transition-colors pb-1 flex items-center">
+                <div className="relative border-b-2 border-gray-300 hover:border-[var(--ht-primary)] focus-within:border-[var(--ht-primary)] transition-colors pb-1 flex items-center">
                   <input
                     name="email"
                     type="email"
@@ -696,7 +696,7 @@ export default function BookingWidget({
               <div className="pt-2 flex justify-center">
                 <button
                   type="submit"
-                  className="px-10 h-11 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] hover:from-[#6e5524] hover:to-[#6e5524] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[#8c6d2f]/25 hover:shadow-lg transition-all active:scale-95"
+                  className="px-10 h-11 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] hover:from-[var(--ht-dark)] hover:to-[var(--ht-dark)] text-white font-bold text-sm tracking-wide rounded-md shadow-md shadow-[var(--ht-primary)]/25 hover:shadow-lg transition-all active:scale-95"
                 >
                   {lang === "en" ? "Search now" : "بحث الآن"}
                 </button>

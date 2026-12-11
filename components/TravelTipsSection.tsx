@@ -60,11 +60,11 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-14"
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
-            <Compass className="w-3.5 h-3.5 text-[#006c35]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 text-[var(--ht-primary)] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
+            <Compass className="w-3.5 h-3.5 text-[var(--ht-primary)]" />
             <span>{lang === "en" ? "Passenger Advice & Tips" : "نصائح وإرشادات المسافر"}</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#04160d] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--ht-dark)] tracking-tight">
             {lang === "en" ? "Pro Travel Tips for a Seamless High-Speed Journey" : "نصائح ذكية لرحلة سريعة ومريحة للغاية"}
           </h2>
           <p className="text-sm text-gray-500 mt-3 leading-relaxed">
@@ -86,11 +86,11 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   onClick={() => setActiveStage(st.id as any)}
                   className={`flex items-center gap-3 px-6 py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-200 border ${
                     isActive
-                      ? "bg-[#006c35] border-[#006c35] text-white shadow-xl scale-105"
-                      : "bg-gray-50 border-gray-200 text-gray-700 hover:bg-emerald-50/60 hover:text-[#006c35]"
+                      ? "bg-[var(--ht-primary)] border-[var(--ht-primary)] text-white shadow-xl scale-105"
+                      : "bg-gray-50 border-gray-200 text-gray-700 hover:bg-emerald-50/60 hover:text-[var(--ht-primary)]"
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[#006c35]"}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[var(--ht-primary)]"}`} />
                   <div className="text-left">
                     <div className="leading-tight">{st.label}</div>
                     <div className={`text-[10px] font-normal ${isActive ? "text-white/80" : "text-gray-400"}`}>
@@ -120,23 +120,23 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-200">
                   <div>
-                    <span className="text-xs uppercase font-extrabold text-[#006c35] tracking-widest">
+                    <span className="text-xs uppercase font-extrabold text-[var(--ht-primary)] tracking-widest">
                       Stage 01
                     </span>
                     <h3 className="text-2xl font-extrabold text-gray-900 mt-0.5">
                       {lang === "en" ? "Before Your Trip — Smart Planning" : "قبل انطلاق الرحلة — التخطيط والتحضير الذكي"}
                     </h3>
                   </div>
-                  <div className="text-xs text-[#006c35] bg-emerald-50 px-3.5 py-1.5 rounded-full font-bold border border-emerald-200">
+                  <div className="text-xs text-[var(--ht-primary)] bg-emerald-50 px-3.5 py-1.5 rounded-full font-bold border border-emerald-200">
                     {lang === "en" ? "Pack Early & Print Tickets" : "جهّز أمتعتك وتأكد من تذكرتك"}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {/* Tip 1 */}
-                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[#006c35] transition-colors">
+                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[var(--ht-primary)] transition-colors">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Sparkles className="w-4 h-4 text-[#006c35]" />
+                      <Sparkles className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Choose Business or Economy" : "اختر درجة السفر المناسبة"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -147,9 +147,9 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   </div>
 
                   {/* Tip 2 */}
-                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[#006c35] transition-colors">
+                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[var(--ht-primary)] transition-colors">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <ShieldCheck className="w-4 h-4 text-[#006c35]" />
+                      <ShieldCheck className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Verify Tickets & Identification" : "تأكيد التذاكر والوثائق"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -160,9 +160,9 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   </div>
 
                   {/* Tip 3 */}
-                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[#006c35] transition-colors">
+                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[var(--ht-primary)] transition-colors">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Luggage className="w-4 h-4 text-[#006c35]" />
+                      <Luggage className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Pack Smart & Tag Luggage" : "الحزم الذكي وبطاقات التعريف"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -173,9 +173,9 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   </div>
 
                   {/* Tip 4 */}
-                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[#006c35] transition-colors">
+                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[var(--ht-primary)] transition-colors">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Clock className="w-4 h-4 text-[#006c35]" />
+                      <Clock className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Arrive at Station Early" : "الوصول المبكر للمحطة"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -186,9 +186,9 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   </div>
 
                   {/* Tip 5 */}
-                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[#006c35] transition-colors">
+                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[var(--ht-primary)] transition-colors">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Smile className="w-4 h-4 text-[#006c35]" />
+                      <Smile className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Traveling with Children" : "السفر برفقة الأطفال"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -199,9 +199,9 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   </div>
 
                   {/* Tip 6 */}
-                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[#006c35] transition-colors">
+                  <div className="p-5 rounded-2xl bg-white border border-gray-200/80 shadow-sm space-y-2 hover:border-[var(--ht-primary)] transition-colors">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Tag className="w-4 h-4 text-[#006c35]" />
+                      <Tag className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Check Suitcase Dimensions" : "التحقق من أبعاد الحقائب"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -228,14 +228,14 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-200">
                   <div>
-                    <span className="text-xs uppercase font-extrabold text-[#006c35] tracking-widest">
+                    <span className="text-xs uppercase font-extrabold text-[var(--ht-primary)] tracking-widest">
                       Stage 02
                     </span>
                     <h3 className="text-2xl font-extrabold text-gray-900 mt-0.5">
                       {lang === "en" ? "At the Station — Concourse & Gate Entry" : "في المحطة — إجراءات الصالة والصعود"}
                     </h3>
                   </div>
-                  <div className="text-xs text-[#006c35] bg-emerald-50 px-3.5 py-1.5 rounded-full font-bold border border-emerald-200">
+                  <div className="text-xs text-[var(--ht-primary)] bg-emerald-50 px-3.5 py-1.5 rounded-full font-bold border border-emerald-200">
                     {lang === "en" ? "Boarding Gates Close 10 Mins Before Departure" : "إغلاق البوابات قبل 10 دقائق من الانطلاق"}
                   </div>
                 </div>
@@ -243,7 +243,7 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {/* Station Tip 1 */}
                   <div className="p-6 rounded-2xl bg-white border border-gray-200 shadow-sm space-y-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#006c35] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[var(--ht-primary)] flex items-center justify-center">
                       <CheckCircle2 className="w-5 h-5" />
                     </div>
                     <h4 className="text-base font-extrabold text-gray-900">
@@ -258,7 +258,7 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
 
                   {/* Station Tip 2 */}
                   <div className="p-6 rounded-2xl bg-white border border-gray-200 shadow-sm space-y-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#006c35] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[var(--ht-primary)] flex items-center justify-center">
                       <Coffee className="w-5 h-5" />
                     </div>
                     <h4 className="text-base font-extrabold text-gray-900">
@@ -303,7 +303,7 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-200">
                   <div>
-                    <span className="text-xs uppercase font-extrabold text-[#006c35] tracking-widest">
+                    <span className="text-xs uppercase font-extrabold text-[var(--ht-primary)] tracking-widest">
                       Stage 03
                     </span>
                     <h3 className="text-2xl font-extrabold text-gray-900 mt-0.5">
@@ -319,7 +319,7 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   {/* Onboard Tip 1 */}
                   <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Clock className="w-4 h-4 text-[#006c35]" />
+                      <Clock className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Prompt Boarding" : "الصعود السريع للمنصة"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -332,7 +332,7 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   {/* Onboard Tip 2 */}
                   <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Train className="w-4 h-4 text-[#006c35]" />
+                      <Train className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Locate Coach & Seat" : "الجلوس في المقعد المخصص"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -345,7 +345,7 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   {/* Onboard Tip 3 */}
                   <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Users className="w-4 h-4 text-[#006c35]" />
+                      <Users className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Supervise Children" : "مراقبة وإرشاد الأطفال"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -358,7 +358,7 @@ export default function TravelTipsSection({ lang }: TravelTipsSectionProps) {
                   {/* Onboard Tip 4 */}
                   <div className="p-5 rounded-2xl bg-white border border-gray-200 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                      <Tv className="w-4 h-4 text-[#006c35]" />
+                      <Tv className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Monitor Route Screens" : "متابعة شاشات الرحلة"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">

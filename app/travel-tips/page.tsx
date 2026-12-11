@@ -118,14 +118,14 @@ export default function TravelTipsPage() {
   ];
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[#8c6d2f]/20 selection:text-[#8c6d2f]">
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="ht-tint min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-[var(--ht-primary)]/20 selection:text-[var(--ht-primary)]">
       <Navbar lang={lang} onToggleLang={handleToggleLang} />
 
       <main className="flex-1">
         {/* HERO SECTION LIGHT MODE */}
-        <section className="relative py-24 sm:py-28 overflow-hidden bg-[#1a140a]">
+        <section className="relative py-24 sm:py-28 overflow-hidden bg-[var(--ht-dark)]">
           <Image src="/images/hhr-business-cabin.jpg" alt="" fill priority className="object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[#1a140a]/90" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[var(--ht-dark)]/90" />
           <div className="absolute inset-x-0 bottom-0 h-1.5 bg-hhr-gold-gradient" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
@@ -143,11 +143,11 @@ export default function TravelTipsPage() {
               <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-lg">
                 {lang === "en" ? (
                   <>
-                    Pro Travel Tips for <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">Haramain Rail</span>
+                    Pro Travel Tips for <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--ht-gold-soft)] via-[#f3e2b3] to-[var(--ht-gold-soft)]">Haramain Rail</span>
                   </>
                 ) : (
                   <>
-                    أهم نصائح السفر عبر <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4b571] via-[#f3e2b3] to-[#d4b571]">قطار الحرمين</span>
+                    أهم نصائح السفر عبر <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--ht-gold-soft)] via-[#f3e2b3] to-[var(--ht-gold-soft)]">قطار الحرمين</span>
                   </>
                 )}
               </h1>
@@ -169,8 +169,8 @@ export default function TravelTipsPage() {
                     onClick={() => setActiveStage(idx)}
                     className={`cut-box p-4 text-left transition-all border ${
                       isActive
-                        ? "bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] border-[#b8923e] text-white shadow-xl scale-105"
-                        : "bg-white border-[#f3e9d2] text-slate-700 hover:border-[#d4b571] hover:bg-[#fbf7ee]/50 shadow-sm"
+                        ? "bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] border-[var(--ht-gold)] text-white shadow-xl scale-105"
+                        : "bg-white border-[#f3e9d2] text-slate-700 hover:border-[var(--ht-gold-soft)] hover:bg-[var(--ht-cream)]/50 shadow-sm"
                     }`}
                   >
                     <div className="text-xs font-mono font-black opacity-80">{st.num}</div>
@@ -195,7 +195,7 @@ export default function TravelTipsPage() {
               className="space-y-8"
             >
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 cut-box bg-[#8c6d2f] text-white flex items-center justify-center font-mono font-black text-sm shadow">
+                <span className="w-8 h-8 cut-box bg-[var(--ht-primary)] text-white flex items-center justify-center font-mono font-black text-sm shadow">
                   {stages[activeStage].num}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
@@ -212,11 +212,11 @@ export default function TravelTipsPage() {
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.1 }}
                     whileHover={{ y: -6 }}
-                    className="cut-box-lg bg-white p-6 border border-[#f3e9d2] shadow-xl hover:shadow-2xl hover:border-[#c9a55a] transition-all flex flex-col justify-between relative overflow-hidden group"
+                    className="cut-box-lg bg-white p-6 border border-[#f3e9d2] shadow-xl hover:shadow-2xl hover:border-[var(--ht-gold-soft)] transition-all flex flex-col justify-between relative overflow-hidden group"
                   >
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
                     <div>
-                      <div className="w-10 h-10 cut-box bg-[#fbf7ee] text-[#8c6d2f] flex items-center justify-center mb-4 border border-[#e6d3a8] group-hover:scale-110 transition-transform">
+                      <div className="w-10 h-10 cut-box bg-[var(--ht-cream)] text-[var(--ht-primary)] flex items-center justify-center mb-4 border border-[#e6d3a8] group-hover:scale-110 transition-transform">
                         <CheckCircle2 className="w-5 h-5" />
                       </div>
                       <h3 className="text-base font-bold text-slate-900">{lang === "en" ? t.titleEn : t.titleAr}</h3>
@@ -225,7 +225,7 @@ export default function TravelTipsPage() {
                       </p>
                     </div>
 
-                    <div className="mt-6 pt-3 border-t border-slate-100 flex items-center gap-1 text-xs text-[#8c6d2f] font-bold">
+                    <div className="mt-6 pt-3 border-t border-slate-100 flex items-center gap-1 text-xs text-[var(--ht-primary)] font-bold">
                       <span>{lang === "en" ? "Pro Recommendation" : "توصية الخبراء"}</span>
                     </div>
                   </motion.div>
@@ -234,10 +234,10 @@ export default function TravelTipsPage() {
             </motion.div>
 
             {/* PILGRIM SPECIAL ADVICE CUT-BOX */}
-            <div className="mt-16 p-8 cut-box-lg bg-gradient-to-r from-[#fbf7ee] via-white to-[#fbf7ee] border border-[#e6d3a8] shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#d4b571]" />
+            <div className="mt-16 p-8 cut-box-lg bg-gradient-to-r from-[var(--ht-cream)] via-white to-[var(--ht-cream)] border border-[#e6d3a8] shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]" />
               <div className="lg:col-span-8 space-y-2">
-                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#8c6d2f] uppercase tracking-wider">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[var(--ht-primary)] uppercase tracking-wider">
                   <Sun className="w-4 h-4" />
                   <span>{lang === "en" ? "Special Advice for Umrah & Hajj Pilgrims" : "نصيحة خاصة لمعتمري وحجاج بيت الله الحرام"}</span>
                 </div>
@@ -254,7 +254,7 @@ export default function TravelTipsPage() {
               <div className="lg:col-span-4 flex justify-end">
                 <a
                   href="/#booking"
-                  className="cut-btn px-6 py-3.5 bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] text-white font-bold text-xs sm:text-sm shadow-lg border border-[#d4b571]/30 hover:scale-105 transition-all flex items-center gap-2"
+                  className="cut-btn px-6 py-3.5 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] text-white font-bold text-xs sm:text-sm shadow-lg border border-[var(--ht-gold-soft)]/30 hover:scale-105 transition-all flex items-center gap-2"
                 >
                   <span>{lang === "en" ? "Book Umrah Train Seat" : "حجز قطار العمرة"}</span>
                   <ArrowRight className="w-4 h-4" />

@@ -69,7 +69,7 @@ export default async function PaymentSuccess({
 
           <div className="pt-2">
             <div className="text-xs text-gray-500">{t("Your reference", "رقم طلبك")}</div>
-            <div className="font-mono text-2xl font-bold text-[#006c35]" dir="ltr">
+            <div className="font-mono text-2xl font-bold text-[var(--ht-primary)]" dir="ltr">
               {primaryReference}
             </div>
           </div>
@@ -89,7 +89,7 @@ export default async function PaymentSuccess({
 
           <Link
             href={`/my-booking/${rows[0].reference}?email=${encodeURIComponent(rows[0].contact_email)}&lang=${lang}`}
-            className="inline-block mt-2 px-6 py-2.5 bg-[#006c35] text-white text-sm font-bold rounded-lg hover:bg-[#059669] transition-colors shadow-sm"
+            className="inline-block mt-2 px-6 py-2.5 bg-[var(--ht-primary)] text-white text-sm font-bold rounded-lg hover:bg-[var(--ht-primary-hover)] transition-colors shadow-sm"
           >
             {t("View my booking →", "عرض حجزي ←")}
           </Link>

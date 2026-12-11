@@ -12,15 +12,15 @@ export default function ComingSoonPage() {
     <main className="flex-1 min-h-screen flex items-center justify-center bg-gradient-to-b from-[#faf7f0] to-[#efe8d6] px-6 py-16">
       <div className="max-w-xl w-full text-center space-y-8">
         <div className="space-y-1">
-          <div className="text-3xl sm:text-4xl font-bold text-[#8c6d2f] font-serif leading-tight">قطار الحرمين السريع</div>
-          <div className="text-[11px] sm:text-xs font-extrabold text-[#8c6d2f] tracking-[0.2em] uppercase">Haramain High Speed Railway</div>
+          <div className="text-3xl sm:text-4xl font-bold text-[var(--ht-primary)] font-serif leading-tight">قطار الحرمين السريع</div>
+          <div className="text-[11px] sm:text-xs font-extrabold text-[var(--ht-primary)] tracking-[0.2em] uppercase">Haramain High Speed Railway</div>
         </div>
 
-        <div className="mx-auto h-px w-24 bg-gradient-to-r from-transparent via-[#b8923e] to-transparent" />
+        <div className="mx-auto h-px w-24 bg-gradient-to-r from-transparent via-[var(--ht-primary-hover)] to-transparent" />
 
         <div className="space-y-3">
           <h1 className="text-5xl sm:text-6xl font-bold tracking-tight text-gray-900">Coming soon</h1>
-          <p className="text-3xl sm:text-4xl font-bold text-[#006c35] font-serif" lang="ar" dir="rtl">قريباً</p>
+          <p className="text-3xl sm:text-4xl font-bold text-[var(--ht-primary)] font-serif" lang="ar" dir="rtl">قريباً</p>
         </div>
 
         <div className="space-y-2 text-gray-700">

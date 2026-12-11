@@ -27,19 +27,19 @@ export default function ContactPage() {
               "لديك سؤال عن حجز أجريناه لك؟ راسلنا مع ذكر رقم المرجع (مثل REQ-ABC123 أو RT-ABC123).",
             )}
           </p>
-          <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 hover:border-[#8c6d2f]">
-            <Mail className="w-5 h-5 text-[#8c6d2f]" />
+          <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 hover:border-[var(--ht-primary)]">
+            <Mail className="w-5 h-5 text-[var(--ht-primary)]" />
             <span className="font-semibold text-slate-900">{CONTACT.email}</span>
           </a>
           {CONTACT.phone && (
-            <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 hover:border-[#8c6d2f]">
-              <Phone className="w-5 h-5 text-[#8c6d2f]" />
+            <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 hover:border-[var(--ht-primary)]">
+              <Phone className="w-5 h-5 text-[var(--ht-primary)]" />
               <span className="font-semibold text-slate-900">{CONTACT.phone}</span>
             </a>
           )}
           {CONTACT.whatsapp && (
-            <a href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 hover:border-[#8c6d2f]">
-              <MessageSquare className="w-5 h-5 text-[#8c6d2f]" />
+            <a href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 hover:border-[var(--ht-primary)]">
+              <MessageSquare className="w-5 h-5 text-[var(--ht-primary)]" />
               <span className="font-semibold text-slate-900">WhatsApp +{CONTACT.whatsapp}</span>
             </a>
           )}
@@ -51,8 +51,8 @@ export default function ContactPage() {
           )}
         </div>
 
-        <Link href="/my-booking" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 hover:border-[#8c6d2f]">
-          <Search className="w-5 h-5 text-[#8c6d2f]" />
+        <Link href="/my-booking" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 hover:border-[var(--ht-primary)]">
+          <Search className="w-5 h-5 text-[var(--ht-primary)]" />
           <span className="text-sm font-semibold text-slate-900">{t("Look up your booking with your reference", "ابحث عن حجزك برقم المرجع")}</span>
         </Link>
 

@@ -75,10 +75,10 @@ export default function StationHighlights({ lang }: StationHighlightsProps) {
   ];
 
   return (
-    <section id="stations" className="py-20 bg-gradient-to-b from-white via-[#fbf7ee]/60 to-white">
+    <section id="stations" className="py-20 bg-gradient-to-b from-white via-[var(--ht-cream)]/60 to-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#b8923e]/10 border border-[#b8923e]/25 text-[#8c6d2f] text-xs font-bold uppercase tracking-widest mb-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--ht-gold)]/10 border border-[var(--ht-gold)]/25 text-[var(--ht-primary)] text-xs font-bold uppercase tracking-widest mb-3">
             <Building2 className="w-3.5 h-3.5" />
             {t("5 world-class terminals", "5 محطات عالمية")}
           </div>
@@ -100,7 +100,7 @@ export default function StationHighlights({ lang }: StationHighlightsProps) {
             return (
               <article
                 key={st.code}
-                className={`group relative flex flex-col bg-white rounded-3xl border border-gray-200/80 shadow-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-[#8c6d2f]/15 hover:border-[#b8923e]/50 ${
+                className={`group relative flex flex-col bg-white rounded-3xl border border-gray-200/80 shadow-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-[var(--ht-primary)]/15 hover:border-[var(--ht-gold)]/50 ${
                   featured ? "md:col-span-2" : ""
                 }`}
               >
@@ -116,7 +116,7 @@ export default function StationHighlights({ lang }: StationHighlightsProps) {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
                   <div className="absolute top-4 inset-x-4 flex items-center justify-between">
-                    <span className="rounded-lg bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] px-2.5 py-1 text-xs font-extrabold tracking-wider text-white shadow-md">
+                    <span className="rounded-lg bg-gradient-to-r from-[var(--ht-primary)] to-[var(--ht-gold)] px-2.5 py-1 text-xs font-extrabold tracking-wider text-white shadow-md">
                       {st.code}
                     </span>
                     <span className="rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[11px] font-semibold text-white">
@@ -140,14 +140,14 @@ export default function StationHighlights({ lang }: StationHighlightsProps) {
                   <p className={`text-gray-600 leading-relaxed ${featured ? "text-sm sm:text-base" : "text-sm"}`}>{st.desc}</p>
 
                   <div className="mt-auto pt-5">
-                    <div className="h-px w-full bg-gradient-to-r from-[#b8923e]/40 via-[#b8923e]/15 to-transparent mb-4" />
+                    <div className="h-px w-full bg-gradient-to-r from-[var(--ht-gold)]/40 via-[var(--ht-primary-hover)]/15 to-transparent mb-4" />
                     <div className="flex flex-wrap gap-2">
                       {st.amenities.map((item) => (
                         <span
                           key={item}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#fbf7ee] border border-[#b8923e]/25 px-2.5 py-1 text-[11px] font-semibold text-[#6e5524]"
+                          className="inline-flex items-center gap-1 rounded-full bg-[var(--ht-cream)] border border-[var(--ht-gold)]/25 px-2.5 py-1 text-[11px] font-semibold text-[var(--ht-primary-hover)]"
                         >
-                          <Check className="w-3 h-3 text-[#b8923e]" />
+                          <Check className="w-3 h-3 text-[var(--ht-gold)]" />
                           {item}
                         </span>
                       ))}

@@ -39,7 +39,7 @@ export default function RetryPaymentButton({ reference, lang }: { reference: str
         type="button"
         onClick={retry}
         disabled={loading}
-        className="px-6 py-2.5 bg-[#006c35] text-white text-sm font-bold rounded-lg hover:bg-[#059669] disabled:opacity-50"
+        className="px-6 py-2.5 bg-[var(--ht-primary)] text-white text-sm font-bold rounded-lg hover:bg-[var(--ht-primary-hover)] disabled:opacity-50"
       >
         {loading ? t("Starting…", "جارٍ البدء…") : t("Try paying again", "إعادة المحاولة للدفع")}
       </button>

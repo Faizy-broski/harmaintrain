@@ -180,7 +180,7 @@ export default function LegPicker({
 
       {load.status === "loading" && (
         <div className="py-12 flex flex-col items-center gap-3 text-gray-500 text-sm">
-          <Loader2 className="w-6 h-6 animate-spin text-[#8c6d2f]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[var(--ht-primary)]" />
           {t("Loading live timetable…", "جارٍ تحميل جدول الرحلات…")}
         </div>
       )}
@@ -197,7 +197,7 @@ export default function LegPicker({
               setLoad({ status: "loading" });
               setReloadKey((k) => k + 1);
             }}
-            className="px-5 py-2 border border-[#8c6d2f] text-[#8c6d2f] hover:bg-[#8c6d2f]/10 rounded-lg text-sm font-bold flex items-center gap-2"
+            className="px-5 py-2 border border-[var(--ht-primary)] text-[var(--ht-primary)] hover:bg-[var(--ht-primary)]/10 rounded-lg text-sm font-bold flex items-center gap-2"
           >
             <RefreshCw className="w-4 h-4" />
             {t("Try again", "حاول مرة أخرى")}
@@ -229,8 +229,8 @@ export default function LegPicker({
                   key={train.trainNumber}
                   className={`rounded-2xl border bg-white transition-all duration-200 ${
                     isTrainSelected
-                      ? "border-[#006c35] ring-2 ring-[#006c35]/15 shadow-lg"
-                      : "border-gray-200 hover:border-[#b8923e]/60 hover:shadow-md"
+                      ? "border-[var(--ht-primary)] ring-2 ring-[var(--ht-primary)]/15 shadow-lg"
+                      : "border-gray-200 hover:border-[var(--ht-gold)]/60 hover:shadow-md"
                   }`}
                 >
                   <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-5">
@@ -244,13 +244,13 @@ export default function LegPicker({
                         <div className="flex-1 flex flex-col items-center min-w-[90px]">
                           <span className="text-[11px] font-semibold text-gray-500">{formatDuration(train.durationMin)}</span>
                           <div className="w-full flex items-center my-1.5">
-                            <span className="w-2.5 h-2.5 rounded-full border-2 border-[#b8923e] bg-white shrink-0" />
-                            <span className="flex-1 border-t-2 border-dashed border-[#b8923e]/40" />
-                            <Train className="w-4 h-4 text-[#8c6d2f] mx-1.5 shrink-0" />
-                            <span className="flex-1 border-t-2 border-dashed border-[#b8923e]/40" />
-                            <span className="w-2.5 h-2.5 rounded-full bg-[#b8923e] shrink-0" />
+                            <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--ht-gold)] bg-white shrink-0" />
+                            <span className="flex-1 border-t-2 border-dashed border-[var(--ht-gold)]/40" />
+                            <Train className="w-4 h-4 text-[var(--ht-primary)] mx-1.5 shrink-0" />
+                            <span className="flex-1 border-t-2 border-dashed border-[var(--ht-gold)]/40" />
+                            <span className="w-2.5 h-2.5 rounded-full bg-[var(--ht-gold)] shrink-0" />
                           </div>
-                          <span className={`text-[11px] font-semibold ${train.stops === 0 ? "text-[#8c6d2f]" : "text-gray-500"}`}>
+                          <span className={`text-[11px] font-semibold ${train.stops === 0 ? "text-[var(--ht-primary)]" : "text-gray-500"}`}>
                             {train.stops === 0
                               ? t("Non-stop", "مباشر")
                               : t(`${train.stops} ${train.stops === 1 ? "stop" : "stops"}`, `${train.stops} توقف`)}
@@ -262,7 +262,7 @@ export default function LegPicker({
                         </div>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fbf7ee] border border-[#b8923e]/25 px-2.5 py-1 font-bold text-[#8c6d2f]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ht-cream)] border border-[var(--ht-gold)]/25 px-2.5 py-1 font-bold text-[var(--ht-primary)]">
                           <Train className="w-3 h-3" />
                           {t("Train", "قطار")} {train.trainNumber}
                         </span>
@@ -292,19 +292,19 @@ export default function LegPicker({
                             )}
                             className={`p-3 rounded-xl border-2 text-start transition-all ${
                               isSelected
-                                ? "border-[#006c35] bg-[#006c35]/5"
-                                : "border-gray-200 hover:border-[#b8923e] hover:bg-[#fbf7ee]"
+                                ? "border-[var(--ht-primary)] bg-[var(--ht-primary)]/5"
+                                : "border-gray-200 hover:border-[var(--ht-gold)] hover:bg-[var(--ht-cream)]"
                             } disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-transparent`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span
                                 className={`text-[11px] uppercase font-bold tracking-wide ${
-                                  cls === "business" ? "text-[#8c6d2f]" : "text-gray-600"
+                                  cls === "business" ? "text-[var(--ht-primary)]" : "text-gray-600"
                                 }`}
                               >
                                 {cls === "business" ? t("Business", "الأعمال") : t("Economy", "الاقتصادية")}
                               </span>
-                              {isSelected && <CheckCircle2 className="w-4 h-4 text-[#006c35] shrink-0" />}
+                              {isSelected && <CheckCircle2 className="w-4 h-4 text-[var(--ht-primary)] shrink-0" />}
                             </div>
                             <div
                               className={`text-xs mt-1 ${
@@ -322,7 +322,7 @@ export default function LegPicker({
                                   : t(`${left} seats left`, `${left} مقعد متبقٍ`)}
                             </div>
                             {fits && !isSelected && (
-                              <div className="text-[11px] mt-1.5 text-[#8c6d2f] font-bold">
+                              <div className="text-[11px] mt-1.5 text-[var(--ht-primary)] font-bold">
                                 {t("View fares →", "عرض الأسعار ←")}
                               </div>
                             )}
@@ -385,7 +385,7 @@ function FarePanel({
     <div className="mt-4 pt-4 border-t border-gray-100" aria-live="polite">
       {(!state || state.status === "loading") && (
         <div className="flex items-center gap-3 text-sm text-gray-500">
-          <Loader2 className="w-4 h-4 animate-spin text-[#8c6d2f]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[var(--ht-primary)]" />
           {t(
             "Getting HHR's fares for this train… ",
             "جارٍ جلب أسعار القطار لهذه الرحلة… قد يستغرق ذلك حتى 20 ثانية."
@@ -405,7 +405,7 @@ function FarePanel({
 
       {state?.status === "ready" && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#04160d]">
+          <div className="flex items-center justify-between text-xs text-[var(--ht-dark)]">
             <span className="font-bold text-gray-700">
               {className} {t("fares (per adult)", "الأسعار (للبالغ الواحد)")}
             </span>
@@ -439,13 +439,13 @@ function FarePanel({
                   onClick={() => onPick(option)}
                   aria-pressed={isPicked}
                   className={`w-full flex items-center justify-between gap-4 rounded-xl border-2 px-4 py-3.5 text-sm text-start transition-colors ${
-                    isPicked ? "border-[#006c35] bg-[#006c35]/5" : "border-gray-200 hover:border-[#b8923e] hover:bg-[#fbf7ee]"
+                    isPicked ? "border-[var(--ht-primary)] bg-[var(--ht-primary)]/5" : "border-gray-200 hover:border-[var(--ht-gold)] hover:bg-[var(--ht-cream)]"
                   }`}
                 >
                   <span className="flex items-center gap-3">
                     <span
                       className={`w-4 h-4 rounded-full border-2 shrink-0 ${
-                        isPicked ? "border-[#006c35] bg-[#006c35]" : "border-gray-300"
+                        isPicked ? "border-[var(--ht-primary)] bg-[var(--ht-primary)]" : "border-gray-300"
                       }`}
                     />
                     <span className="font-semibold text-gray-800">{option.name}</span>

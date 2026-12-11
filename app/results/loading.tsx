@@ -14,7 +14,7 @@ function LoadingView({ lang }: { lang: "en" | "ar" }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         <div className="h-5 w-24 rounded bg-gray-200 animate-pulse" />
 
-        <div className="bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] text-white rounded-2xl px-6 py-4 flex items-center gap-4 shadow-md border border-[#d4b571]/40">
+        <div className="bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] text-white rounded-2xl px-6 py-4 flex items-center gap-4 shadow-md border border-[var(--ht-gold-soft)]/40">
           <div className="w-11 h-11 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center border border-white/10 shrink-0">
             <Train className="w-6 h-6 text-white" />
           </div>
@@ -25,7 +25,7 @@ function LoadingView({ lang }: { lang: "en" | "ar" }) {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-12 flex flex-col items-center justify-center gap-3 text-center">
-          <Loader2 className="w-8 h-8 text-[#8c6d2f] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[var(--ht-primary)] animate-spin" />
           <p className="text-sm font-semibold text-gray-700">
             {t("Searching available trains…", "جارٍ البحث عن الرحلات المتاحة…")}
           </p>

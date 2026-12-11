@@ -25,11 +25,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Haramain Trains | Independent train ticket booking, Makkah, Madinah, Jeddah",
-  description:
-    "Haramain Trains is an independent ticket booking service for the Makkah, Madinah, Jeddah and KAEC high-speed train. Not affiliated with Haramain High Speed Railway (HHR) or SAR.",
-};
+
 
 /** Colour theme by domain: sarhhr.com is forest green, every other domain navy (SITE_THEME overrides,
  * e.g. SITE_THEME=sarhhr to preview the green one anywhere). */
@@ -39,6 +35,25 @@ async function themeForRequest(): Promise<"sarhhr" | "haramain"> {
   const h = await headers();
   const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].toLowerCase();
   return host.includes("sarhhr") ? "sarhhr" : "haramain";
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  // Favicons follow the domain's colour scheme: navy for haramaintrainstation.com, green for sarhhr.com.
+  const dir = `/icons/${await themeForRequest()}`;
+  return {
+    title: "Haramain Trains | Independent train ticket booking, Makkah, Madinah, Jeddah",
+    description:
+      "Haramain Trains is an independent ticket booking service for the Makkah, Madinah, Jeddah and KAEC high-speed train. Not affiliated with Haramain High Speed Railway (HHR) or SAR.",
+    icons: {
+      icon: [
+        { url: `${dir}/favicon.ico`, sizes: "16x16 32x32 48x48" },
+        { url: `${dir}/icon-192.png`, type: "image/png", sizes: "192x192" },
+        { url: `${dir}/icon-512.png`, type: "image/png", sizes: "512x512" },
+      ],
+      shortcut: `${dir}/favicon.ico`,
+      apple: { url: `${dir}/apple-icon.png`, sizes: "180x180" },
+    },
+  };
 }
 
 export default async function RootLayout({

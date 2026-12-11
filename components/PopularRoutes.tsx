@@ -21,7 +21,7 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
       price: "150 SAR",
       businessPrice: "315 SAR",
       badge: lang === "en" ? "Most Popular" : "الأكثر طلباً",
-      gradient: "from-[#006c35] via-[#059669] to-[#34d399]",
+      gradient: "from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)]",
     },
     {
       from: "KAIA",
@@ -33,7 +33,7 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
       price: "60 SAR",
       businessPrice: "125 SAR",
       badge: lang === "en" ? "Pilgrim Express" : "قطار المعتمرين",
-      gradient: "from-[#006c35] to-[#059669]",
+      gradient: "from-[var(--ht-primary)] to-[var(--ht-primary-hover)]",
     },
     {
       from: "JED",
@@ -45,7 +45,7 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
       price: "125 SAR",
       businessPrice: "260 SAR",
       badge: lang === "en" ? "Daily Commuter" : "رحلات يومية",
-      gradient: "from-[#059669] to-[#006c35]",
+      gradient: "from-[var(--ht-primary-hover)] to-[var(--ht-primary)]",
     },
     {
       from: "MAK",
@@ -57,7 +57,7 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
       price: "85 SAR",
       businessPrice: "175 SAR",
       badge: lang === "en" ? "Business & Leisure" : "أعمال وسياحة",
-      gradient: "from-[#00562a] via-[#006c35] to-[#059669]",
+      gradient: "from-[var(--ht-primary-hover)] via-[var(--ht-primary)] to-[var(--ht-primary-hover)]",
     },
   ];
 
@@ -72,10 +72,10 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
           className="flex flex-col md:flex-row md:items-end justify-between mb-12"
         >
           <div>
-            <div className="text-xs font-bold text-[#006c35] uppercase tracking-widest mb-1">
+            <div className="text-xs font-bold text-[var(--ht-primary)] uppercase tracking-widest mb-1">
               {lang === "en" ? "HIGH SPEED NETWORK" : "شبكة القطارات السريعة"}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#061f13]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--ht-dark)]">
               {lang === "en" ? "Popular Train Routes" : "أبرز مسارات القطار"}
             </h2>
           </div>
@@ -115,7 +115,7 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
                 <div className="space-y-2.5 text-xs text-gray-600">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-gray-500">
-                      <Clock className="w-3.5 h-3.5 text-[#006c35]" /> Duration
+                      <Clock className="w-3.5 h-3.5 text-[var(--ht-primary)]" /> Duration
                     </span>
                     <strong className="text-gray-900">{route.duration}</strong>
                   </div>
@@ -125,7 +125,7 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">Business from</span>
-                    <strong className="text-[#006c35] font-extrabold">{route.businessPrice}</strong>
+                    <strong className="text-[var(--ht-primary)] font-extrabold">{route.businessPrice}</strong>
                   </div>
                 </div>
 
@@ -135,7 +135,7 @@ export default function PopularRoutes({ onSelectRoute, lang }: PopularRoutesProp
                     onSelectRoute(route.from, route.to);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className="w-full py-2.5 rounded-xl border border-[#006c35] text-[#006c35] font-bold text-xs hover:bg-gradient-to-r hover:from-[#006c35] hover:to-[#059669] hover:text-white transition-all flex items-center justify-center gap-1 group-hover:shadow-md"
+                  className="w-full py-2.5 rounded-xl border border-[var(--ht-primary)] text-[var(--ht-primary)] font-bold text-xs hover:bg-gradient-to-r hover:from-[var(--ht-primary)] hover:to-[var(--ht-primary-hover)] hover:text-white transition-all flex items-center justify-center gap-1 group-hover:shadow-md"
                 >
                   <span>{lang === "en" ? "Book This Route" : "احجز هذا المسار"}</span>
                   <ChevronRight className="w-4 h-4" />

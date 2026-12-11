@@ -13,11 +13,11 @@ export default function BaggageGuide({ lang }: BaggageGuideProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
-            <Sparkles className="w-3.5 h-3.5 text-[#006c35]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[var(--ht-primary)] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--ht-primary)]" />
             <span>{lang === "en" ? "Luggage Regulations & Guidelines" : "تعليمات وإرشادات الأمتعة"}</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#04160d] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--ht-dark)] tracking-tight">
             {lang === "en" ? "Baggage Policy & Allowances" : "سياسة أوزان الأمتعة ومواصفاتها"}
           </h2>
           <p className="text-sm text-gray-500 mt-2">
@@ -30,19 +30,19 @@ export default function BaggageGuide({ lang }: BaggageGuideProps) {
         {/* 3 Columns Comparison */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Card 1: Business Class */}
-          <div className="relative rounded-3xl border-2 border-[#006c35] bg-gradient-to-b from-emerald-50/50 to-white p-7 shadow-lg flex flex-col justify-between">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#006c35] via-[#059669] to-[#34d399] text-white text-[11px] font-bold px-4 py-1 rounded-full uppercase tracking-wider shadow">
+          <div className="relative rounded-3xl border-2 border-[var(--ht-primary)] bg-gradient-to-b from-emerald-50/50 to-white p-7 shadow-lg flex flex-col justify-between">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-gold-soft)] text-white text-[11px] font-bold px-4 py-1 rounded-full uppercase tracking-wider shadow">
               {lang === "en" ? "Business Class Allowance" : "أمتعة درجة الأعمال"}
             </div>
 
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#006c35] flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[var(--ht-primary)] flex items-center justify-center mb-4">
                 <Luggage className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-extrabold text-gray-900">
                 {lang === "en" ? "Business Class" : "درجة الأعمال"}
               </h3>
-              <div className="text-3xl font-black text-[#006c35] mt-2 mb-1">
+              <div className="text-3xl font-black text-[var(--ht-primary)] mt-2 mb-1">
                 32 <span className="text-base font-semibold text-gray-600">KG Main Bag</span>
               </div>
               <p className="text-xs text-gray-500 mb-6">
@@ -53,25 +53,25 @@ export default function BaggageGuide({ lang }: BaggageGuideProps) {
 
               <ul className="space-y-3 text-xs text-gray-700">
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-[#006c35] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[var(--ht-primary)] flex-shrink-0" />
                   <span>{lang === "en" ? "1 Main Large Suitcase (Up to 32 kg)" : "حقيبة رئيسية كبيرة (حتى 32 كجم)"}</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-[#006c35] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[var(--ht-primary)] flex-shrink-0" />
                   <span>{lang === "en" ? "1 Hand Luggage / Laptop Bag" : "حقيبة يد إضافية أو حقيبة لابتوب"}</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-[#006c35] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[var(--ht-primary)] flex-shrink-0" />
                   <span>{lang === "en" ? "1 Official 5L Zamzam Water" : "عبوة ماء زمزم رسمية سعة 5 لتر"}</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-[#006c35] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[var(--ht-primary)] flex-shrink-0" />
                   <span>{lang === "en" ? "Priority luggage storage" : "أولوية حفظ الأمتعة داخل العربة"}</span>
                 </li>
               </ul>
             </div>
 
-            <div className="mt-8 pt-4 border-t border-emerald-100 text-[11px] text-[#006c35] font-bold text-center">
+            <div className="mt-8 pt-4 border-t border-emerald-100 text-[11px] text-[var(--ht-primary)] font-bold text-center">
               {lang === "en" ? "Standard Business Class Benefits" : "مزايا درجة الأعمال الأساسية"}
             </div>
           </div>
@@ -79,13 +79,13 @@ export default function BaggageGuide({ lang }: BaggageGuideProps) {
           {/* Card 2: Economy Class */}
           <div className="rounded-3xl border border-gray-200 bg-white p-7 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#006c35] flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[var(--ht-primary)] flex items-center justify-center mb-4">
                 <Scale className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-extrabold text-gray-900">
                 {lang === "en" ? "Economy Class" : "الدرجة الاقتصادية"}
               </h3>
-              <div className="text-3xl font-black text-[#006c35] mt-2 mb-1">
+              <div className="text-3xl font-black text-[var(--ht-primary)] mt-2 mb-1">
                 25 <span className="text-base font-semibold text-gray-600">KG Total</span>
               </div>
               <p className="text-xs text-gray-500 mb-6">

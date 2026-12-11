@@ -65,11 +65,11 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-12"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[#006c35] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
-            <Sparkles className="w-3.5 h-3.5 text-[#006c35]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[var(--ht-primary)] text-xs font-bold uppercase tracking-widest mb-3 border border-emerald-200">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--ht-primary)]" />
             <span>{lang === "en" ? "Passenger Guidelines" : "دليل وإرشادات المسافر"}</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#04160d] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--ht-dark)] tracking-tight">
             {lang === "en" ? "Everything You Need to Know Before Traveling" : "كل ما تحتاج معرفته قبل انطلاق رحلتك"}
           </h2>
           <p className="text-sm text-gray-500 mt-2">
@@ -91,11 +91,11 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   onClick={() => setActiveCategory(cat.id as any)}
                   className={`flex items-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-200 border ${
                     isActive
-                      ? "bg-[#006c35] border-[#006c35] text-white shadow-lg scale-105"
-                      : "bg-white border-gray-200 text-gray-700 hover:bg-emerald-50/50 hover:text-[#006c35]"
+                      ? "bg-[var(--ht-primary)] border-[var(--ht-primary)] text-white shadow-lg scale-105"
+                      : "bg-white border-gray-200 text-gray-700 hover:bg-emerald-50/50 hover:text-[var(--ht-primary)]"
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[#006c35]"}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-[var(--ht-primary)]"}`} />
                   <span>{cat.label}</span>
                 </button>
               );
@@ -120,7 +120,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                   <div>
-                    <span className="text-xs uppercase font-extrabold text-[#006c35] tracking-widest">
+                    <span className="text-xs uppercase font-extrabold text-[var(--ht-primary)] tracking-widest">
                       Category 01
                     </span>
                     <h3 className="text-2xl font-extrabold text-gray-900 mt-0.5">
@@ -128,7 +128,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                     </h3>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-emerald-900 bg-emerald-50 px-3.5 py-1.5 rounded-full font-semibold border border-emerald-200">
-                    <Clock className="w-4 h-4 text-[#006c35]" />
+                    <Clock className="w-4 h-4 text-[var(--ht-primary)]" />
                     <span>{lang === "en" ? "Gates Close 10 Mins Before Departure" : "تغلق البوابات قبل 10 دقائق من المغادرة"}</span>
                   </div>
                 </div>
@@ -137,7 +137,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   {/* Item 1 */}
                   <div className="p-5 rounded-2xl bg-gray-50/70 border border-gray-100 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                      <Ticket className="w-4 h-4 text-[#006c35]" />
+                      <Ticket className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Ticket & ID Requirement" : "التذكرة وإثبات الهوية"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -150,7 +150,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   {/* Item 2 */}
                   <div className="p-5 rounded-2xl bg-gray-50/70 border border-gray-100 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                      <UserCheck className="w-4 h-4 text-[#006c35]" />
+                      <UserCheck className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Children & Infant Rules" : "سفر الأطفال والرضع"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -163,7 +163,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   {/* Item 3 */}
                   <div className="p-5 rounded-2xl bg-gray-50/70 border border-gray-100 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                      <Clock className="w-4 h-4 text-[#006c35]" />
+                      <Clock className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Station Timings" : "مواعيد إغلاق البوابات"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -189,7 +189,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   {/* Item 5 */}
                   <div className="p-5 rounded-2xl bg-gray-50/70 border border-gray-100 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                      <Sparkles className="w-4 h-4 text-[#006c35]" />
+                      <Sparkles className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Dress Code & Traditions" : "الزي والآداب العامة"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -202,7 +202,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   {/* Item 6 */}
                   <div className="p-5 rounded-2xl bg-gray-50/70 border border-gray-100 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                      <CheckCircle2 className="w-4 h-4 text-[#006c35]" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Lost Property Policy" : "المفقودات والأغراض المتروكة"}</span>
                     </div>
                     <p className="text-xs text-gray-600 leading-relaxed">
@@ -229,14 +229,14 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                   <div>
-                    <span className="text-xs uppercase font-extrabold text-[#006c35] tracking-widest">
+                    <span className="text-xs uppercase font-extrabold text-[var(--ht-primary)] tracking-widest">
                       Category 02
                     </span>
                     <h3 className="text-2xl font-extrabold text-gray-900 mt-0.5">
                       {lang === "en" ? "Baggage Policy & Security Check" : "سياسة الأمتعة والتفتيش الأمني"}
                     </h3>
                   </div>
-                  <div className="text-xs text-[#006c35] bg-emerald-50 px-3.5 py-1.5 rounded-full font-bold border border-emerald-200">
+                  <div className="text-xs text-[var(--ht-primary)] bg-emerald-50 px-3.5 py-1.5 rounded-full font-bold border border-emerald-200">
                     {lang === "en" ? "Max Dimensions: 65 × 55 × 35 cm" : "أقصى أبعاد: 65 × 55 × 35 سم"}
                   </div>
                 </div>
@@ -245,7 +245,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   <div className="lg:col-span-7 space-y-5">
                     {/* Large Luggage Box */}
                     <div className="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-[#006c35] text-white flex items-center justify-center flex-shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-[var(--ht-primary)] text-white flex items-center justify-center flex-shrink-0">
                         <Luggage className="w-6 h-6" />
                       </div>
                       <div>
@@ -353,7 +353,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   {/* Conduct & Food Rules Box */}
                   <div className="p-6 rounded-2xl bg-gray-50 border border-gray-200 space-y-4">
                     <div className="flex items-center gap-2 text-base font-extrabold text-gray-900">
-                      <AlertTriangle className="w-5 h-5 text-[#006c35]" />
+                      <AlertTriangle className="w-5 h-5 text-[var(--ht-primary)]" />
                       <span>{lang === "en" ? "Onboard Conduct & Food Rules" : "السلوك والأطعمة المسموحة"}</span>
                     </div>
 
@@ -386,7 +386,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                   <div>
-                    <span className="text-xs uppercase font-extrabold text-[#006c35] tracking-widest">
+                    <span className="text-xs uppercase font-extrabold text-[var(--ht-primary)] tracking-widest">
                       Category 04
                     </span>
                     <h3 className="text-2xl font-extrabold text-gray-900 mt-0.5">
@@ -401,13 +401,13 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                 {/* MATRIX TABLE 1: TICKET MODIFICATION / UPDATE */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                    <RefreshCw className="w-4 h-4 text-[#006c35]" />
+                    <RefreshCw className="w-4 h-4 text-[var(--ht-primary)]" />
                     <span>{lang === "en" ? "1. Ticket Modification Fees (تعديل التذكرة)" : "1. رسوم تعديل موعد الرحلة"}</span>
                   </div>
 
                   <div className="overflow-x-auto rounded-2xl border border-gray-200">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#04160d] text-white uppercase font-bold text-[11px]">
+                      <thead className="bg-[var(--ht-dark)] text-white uppercase font-bold text-[11px]">
                         <tr>
                           <th className="py-3.5 px-5">Time Before Departure</th>
                           <th className="py-3.5 px-5 text-center">Economy Class</th>
@@ -445,7 +445,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
 
                   <div className="overflow-x-auto rounded-2xl border border-gray-200">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#04160d] text-white uppercase font-bold text-[11px]">
+                      <thead className="bg-[var(--ht-dark)] text-white uppercase font-bold text-[11px]">
                         <tr>
                           <th className="py-3.5 px-5">Time Before Departure</th>
                           <th className="py-3.5 px-5 text-center">Economy Class</th>
@@ -482,7 +482,7 @@ export default function GuidelinesSection({ lang }: GuidelinesSectionProps) {
                   </span>
                   <a
                     href="#booking"
-                    className="px-4 py-1.5 bg-gradient-to-r from-[#8c6d2f] to-[#b8923e] text-white font-bold rounded-lg text-xs hover:from-[#6e5524] hover:to-[#6e5524]"
+                    className="px-4 py-1.5 bg-gradient-to-r from-[var(--ht-primary)] to-[var(--ht-gold)] text-white font-bold rounded-lg text-xs hover:from-[var(--ht-dark)] hover:to-[var(--ht-dark)]"
                   >
                     Manage Booking
                   </a>

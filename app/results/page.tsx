@@ -64,7 +64,7 @@ export default async function ResultsPage({
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8c6d2f] text-white text-sm font-bold hover:bg-[#b8923e] transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--ht-primary)] text-white text-sm font-bold hover:bg-[var(--ht-gold)] transition-colors shadow-sm"
             >
               <span>{lang === "ar" ? "→" : "←"}</span>
               <span>{t("Back to search", "العودة للبحث")}</span>
@@ -85,14 +85,14 @@ export default async function ResultsPage({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         <BookingProgress step={1} lang={lang} backHref="/" backLabel={t("New search", "بحث جديد")} />
 
-        <div className="bg-gradient-to-r from-[#8c6d2f] via-[#b8923e] to-[#8c6d2f] text-white rounded-2xl px-6 py-4 flex items-center gap-4 shadow-md border border-[#d4b571]/40">
+        <div className="bg-gradient-to-r from-[var(--ht-primary)] via-[var(--ht-primary-hover)] to-[var(--ht-primary)] text-white rounded-2xl px-6 py-4 flex items-center gap-4 shadow-md border border-[var(--ht-gold-soft)]/40">
           <div className="w-11 h-11 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center border border-white/10 shrink-0">
             <Train className="w-6 h-6 text-white" />
           </div>
           <div>
             <h1 className="text-base sm:text-xl font-bold flex items-center gap-2">
               <span>{shortName(from, lang)}</span>
-              <span className="text-[#fbf7ee] font-normal">➔</span>
+              <span className="text-[var(--ht-cream)] font-normal">➔</span>
               <span>{shortName(to, lang)}</span>
               {isRoundTrip && (
                 <span className="font-normal text-white/80 text-xs sm:text-sm bg-white/10 px-2.5 py-0.5 rounded-full">
