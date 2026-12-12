@@ -77,6 +77,26 @@ export default function HeroSearch({
   // The return date can never be before the departure date.
   const effectiveReturn = returnDate < departDate ? departDate : returnDate;
 
+  // Warm the live timetable while the visitor is still on the form: once the stations and dates have
+  // settled, ask the server for the same legs the results page will need. The answer is discarded;
+  // it only fills the server's cache, so pressing Search finds the trains ready instead of waiting
+  // on HHR. Each leg is asked for at most once per page view.
+  const warmed = useRef(new Set<string>());
+  useEffect(() => {
+    if (!fromStation || !toStation || fromStation === toStation) return;
+    const legs = [[fromStation, toStation, departDate]];
+    if (tripType === "round-trip") legs.push([toStation, fromStation, effectiveReturn]);
+    const timer = setTimeout(() => {
+      for (const [from, to, date] of legs) {
+        const key = `${from}|${to}|${date}`;
+        if (warmed.current.has(key)) continue;
+        warmed.current.add(key);
+        fetch(`/api/timetable?from=${from}&to=${to}&date=${date}`, { priority: "low" } as RequestInit).catch(() => {});
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [fromStation, toStation, departDate, effectiveReturn, tripType]);
+
   const passengers = adults + children + infants;
   const passengerLabel = en
     ? `${passengers} ${passengers === 1 ? "Passenger" : "Passengers"}`

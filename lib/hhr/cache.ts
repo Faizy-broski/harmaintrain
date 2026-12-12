@@ -36,6 +36,18 @@ class TtlCache<T> {
     return promise;
   }
 
+  /** True when get/getStaleWhileRevalidate would answer without starting a new load. */
+  has(key: string, maxStaleMs = 0): boolean {
+    if (this.pending.has(key)) return true;
+    const hit = this.entries.get(key);
+    return !!hit && hit.expires + maxStaleMs > Date.now();
+  }
+
+  set(key: string, value: T) {
+    this.entries.set(key, { value, expires: Date.now() + this.ttlMs(value) });
+    if (this.entries.size > this.maxEntries) this.prune();
+  }
+
   /**
    * Like get, but an expired entry younger than maxStaleMs is still answered at once while a fresh
    * copy loads in the background (failures there are ignored; the stale value stays until it ages
@@ -74,6 +86,7 @@ const globalForCache = globalThis as unknown as {
   __hhrTimetableCache?: TtlCache<TimetableResult>;
   __hhrFaresCache?: TtlCache<TrainFares>;
   __hhrBookableCache?: TtlCache<Set<string>>;
+  __hhrRouteSeed?: Map<string, string>;
 };
 
 const timetableCache = (globalForCache.__hhrTimetableCache ??= new TtlCache<TimetableResult>((r) =>
@@ -95,6 +108,10 @@ const BOOKABLE_MAX_STALE_MS = 6 * 60 * 60_000;
 const bookableCache = (globalForCache.__hhrBookableCache ??= new TtlCache<Set<string>>((s) =>
   s.size > 0 ? BOOKABLE_TTL_MS : BOOKABLE_EMPTY_TTL_MS
 ));
+
+// A train number recently seen on each route, so the booking-page check can start before the
+// timetable for a new date has arrived (see getTimetableForLeg).
+const routeSeed = (globalForCache.__hhrRouteSeed ??= new Map<string, string>());
 
 /** Trains HHR's booking page lists for this journey and date. */
 export function getCachedBookableTrains(
@@ -128,6 +145,22 @@ export async function getTimetableForLeg(
   to: StationCode,
   date: string
 ): Promise<{ trains: HhrTrain[]; fetchedAt: string; bookingNotOpen: boolean }> {
+  // The booking-page check is the slow part (~5 sequential HHR requests) and normally has to wait for
+  // the timetable, because it is seeded with one of that day's train numbers. When this route has
+  // been seen before, start it straight away with a train number from then, in parallel with the
+  // timetable. HHR's results page lists every bookable train for the journey and date whatever the
+  // seed, so a non-empty answer is the same answer; anything else falls back to the normal check
+  // with today's own train, so results never differ, only arrive sooner.
+  const key = `${from}|${to}|${date}`;
+  const seed = routeSeed.get(`${from}|${to}`);
+  const early =
+    seed && !bookableCache.has(key, BOOKABLE_MAX_STALE_MS)
+      ? fetchBookableTrains(from, to, date, seed).then(
+          (set) => (set.size > 0 ? set : null),
+          () => null
+        )
+      : null;
+
   const timetable = await getCachedTimetable(from, to, date);
   const { fetchedAt } = timetable;
   let trains = timetable.trains;
@@ -138,7 +171,10 @@ export async function getTimetableForLeg(
   // cannot be read, keep the timetable rather than show nothing.
   if (trains.length > 0) {
     try {
-      const bookable = await getCachedBookableTrains(from, to, date, trains[0].trainNumber);
+      routeSeed.set(`${from}|${to}`, trains[0].trainNumber);
+      const guessed = early ? await early : null;
+      if (guessed) bookableCache.set(key, guessed);
+      const bookable = guessed ?? (await getCachedBookableTrains(from, to, date, trains[0].trainNumber));
       trains = trains.filter((t) => bookable.has(t.trainNumber));
       bookingNotOpen = bookable.size === 0;
     } catch (err) {
