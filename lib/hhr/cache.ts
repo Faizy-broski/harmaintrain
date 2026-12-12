@@ -36,6 +36,21 @@ class TtlCache<T> {
     return promise;
   }
 
+  /**
+   * Like get, but an expired entry younger than maxStaleMs is still answered at once while a fresh
+   * copy loads in the background (failures there are ignored; the stale value stays until it ages
+   * out). Only for data where a slightly old answer is harmless.
+   */
+  async getStaleWhileRevalidate(key: string, load: () => Promise<T>, maxStaleMs: number, keepStale: (value: T) => boolean): Promise<T> {
+    const hit = this.entries.get(key);
+    const now = Date.now();
+    if (hit && hit.expires <= now && hit.expires + maxStaleMs > now && keepStale(hit.value)) {
+      if (!this.pending.has(key)) this.get(key, load).catch(() => {});
+      return hit.value;
+    }
+    return this.get(key, load);
+  }
+
   private prune() {
     const now = Date.now();
     for (const [key, entry] of this.entries) if (entry.expires <= now) this.entries.delete(key);
@@ -68,9 +83,20 @@ const faresCache = (globalForCache.__hhrFaresCache ??= new TtlCache<TrainFares>(
   f.business.length + f.economy.length > 0 ? FARES_TTL_MS : EMPTY_TTL_MS
 ));
 
-const bookableCache = (globalForCache.__hhrBookableCache ??= new TtlCache<Set<string>>(() => TIMETABLE_TTL_MS));
+// Which trains HHR's booking page lists changes rarely (seats change, the train list does not), but
+// finding out takes ~5 sequential HHR requests, the bulk of a cold search. So it is kept for 30
+// minutes and then served stale for up to 6 hours while it refreshes in the background. An empty set
+// (booking not open yet for that date) is re-checked after 5 minutes and never served stale, so trains
+// appear promptly when HHR opens a new day. Seat counts still come from the 60-second timetable, and
+// availability is re-checked against HHR when a booking is submitted.
+const BOOKABLE_TTL_MS = 30 * 60_000;
+const BOOKABLE_EMPTY_TTL_MS = 5 * 60_000;
+const BOOKABLE_MAX_STALE_MS = 6 * 60 * 60_000;
+const bookableCache = (globalForCache.__hhrBookableCache ??= new TtlCache<Set<string>>((s) =>
+  s.size > 0 ? BOOKABLE_TTL_MS : BOOKABLE_EMPTY_TTL_MS
+));
 
-/** Trains HHR's booking page lists for this journey and date (cached with the timetable's lifetime). */
+/** Trains HHR's booking page lists for this journey and date. */
 export function getCachedBookableTrains(
   from: string,
   to: string,
@@ -78,7 +104,12 @@ export function getCachedBookableTrains(
   seedTrain: string
 ): Promise<Set<string>> {
   if (!isStationCode(from) || !isStationCode(to)) throw new Error("invalid station");
-  return bookableCache.get(`${from}|${to}|${date}`, () => fetchBookableTrains(from, to, date, seedTrain));
+  return bookableCache.getStaleWhileRevalidate(
+    `${from}|${to}|${date}`,
+    () => fetchBookableTrains(from, to, date, seedTrain),
+    BOOKABLE_MAX_STALE_MS,
+    (s) => s.size > 0
+  );
 }
 
 export function getCachedTimetable(from: string, to: string, date: string): Promise<TimetableResult> {
