@@ -142,6 +142,9 @@ body {
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
+@media (max-width: 639px) {
+  .ht-eyebrow { font-size: 10px; letter-spacing: 0.16em; }
+}
 
 section[id] {
   scroll-margin-top: 80px;

@@ -214,28 +214,36 @@ export default function HeroSearch({
     </div>
   );
 
-  const tabBtn = (tab: Tab, icon: React.ReactNode, text: string) =>
-    activeTab === tab ? (
+  // On phones the three tabs share the card's width equally with short labels; from sm up they use the full design.
+  const tabBtn = (tab: Tab, icon: React.ReactNode, text: string, short: string) => {
+    const label = (
+      <>
+        <span className="sm:hidden">{short}</span>
+        <span className="hidden sm:inline">{text}</span>
+      </>
+    );
+    return activeTab === tab ? (
       <button
         type="button"
         onClick={() => onTabChange(tab)}
-        className="flex items-center gap-3 rounded-t-[28px] bg-[var(--ht-primary)] px-8 py-5 text-[17px] font-semibold text-white"
+        className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-t-[20px] bg-[var(--ht-primary)] px-3 py-3.5 text-[14px] font-semibold text-white sm:flex-none sm:gap-3 sm:rounded-t-[28px] sm:px-8 sm:py-5 sm:text-[17px]"
         aria-pressed
       >
         {icon}
-        {text}
+        {label}
       </button>
     ) : (
       <button
         type="button"
         onClick={() => onTabChange(tab)}
-        className="flex items-center gap-2 px-5 py-4 text-[14px] text-slate-600 transition hover:text-[var(--ht-primary)]"
+        className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2 py-3.5 text-[13px] text-slate-600 transition hover:text-[var(--ht-primary)] sm:flex-none sm:gap-2 sm:px-5 sm:py-4 sm:text-[14px]"
         aria-pressed={false}
       >
         {icon}
-        {text}
+        {label}
       </button>
     );
+  };
 
   return (
     <section id="booking" className="relative bg-white">
@@ -249,15 +257,15 @@ export default function HeroSearch({
           sizes="100vw"
           className="ht-hero-img select-none object-cover object-[72%_top] lg:object-top"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/45 to-transparent lg:hidden" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-white/75 to-white/5 lg:hidden" />
         <div className="ht-hero-copy relative mx-auto max-w-[1304px] px-5 pb-48 pt-14 sm:px-8 md:pt-20 lg:pb-0 lg:pt-[112px]">
           <div className="ht-rise flex items-center gap-4">
-            <span className="h-px w-10 bg-[var(--ht-primary)]" />
+            <span className="h-px w-8 shrink-0 bg-[var(--ht-primary)] sm:w-10" />
             <span className="ht-eyebrow text-[var(--ht-primary)]">
               {en ? "Makkah · Jeddah · KAEC · Madinah" : "مكة · جدة · كاك · المدينة"}
             </span>
           </div>
-          <h1 className="ht-rise ht-display mt-6 text-[clamp(2.6rem,6.1vw,5.5rem)] text-[var(--ht-primary)]">
+          <h1 className="ht-rise ht-display mt-5 text-[clamp(2.4rem,6.1vw,5.5rem)] sm:mt-6 text-[var(--ht-primary)]">
             {en ? (
               <>
                 Travel between
@@ -272,7 +280,7 @@ export default function HeroSearch({
               </>
             )}
           </h1>
-          <p className="ht-rise mt-7 max-w-[540px] text-[17px] leading-8 text-slate-700">
+          <p className="ht-rise mt-5 max-w-[540px] text-[15px] leading-7 text-slate-800 sm:mt-7 sm:text-[17px] sm:leading-8 sm:text-slate-700">
             {en
               ? "Fast, comfortable and convenient journeys between Makkah, Madinah, Jeddah and King Abdullah Economic City."
               : "رحلات سريعة ومريحة بين مكة المكرمة والمدينة المنورة وجدة ومدينة الملك عبدالله الاقتصادية."}
@@ -282,21 +290,21 @@ export default function HeroSearch({
 
       {/* Booking card, overlapping the hero */}
       <div className="ht-rise ht-rise-card relative z-20 mx-auto -mt-[150px] max-w-[1304px] px-5 sm:px-8 lg:-mt-[205px]">
-        <div className="flex items-end">
-          {tabBtn("book", <Ticket className="h-5 w-5" />, en ? "Book a Ticket" : "احجز تذكرة")}
+        <div className="flex items-end rounded-t-[20px] bg-white sm:rounded-none sm:bg-transparent">
+          {tabBtn("book", <Ticket className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />, en ? "Book a Ticket" : "احجز تذكرة", en ? "Book" : "احجز")}
           <div
-            className={`flex items-center divide-x divide-slate-200 rounded-t-[24px] bg-white ${
-              activeTab === "book" ? "-ml-4 pl-4" : ""
+            className={`flex flex-[2] items-center divide-x divide-slate-200 rounded-t-[20px] bg-white sm:flex-none sm:rounded-t-[24px] ${
+              activeTab === "book" ? "sm:-ml-4 sm:pl-4" : ""
             }`}
           >
-            {tabBtn("manage", <Briefcase className="h-4 w-4" />, en ? "Manage Booking" : "إدارة الحجز")}
-            {tabBtn("timetable", <Clock className="h-4 w-4" />, en ? "Timetable" : "الجدول")}
+            {tabBtn("manage", <Briefcase className="h-4 w-4 shrink-0" />, en ? "Manage Booking" : "إدارة الحجز", en ? "Manage" : "إدارة")}
+            {tabBtn("timetable", <Clock className="h-4 w-4 shrink-0" />, en ? "Timetable" : "الجدول", en ? "Timetable" : "الجدول")}
           </div>
         </div>
 
         <div
           id="manage"
-          className="rounded-b-[40px] rounded-tr-[40px] bg-white p-5 shadow-[0_30px_80px_-20px_rgba(6,35,56,0.25)] sm:p-8 lg:rounded-tl-none"
+          className="rounded-b-[28px] bg-white p-5 shadow-[0_30px_80px_-20px_rgba(6,35,56,0.25)] sm:rounded-b-[40px] sm:rounded-tr-[40px] sm:p-8 lg:rounded-tl-none"
         >
           {activeTab === "book" && (
             <form onSubmit={submitBooking} className="space-y-7">
