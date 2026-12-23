@@ -39,8 +39,13 @@ async function themeForRequest(): Promise<"sarhhr" | "haramain"> {
 
 export async function generateMetadata(): Promise<Metadata> {
   // Favicons follow the domain's colour scheme: navy for haramaintrainstation.com, green for sarhhr.com.
-  const dir = `/icons/${await themeForRequest()}`;
+  const theme = await themeForRequest();
+  const dir = `/icons/${theme}`;
   return {
+    // Google Search Console ownership for haramaintrainstation.com only.
+    ...(theme === "haramain" && {
+      verification: { google: "ovZ4EryjuhhHprVoFH1-xmAe_qhHfx_RQZRsjSZWfcM" },
+    }),
     title: "Haramain Trains | Independent train ticket booking, Makkah, Madinah, Jeddah",
     description:
       "Haramain Trains is an independent ticket booking service for the Makkah, Madinah, Jeddah and KAEC high-speed train. Not affiliated with Haramain High Speed Railway (HHR) or SAR.",
@@ -68,6 +73,18 @@ export default async function RootLayout({
       data-theme={theme}
       className={`${geistSans.variable} ${geistMono.variable} ${dmSans.variable} ${inter.variable} h-full antialiased scroll-smooth`}
     >
+      {theme === "haramain" && (
+        <head>
+          {/* Google Tag Manager (haramaintrainstation.com) */}
+          <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K9L4WRRW"></script>
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());",
+            }}
+          />
+        </head>
+      )}
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
